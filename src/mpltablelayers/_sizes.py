@@ -9,6 +9,7 @@ cells; with a ``bbox`` it then scales them to fill the box.
 from __future__ import annotations
 
 import dataclasses
+import warnings
 from collections.abc import Sequence
 from typing import Any
 
@@ -36,6 +37,11 @@ class Sizes:
         Drawn column -> its width, in em.
     label_space : float
         Extra width of the last fitted label column, in em.
+    names : dict
+        Drawn column -> its name in warnings, e.g. the data column label.
+    overflow : str or None
+        Why the columns of the last layout do not fit the box; None if they fit.
+        `warn_overflow` warns with it at a draw.
     indent : float or None
         Indent step of the row style, in em of the label font size; None without
         a row style.
@@ -57,6 +63,8 @@ class Sizes:
     rows: dict[int, float] = dataclasses.field(default_factory=dict)
     cols: dict[int, float] = dataclasses.field(default_factory=dict)
     label_space: float = 0.0
+    names: dict[int, str] = dataclasses.field(default_factory=dict)
+    overflow: str | None = None
     indent: float | None = None
     span_texts: dict[int, list[Text]] = dataclasses.field(default_factory=dict)
     rows_px: list[float] = dataclasses.field(default_factory=list)
@@ -79,10 +87,12 @@ def layout(table: Any, renderer) -> None:
     """Set the cell sizes of a matplotlib or blume table from its `Sizes`.
 
     Widths: a set width stays; label columns fit their texts (plus the label
-    space); the other columns share the rest of the box width, and with a fixed
-    font size none gets less than its texts need. Heights: the base row height
-    times a set factor; a row with a text of several lines is at least as high as
-    that text needs.
+    space). With a fixed font size the other columns get at least the width
+    their texts need and share the rest of the box width (`share_width`); if
+    they need more than the box, each keeps its need and a warning says so. With
+    the auto font size they share the rest equally and the font shrinks to fit.
+    Heights: the base row height times a set factor; a row with a text of
+    several lines is at least as high as that text needs.
     """
     sizes: Sizes | None = getattr(table, "_mtl_sizes", None)
     ax = table.axes
@@ -99,12 +109,7 @@ def layout(table: Any, renderer) -> None:
             cell.set_fontsize(sizes.fontsize)
 
     def need(col: int) -> float:
-        widths = [
-            cells[row, col]._mtl_required_width(renderer)
-            for row in range(n_rows)
-            if (row, col) in cells
-        ]
-        return max(widths, default=0.0)
+        return required_width(cells, col, n_rows, renderer)
 
     widths: dict[int, float] = {}
     for col in range(n_cols):
@@ -114,11 +119,20 @@ def layout(table: Any, renderer) -> None:
             space = sizes.label_space * em if col == sizes.label_cols[-1] else 0.0
             widths[col] = need(col) + space
     rest = [col for col in range(n_cols) if col not in widths]
+    sizes.overflow = None
     if rest:
         box = _box_width(table) * ax.bbox.width
-        share = max(box - sum(widths.values()), 0.0) / len(rest)
-        for col in rest:
-            widths[col] = share if auto else max(share, need(col))
+        free = box - sum(widths.values())
+        if auto:
+            # the auto font size shrinks the texts to fit equal shares
+            widths.update(dict.fromkeys(rest, max(free, 0.0) / len(rest)))
+        else:
+            needs = {col: need(col) for col in rest}
+            if sum(needs.values()) <= free:
+                widths.update(share_width(needs, free))
+            else:
+                widths.update(needs)
+                sizes.overflow = _overflow(sizes, needs, free, em)
 
     base = ROW_EM * em
     heights = []
@@ -136,6 +150,68 @@ def layout(table: Any, renderer) -> None:
         cell.set_height(heights[row] / ax.bbox.height)
     sizes.rows_px = heights
     sizes.cols_px = [widths[col] for col in range(n_cols)]
+
+
+def required_width(cells: dict, col: int, n_rows: int, renderer) -> float:
+    """Return the width the texts of a drawn column need, in display units."""
+    widths = [
+        cells[row, col]._mtl_required_width(renderer)
+        for row in range(n_rows)
+        if (row, col) in cells
+    ]
+    return max(widths, default=0.0)
+
+
+def share_width(needs: dict[int, float], free: float) -> dict[int, float]:
+    """Share a width among columns, each at least its need.
+
+    Columns that need more than an equal share get their need; the others share
+    what is left equally. With needs that fit in `free`, the widths sum to `free`.
+
+    Parameters
+    ----------
+    needs : dict
+        Column -> the width its texts need.
+    free : float
+        Width to share, in the unit of `needs`.
+    """
+    widths: dict[int, float] = {}
+    left = dict(needs)
+    while left:
+        share = (free - sum(widths.values())) / len(left)
+        wide = {col: width for col, width in left.items() if width > share}
+        if not wide:
+            widths.update(dict.fromkeys(left, share))
+            break
+        widths.update(wide)
+        for col in wide:
+            del left[col]
+    return widths
+
+
+def warn_overflow(table: Any) -> None:
+    """Warn if the columns of a table's last layout do not fit its box.
+
+    Run at a draw, not at each layout: a layout for a tight layout may see an
+    axes that is narrower than the one drawn.
+    """
+    sizes: Sizes | None = getattr(table, "_mtl_sizes", None)
+    if sizes is not None and sizes.overflow:
+        warnings.warn(sizes.overflow, UserWarning, stacklevel=2)
+
+
+def _overflow(sizes: Sizes, needs: dict[int, float], free: float, em: float) -> str:
+    # name the columns that need more than an equal share of the free width
+    share = max(free, 0.0) / len(needs)
+    wide = [col for col, width in needs.items() if width > share] or list(needs)
+    names = ", ".join(sizes.names.get(col, f"column {col}") for col in wide)
+    msg = (
+        f"the table does not fit its box: its columns need "
+        f"{sum(needs.values()) / em:.1f} em, {max(free, 0.0) / em:.1f} em is free "
+        f"(widest: {names}); texts may overlap. Use a smaller fontsize, a wider "
+        "bbox or axes, or shorter texts"
+    )
+    return msg
 
 
 def record(table: Any, renderer) -> None:

@@ -2,7 +2,6 @@
 Styled overlay layers (span cells, shading, multi-level headers) for matplotlib, blume and plottable tables.
 
 ## In progress
-- [ ] [Column widths from content](#column-widths-from-content)
 - [ ] [Table frame](#table-frame)
 ## Todo
 - [ ] [Report theme](#report-theme)
@@ -12,6 +11,7 @@ Styled overlay layers (span cells, shading, multi-level headers) for matplotlib,
 ## Review
 - [ ] [Set draws through layers](#set-draws-through-layers)
 ## Ideas
+- Column widths with auto font size still share equally (the font shrinks); applying the content rule there changes every auto-font table whose texts do not fit at the base size (widths worker).
 - Gallery `selections/plot_7_text_shortcuts` shows "-7.5" with a hyphen; use `fmt_number(1, sign=True)` there. Later: `icons` with a category mapping once content layers exist (ratings worker).
 - Design tables (`examples/design/`, rules in `devdocs/table-design-guidelines.md`, 2026-12-18): column widths: a column whose text needs more than its equal share widens the table past its box, matplotlib then shrinks every column and texts overlap with no warning; give each column what it needs, share the rest, warn when it does not fit. Same as the survey's data-column widths idea.
 - Design tables: decimal alignment, `ha="decimal"` or a verb that offsets each text by its measured width after the decimal point; the regression example pads with font-tuned thin spaces today. Same as the survey's idea.
@@ -71,9 +71,6 @@ Styled overlay layers (span cells, shading, multi-level headers) for matplotlib,
 ### From DataFrame to polished table
 Owner (2026-12-18): one short path from a plain DataFrame to a finished-looking table. Based on the gaps of the design tables and the survey; the steps below are the owner's "do 1-6".
 
-#### Column widths from content
-done when: data columns get at least the width their texts need, the rest of the box is shared, a warning says when the table does not fit; default output of existing examples unchanged where texts fit
-
 #### Table frame
 done when: `t.frame` holds what surrounds the grid, as LaTeX's table environment does: `set_title`, `add_note`, `set_source`; today's `add_note(side="above")` and footnote list are reachable through it; the design examples use it
 
@@ -83,7 +80,7 @@ done when: `mtl.table(df, theme="report")` gives a finished table: formats by da
 
 #### Content layers B1
 done when: the B1 contract of `devdocs/design-content-layers.md` is built (`Layer.set_in_layout`, required width and height, `CONTENT_ZORDER`), a content layer sizes its row and column and hides the cell text
-- [ ] After "Column widths from content" (both change the size pass).
+- [ ] Reuse `_sizes.required_width` and `share_width` from the widths item.
 
 
 ### Uses of the core

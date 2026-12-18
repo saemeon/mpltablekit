@@ -65,7 +65,7 @@ for name, decimals in zip(table.index, kpis["decimals"], strict=True):
     t.loc[[name], ["Actual", "Target"]].set(text=mtl.fmt_number(decimals))
 
 # Light bars on one scale around zero: blue for better, red for worse.
-t.loc[:, ["Bar"]].set(width=6).data_bars(
+t.loc[:, ["Bar"]].data_bars(
     vmin=-25, vmax=25, color="#c9d9ec", negative_color="#f0cfce", zero_line=True
 )
 t.rows[missed].bold()

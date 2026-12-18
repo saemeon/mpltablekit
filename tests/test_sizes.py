@@ -192,10 +192,97 @@ def test_fixed_font_data_column_never_narrower_than_its_texts(draw):
     data = pd.DataFrame({"a": ["a rather long text in a cell"]}, index=["x"])
     t, fig, ax = draw(data, fontsize=10)
     fig.set_size_inches(1.5, 3)
-    fig.canvas.draw()
+    with pytest.warns(UserWarning, match="does not fit its box"):
+        fig.canvas.draw()
     cell = t.backend.cell(1, 1)
     need = _extent(cell.get_text(), fig).width / (1 - 2 * 0.1)
     assert _extent(cell, fig).width >= need - 0.5
+
+
+# data columns from content: each gets its need, the rest share the free width
+
+LONG = "a rather long text in this cell"
+WIDE = pd.DataFrame({"long": [LONG], "short": ["ab"]}, index=["x"])
+
+
+def _need(cell, fig):
+    # matplotlib pads a data cell by 0.1 of its width on each side
+    return _extent(cell.get_text(), fig).width / (1 - 2 * 0.1)
+
+
+@pytest.mark.parametrize(
+    ("needs", "free", "expected"),
+    [
+        # all fit an equal share of 150: each gets 50
+        ({1: 50, 2: 10, 3: 10}, 150, {1: 50, 2: 50, 3: 50}),
+        # column 1 needs 100 > 50: the other two share 50
+        ({1: 100, 2: 10, 3: 10}, 150, {1: 100, 2: 25, 3: 25}),
+        # 1 takes 100 of 160; then 40 > 60 / 2, so 2 takes 40 and 3 gets 20
+        ({1: 100, 2: 40, 3: 10}, 160, {1: 100, 2: 40, 3: 20}),
+    ],
+)
+def test_share_width_gives_each_column_its_need_then_shares(needs, free, expected):
+    from mpltablelayers import _sizes
+
+    assert _sizes.share_width(needs, free) == pytest.approx(expected)
+
+
+def test_wide_data_column_gets_its_need_and_the_rest_share_the_box(draw):
+    # an equal share is (400 - label) / 2, under 190 px; the long text needs
+    # about 215 px. Before, the long column took its need, the table grew past
+    # its bbox and matplotlib shrank every column, so the long text overflowed.
+    t, fig, ax = draw(WIDE, fontsize=10, bbox=(0, 0, 1, 1))
+    label = _extent(t.backend.cell(1, 0), fig).width
+    long = _extent(t.backend.cell(1, 1), fig).width
+    short = _extent(t.backend.cell(1, 2), fig).width
+    need = _need(t.backend.cell(1, 1), fig)
+    assert need > (400 - label) / 2
+    assert long == pytest.approx(need, abs=0.5)
+    assert short == pytest.approx(400 - label - need, abs=0.5)
+
+
+def test_data_columns_share_equally_when_their_texts_fit(draw):
+    data = pd.DataFrame({"a": ["ab"], "b": ["abcd"], "c": ["a"]}, index=["x"])
+    t, fig, ax = draw(data, fontsize=10, bbox=(0, 0, 1, 1))
+    label = _extent(t.backend.cell(1, 0), fig).width
+    widths = [_extent(t.backend.cell(1, c), fig).width for c in (1, 2, 3)]
+    np.testing.assert_allclose(widths, [(400 - label) / 3] * 3, atol=0.5)
+
+
+def test_set_width_wins_over_the_need_of_a_data_column(draw):
+    t, fig, ax = draw(WIDE, fontsize=10, bbox=(0, 0, 1, 1))
+    t.loc[:, ["long"]].set(width=5)
+    fig.canvas.draw()
+    assert _extent(t.backend.cell(1, 1), fig).width == pytest.approx(50 * PX)
+    label = _extent(t.backend.cell(1, 0), fig).width
+    short = _extent(t.backend.cell(1, 2), fig).width
+    assert short == pytest.approx(400 - label - 50 * PX, abs=0.5)
+
+
+def test_overflow_warns_at_a_draw_and_names_the_wide_columns():
+    data = pd.DataFrame({"long": [LONG], "Long two": [LONG]}, index=["x"])
+    fig = plt.figure(figsize=(4, 3), dpi=100)
+    ax = fig.add_axes((0, 0, 1, 1))
+    t = mtl.table(data, ax=ax, fontsize=10, bbox=(0, 0, 1, 1))
+    # a layout without a draw (as for a tight layout) does not warn
+    t.artist.get_window_extent(fig.canvas.get_renderer())
+    with pytest.warns(UserWarning, match=r"does not fit .*'long', 'Long two'"):
+        fig.canvas.draw()
+    plt.close(fig)
+
+
+def test_no_overflow_warning_when_the_columns_fit(draw, recwarn):
+    draw(WIDE, fontsize=10, bbox=(0, 0, 1, 1))
+    assert not [w for w in recwarn if "does not fit" in str(w.message)]
+
+
+def test_auto_font_size_shares_equally_and_does_not_warn(draw, recwarn):
+    t, fig, ax = draw(WIDE, bbox=(0, 0, 1, 1))
+    label = _extent(t.backend.cell(1, 0), fig).width
+    widths = [_extent(t.backend.cell(1, c), fig).width for c in (1, 2)]
+    np.testing.assert_allclose(widths, [(400 - label) / 2] * 2, atol=0.5)
+    assert t.backend.cell(1, 1).get_fontsize() < 10
+    assert not [w for w in recwarn if "does not fit" in str(w.message)]
 
 
 # multi-line rows (point 9) and set heights

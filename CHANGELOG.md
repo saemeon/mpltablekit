@@ -102,6 +102,14 @@ Before 1.0, a minor release can break the API.
 
 ### Changed
 
+- With a fixed font size, each data column is at least as wide as its texts
+  need, and the columns that need less share the rest of the box equally.
+  Before, a column that needed more than an equal share widened the table past
+  its box; matplotlib then shrank every column and the texts overlapped. A
+  width set with `set(width=)` still wins. If the texts need more than the box,
+  a `UserWarning` at the draw names the widest columns. With the auto font
+  size the columns share the box equally, as before.
+
 - `Selection.values` gives a value for every cell, not only body cells: a
   header cell over a data column gives the column label at its level, a
   row-label cell the row label at its level (with one label column, the

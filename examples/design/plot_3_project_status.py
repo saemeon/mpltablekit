@@ -59,9 +59,6 @@ t.labels[:].set(ha="left")
 text_columns = ["Lead", "Status"]
 t.loc[:, text_columns].set(ha="left")
 t.header[0, text_columns].set(ha="left")
-# Other columns share the free width equally; the text columns get their own
-# width (in em), so they do not overflow.
-t.loc[:, text_columns].set(width=7.5)
 t.header[0, ["Budget\n(EUR k)", "Spent\n(%)", "Due"]].set(ha="right")
 t.header[0, :].set(va="bottom")
 

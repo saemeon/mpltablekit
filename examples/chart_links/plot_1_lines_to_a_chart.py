@@ -43,7 +43,7 @@ summary = pd.DataFrame(
 )
 
 fig, (ax_table, chart) = plt.subplots(
-    1, 2, figsize=(6, 4.2), gridspec_kw={"width_ratios": [1, 1.4]}
+    1, 2, figsize=(6, 4.2), gridspec_kw={"width_ratios": [1.25, 1.4]}
 )
 lines = {}
 for year, color in colors.items():

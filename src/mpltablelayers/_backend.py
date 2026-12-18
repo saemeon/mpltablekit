@@ -21,7 +21,7 @@ from matplotlib.table import Table as _MplTableBase
 from matplotlib.transforms import Bbox, Transform
 
 from . import _hooks, _sizes
-from ._select.spec import TableSpec
+from ._select.spec import Region, TableSpec
 
 __all__ = [
     "FILL_ZORDER",
@@ -195,6 +195,18 @@ class _BackFill(_PatchBase):
         return needed / max(1 - 2 * cell.PAD, 0.1)
 
 
+def _column_names(spec: Any) -> dict[int, str]:
+    """Return drawn data column -> its label, quoted, for warnings."""
+    names = {}
+    for col, track in enumerate(spec.drawn_cols):
+        if track.region == Region.BODY:
+            label = spec.columns[track.pos]
+            parts = label if isinstance(label, tuple) else (label,)
+            text = " / ".join(str(part) for part in parts).replace("\n", " ")
+            names[col] = repr(text)
+    return names
+
+
 def _em_px(cell: Any, em: float) -> float:
     """Return `em` of a cell's font size in display units."""
     return em * cell.get_fontsize() * get_figure(cell).dpi / 72
@@ -228,6 +240,10 @@ class _HookedTable(_MplTableBase):
         super()._update_positions(renderer)  # ty: ignore[unresolved-attribute]
         _hooks.run_hooks(self)
         _sizes.record(self, renderer)
+
+    def draw(self, renderer) -> None:
+        super().draw(renderer)
+        _sizes.warn_overflow(self)
 
 
 class _CellFills(Artist):
@@ -324,6 +340,7 @@ class MatplotlibBackend:
         # sizes in em, laid out at each draw
         base = table.FONTSIZE if fontsize is None else fontsize
         table._mtl_sizes = _sizes.Sizes(base, tuple(range(spec.n_label_cols)))
+        table._mtl_sizes.names = _column_names(spec)
         if fontsize is not None:
             # as with ax.table, a given font size is kept, not shrunk to fit
             table.auto_set_font_size(False)
@@ -453,6 +470,10 @@ def _blume_classes() -> tuple[type, type]:
             super()._update_positions(renderer)
             _hooks.run_hooks(self)
             _sizes.record(self, renderer)
+
+        def draw(self, renderer) -> None:
+            super().draw(renderer)
+            _sizes.warn_overflow(self)
 
     return _BlumeCell, _BlumeTable
 
