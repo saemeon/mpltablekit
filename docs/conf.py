@@ -47,6 +47,7 @@ sphinx_gallery_conf = {
         "../examples/charts_in_cells",
         "../examples/alignment",
         "../examples/chart_links",
+        "../examples/design",
         "../examples/creative",
         "../examples/integrations",
         "../examples/styler",

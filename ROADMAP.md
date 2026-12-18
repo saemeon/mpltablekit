@@ -8,6 +8,18 @@ Styled overlay layers (span cells, shading, multi-level headers) for matplotlib,
 ## Review
 - [ ] [Set draws through layers](#set-draws-through-layers)
 ## Ideas
+- Design tables (`examples/design/`, rules in `devdocs/table-design-guidelines.md`, 2026-12-18): column widths: a column whose text needs more than its equal share widens the table past its box, matplotlib then shrinks every column and texts overlap with no warning; give each column what it needs, share the rest, warn when it does not fit. Same as the survey's data-column widths idea.
+- Design tables: decimal alignment, `ha="decimal"` or a verb that offsets each text by its measured width after the decimal point; the regression example pads with font-tuned thin spaces today. Same as the survey's idea.
+- Design tables: `na_rep=` on `mtl.table` (pandas Styler's name) for one defined missing-value symbol.
+- Design tables: formats per row (a unit and precision per KPI row); check whether `set(text=callable)` covers it now that `set` takes functions.
+- Design tables: alignment by data type as default (numbers right, text left, header like its column); every example sets it by hand.
+- Design tables: honour `rcParams["axes.unicode_minus"]` in `formats` (true minus), as matplotlib does for tick labels.
+- Design tables: draw the index name in the corner header cell.
+- Design tables: wrap notes and footnotes at the table width (a long note shrinks the table through `tight_layout`).
+- Design tables: a title: document `add_note(side="above", loc="left", fontweight="bold")` as the recipe, or `Table.add_title`.
+- Design tables: `data_bars` beside the number (or from another column); with a diverging scale the zero line crosses the text.
+- Design tables: `icons` with a mapping for categories (text status), not only numeric thresholds.
+- Design tables: estimate over standard error rows: a documented recipe, later content layers B2.
 - Survey (`devdocs/survey-table-libraries.md`, 2026-12-18): automatic text contrast on filled cells (a verb that reads the fill under each cell; plottable has `autoset_fontcolors`). S-M.
 - Survey: whole-table themes (gtExtras has 8), first as theme functions in the gallery, then the style-sheet object. M.
 - Survey: content-aware widths for data columns, and rotated header labels that grow their row (`set(rotation=90)` needs a manual height today). M.
