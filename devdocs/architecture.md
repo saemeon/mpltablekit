@@ -37,7 +37,7 @@ One pattern under every verb, built in or written by a user. Until the owner app
 - **Draws through a base layer.** Artists live in selection coordinates and go into `PatchLayer`, `PathLayer`, `TextLayer`, `AxesLayer`, `LinkLayer` or a `LayerGroup`. The layer registers the artists with the table, so `remove()` and `Table.artists` work for every verb.
 - **Stacks by the public bands.** Fills, cell edges, rules, outlines, texts; never a literal z-order.
 - **Returns a layer.** Always a `Layer` (or `LayerGroup`), never a bare artist or `Axes`.
-- **Is a method too.** Each verb is a `Selection` method of the same name and signature (function = method rule), made by one mechanism that a user verb can use too.
+- **Is a method too.** Each built-in verb is a `Selection` method of the same name (function = method rule). A user verb stays a function; one mechanism for both is an idea (owner: maybe).
 Not verbs: cell painters `cell_*(ax, value, ...)` draw into an axes from `add_axes`; table operations (`add_note`, `align_*`) take a `Table`; input adapters (`read_styler`, `expand_*`, `breaks_*`) produce keys or calls to public verbs.
 
 ## Modules of the engine

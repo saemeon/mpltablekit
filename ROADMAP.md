@@ -2,14 +2,14 @@
 Styled overlay layers (span cells, shading, multi-level headers) for matplotlib, blume and plottable tables.
 
 ## In progress
+- [ ] [Verb toolkit public](#verb-toolkit-public)
 ## Todo
 - [ ] [Verb pattern decided](#verb-pattern-decided)
-- [ ] [Verb toolkit public](#verb-toolkit-public)
-- [ ] [Verbs as methods by one mechanism](#verbs-as-methods-by-one-mechanism)
 - [ ] [Own-verb gallery example](#own-verb-gallery-example)
 - [ ] [Engine import without matplotlib](#engine-import-without-matplotlib)
 ## Review
 ## Ideas
+- Core: make the `Selection` methods from the verb functions by one mechanism, with real signatures (IDE completion, `help`), which a user verb can use too; replaces the 27 hand-written `(*args, **kwargs)` delegates in `grid.py`. Form open: direct method, or an accessor as pandas' `register_dataframe_accessor`. Owner (2026-12-18): maybe.
 - Core: `Selection.set` takes a callable for any property, called once per cell with the cell's value, as `map_cells` does for layer parameters (owner, 2026-12-18: generic, no new `Selection.map` name). Open: cells without a value (header, label, NaN): skip them as `na_action="ignore"`, or call with None. Today `set(color=lambda v: ...)` raises ValueError. From an outside review (Gemini, 2026-12-18).
 - Core: wrap or shorten long text in a fixed-width column (`wrap=True`, or an ellipsis at a maximum width); matplotlib's own `Text(wrap=True)` wraps at the figure edge, not at the cell. From the same review.
 - Docs: the method forms of the verbs (`Selection.shade`, `outline`, `heat`, `add_axes`, `add_connection`, ...) have `(*args, **kwargs)` signatures and are not listed under `Selection`; give them the function's signature (IDE completion, `help`) and list them. From the same review.
@@ -42,13 +42,9 @@ done when: the verbs need no private name from another module, a test checks the
 - [ ] Audit (coordinator, 2026-12-18): `brackets` uses `layers._axes`, `_figure`, `_place`, `_table`, `_refuse_per`, `_split`; `links` uses `_axes`, `_figure`, `_place`, `_table`; `footnotes` uses `layers._stack_below` and `_backend.get_axes`; `span` and `rule` use `TABLE_ZORDER` and `OUTLINE_ZORDER`. Own-module helpers (`_extreme`, `_icon_layers`, `_shade`) are fine.
 - [ ] Public: the parts of a selection by `per=` (now `_split`), its axes, figure and table (now `_axes`, `_figure`, `_table`), the drawing-order bands (now constants in `_backend.py` and `_styles.py`). Names by the coordinator, logged.
 
-#### Verbs as methods by one mechanism
-done when: the `Selection` methods are made from the functions with their signatures (IDE completion, `help`), and a user can register a verb of their own as a method
-- [ ] Replaces the 27 hand-written `(*args, **kwargs)` delegates in `grid.py`. Form to decide with the owner: a direct method, or an accessor as pandas' `register_dataframe_accessor` (`sel.mine.verb()`).
-
 #### Own-verb gallery example
-done when: a gallery example writes a verb with `per=`, a callable property and a drawing-order band, and registers it as a method; only public names
-- [ ] After the three items above.
+done when: a gallery example writes a verb with `per=`, a callable property and a drawing-order band, using only public names
+- [ ] After "Verb toolkit public".
 
 ### Public selection engine
 Owner (2026-12-18): go for the engine items; the house package's table builder will use the engine (mpltablelayers>=0.2.0, pandas 3) and imports from `_select` behind a guard test until a release has public names.

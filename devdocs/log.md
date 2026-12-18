@@ -328,3 +328,6 @@ Owner (in chat, after a request via the chart IR session): make `Cells` and `Tab
 
 ## [2026-12-18] finding | Verb pattern and audit
 Every public verb takes a `Selection` first and returns a layer, except `add_axes`, `add_row_axes`, `add_column_axes` (return `Axes`). Verbs in `brackets`, `links`, `footnotes` use private helpers of `layers` and `_backend`; `span` and `rule` use private z-order constants; the 27 `Selection` methods are hand-written `(*args, **kwargs)` delegates. Draft pattern in `devdocs/architecture.md`; plan in ROADMAP topic "Pluggable verbs". Test coverage 97% of lines (3911, 113 missed).
+
+## [2026-12-18] decision | Pluggable verbs scope
+Owner: yes to the public drawing-order bands, the public verb toolkit with an import test, and the own-verb gallery example; verbs as methods by one mechanism is "maybe" and moves to Ideas. The own-verb example therefore keeps the verb a function.
