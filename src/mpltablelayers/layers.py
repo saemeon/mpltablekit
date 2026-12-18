@@ -176,6 +176,10 @@ class Layer:
     artists in display coordinates) places them again in `update_positions`,
     which the table calls after each layout.
 
+    A layer in the layout (`set_in_layout`) is a content layer: the table makes
+    room for it, as for a cell text. A subclass says how much room by
+    `get_required_width` and `get_required_height`; this base class needs none.
+
     Parameters
     ----------
     selection : Selection
@@ -202,6 +206,7 @@ class Layer:
     """
 
     parent: LayerGroup | None
+    _in_layout: bool = False
 
     def __init__(
         self,
@@ -262,8 +267,82 @@ class Layer:
         not follow ``selection.transform`` overrides it.
         """
 
+    def get_in_layout(self) -> bool:
+        """Return whether the table makes room for the layer; see `set_in_layout`."""
+        return self._in_layout
+
+    def set_in_layout(self, in_layout: bool) -> None:
+        """Set whether the table makes room for the layer, as for a cell text.
+
+        A layer in the layout is a content layer. At each layout the table asks
+        it for `get_required_width` if its selection lies in one column, and
+        for `get_required_height` if it lies in one row; a column and a row are
+        at least as wide and high as their texts and content layers need. The
+        content replaces the cell text: the texts of the layer's cells are
+        hidden (they stay readable, e.g. by ``Selection.texts``), and
+        ``Selection.set(text=...)`` on these cells raises. The artists move to
+        `CONTENT_ZORDER`, under a `span`; set a ``zorder`` after this call to
+        place them elsewhere. Out of the layout, the cell texts show again and
+        the artists go back to their z-order. `remove` takes the layer out of
+        the layout.
+
+        Parameters
+        ----------
+        in_layout : bool
+            If True, the layer is in the layout.
+
+        Raises
+        ------
+        NotImplementedError
+            If the table places its own cells (a wrapped plottable table).
+        """
+        in_layout = bool(in_layout)
+        if in_layout == self._in_layout:
+            return
+        self.selection.get_table()._set_content(self, in_layout)
+        self._in_layout = in_layout
+
+    def get_required_width(self, renderer) -> float:
+        """Return the width the layer needs in the layout, in display units.
+
+        The table asks a layer in the layout (`set_in_layout`) whose selection
+        lies in one column, before it places the cells. The width is that of
+        the cell, padding included, and depends only on the layer's own content
+        and the dpi, never on where the cells are. This base class needs none
+        (0); a subclass overrides it.
+
+        Parameters
+        ----------
+        renderer : matplotlib.backend_bases.RendererBase
+            Renderer to measure with.
+        """
+        return 0.0
+
+    def get_required_height(self, renderer, width: float) -> float:
+        """Return the height the layer needs for a given width, in display units.
+
+        The table asks a layer in the layout (`set_in_layout`) whose selection
+        lies in one row, after the column widths are set, so a height may
+        depend on the width (an image that keeps its aspect). The height is
+        that of the row, padding included. This base class needs none (0); a
+        subclass overrides it.
+
+        Parameters
+        ----------
+        renderer : matplotlib.backend_bases.RendererBase
+            Renderer to measure with.
+        width : float
+            Width of the layer's cells, in display units.
+        """
+        return 0.0
+
     def remove(self) -> None:
-        """Remove the artists of the layer from the figure and from its group."""
+        """Remove the artists of the layer from the figure and from its group.
+
+        A layer in the layout leaves it first, so the cell texts show again.
+        """
+        if self._in_layout:
+            self.set_in_layout(False)
         for artist in self.artists:
             artist.remove()
         self.artists = []
@@ -355,8 +434,16 @@ class TextLayer(Layer):
         Anchor point in selection coordinates.
     offset : (float, float)
         Shift from the anchor point, in points.
+    in_layout : bool
+        If True, the layer is a content layer (`Layer.set_in_layout`): it
+        replaces the cell text, and its row and column make room for it as for
+        a cell text of the same string and font.
     **props
         Text properties, as ``Text.set``. Alignment is centred unless given.
+
+    Examples
+    --------
+    >>> mtl.TextLayer(t.loc["Oslo", "Note"], "Fjord\\nview", in_layout=True)
     """
 
     _text_class: type[Text] = Text
@@ -368,6 +455,7 @@ class TextLayer(Layer):
         xy: tuple[float, float] = (0.5, 0.5),
         *,
         offset: tuple[float, float] = (0, 0),
+        in_layout: bool = False,
         **props: Any,
     ) -> None:
         dx, dy = offset
@@ -380,6 +468,33 @@ class TextLayer(Layer):
         artist = self._text_class(xy[0], xy[1], text)
         _place(artist, selection.get_axes(), props)
         super().__init__(selection, [artist])
+        self._offset = offset
+        _join_layout(self, in_layout, props)
+
+    def get_required_width(self, renderer) -> float:
+        """Return the cell width the text needs, in display units.
+
+        The width of the text plus the horizontal `offset`, padded as a cell
+        text in the first cell of the selection is padded.
+        """
+        text = cast(Text, self.artist)
+        if not text.get_text():
+            return 0.0
+        dx = renderer.points_to_pixels(abs(self._offset[0]))
+        width = text.get_window_extent(renderer).width + dx
+        row, col = self.selection.positions[0]
+        return self.selection.get_table()._content_width(row, col, width)
+
+    def get_required_height(self, renderer, width: float) -> float:
+        """Return the row height the text needs, in display units.
+
+        As for a cell text: the base row height at the text's font size, plus
+        the height of the lines after the first. It does not depend on `width`.
+        """
+        text = cast(Text, self.artist)
+        if not text.get_text():
+            return 0.0
+        return self.selection.get_table()._content_text_height(text, renderer)
 
 
 class ImageLayer(Layer):
@@ -402,6 +517,13 @@ class ImageLayer(Layer):
         If "equal", the image keeps its aspect ratio (square pixels): it is the
         largest such image inside the padded box, centred. If "auto", it fills the
         padded box.
+    in_layout : bool
+        If True, the layer is a content layer (`Layer.set_in_layout`): it
+        replaces the cell text, and with ``aspect="equal"`` its column is at
+        least as wide as the image at the set row height (the base row height
+        times a factor set with ``Selection.set(height=)``). The rows do not
+        grow for it. With a ``bbox`` the rows are scaled after, so the image may
+        be narrower than its column.
     **props
         Image properties, as ``AxesImage.set``, e.g. ``interpolation``, ``cmap``
         or ``alpha``. Without a ``zorder`` the image sits above the cell fills
@@ -425,6 +547,7 @@ class ImageLayer(Layer):
         *,
         pad: Pad = 0,
         aspect: Literal["equal", "auto"] = "equal",
+        in_layout: bool = False,
         **props: Any,
     ) -> None:
         if aspect not in ("equal", "auto"):
@@ -450,6 +573,24 @@ class ImageLayer(Layer):
         artist.set(**props)
         ax.add_image(artist)
         super().__init__(selection, [artist], label="image")
+        self._ratio = ratio
+        self._pad = np.broadcast_to(np.asarray(pad, dtype=float), (2,))
+        _join_layout(self, in_layout, props)
+
+    def get_required_width(self, renderer) -> float:
+        """Return the cell width the image needs at the set row height.
+
+        In display units: the padded height of the selection's rows (their set
+        height, not the drawn one) times the aspect ratio, less the horizontal
+        pad. 0 with ``aspect="auto"``, which fills any box.
+        """
+        if self._ratio is None:
+            return 0.0
+        table = self.selection.get_table()
+        height = table._content_row_height(self.selection.rows, renderer)
+        padx, pady = (renderer.points_to_pixels(p) for p in self._pad)
+        width = max(height + 2 * pady, 0.0) * self._ratio - 2 * padx
+        return max(width, 0.0)
 
 
 class AxesLayer(Layer):
@@ -686,6 +827,23 @@ class LayerGroup(Layer):
         for layer in list(self._layers):
             layer.update_positions()
 
+    def get_in_layout(self) -> bool:
+        """Return whether any layer of the group is in the layout."""
+        return any(layer.get_in_layout() for layer in self._layers)
+
+    def set_in_layout(self, in_layout: bool) -> None:
+        """Set whether the table makes room for each layer of the group.
+
+        See `Layer.set_in_layout`. Each layer asks for its own cells.
+
+        Parameters
+        ----------
+        in_layout : bool
+            If True, every layer of the group is in the layout.
+        """
+        for layer in self._layers:
+            layer.set_in_layout(in_layout)
+
     def remove(self) -> None:
         """Remove every layer from the figure, and the group from its group."""
         for layer in list(self._layers):
@@ -694,6 +852,15 @@ class LayerGroup(Layer):
         self._layers = []
         if self.parent is not None:
             self.parent._release(self)
+
+
+def _join_layout(layer: Layer, in_layout: bool, props: dict[str, Any]) -> None:
+    """Put a new layer in the layout; a ``zorder`` given in `props` still wins."""
+    if not in_layout:
+        return
+    layer.set_in_layout(True)
+    if "zorder" in props:
+        layer.set(zorder=props["zorder"])
 
 
 def map_cells(

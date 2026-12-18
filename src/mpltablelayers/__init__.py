@@ -2,6 +2,7 @@
 # Distributed under the terms of the MIT License.
 
 from ._backend import (
+    CONTENT_ZORDER,
     FILL_ZORDER,
     HEADER_RULE_ZORDER,
     OUTLINE_ZORDER,
@@ -88,6 +89,7 @@ breaks_empty_labels = breaks.empty_labels
 breaks_frequency = breaks.frequency
 
 __all__ = [
+    "CONTENT_ZORDER",
     "FILL_ZORDER",
     "Frame",
     "HEADER_RULE_ZORDER",

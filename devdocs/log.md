@@ -409,3 +409,9 @@ With a fixed font, each data column gets at least its required width (`_sizes.re
 
 ## [2026-12-18] decision | Fewer gallery examples
 Owner approved the consolidation plan: 68 examples to about 35, each section opening with one rich example, no feature without an example; showcases keep the best design, creative and matrix tables. Runs after the report theme and content layers B1.
+
+## [2026-12-18] done | Content layers B1
+`Layer.set_in_layout`/`get_in_layout`, `get_required_width(renderer)`, `get_required_height(renderer, width)` (base: needs no room); `LayerGroup.set_in_layout` forwards. In layout: artists at `CONTENT_ZORDER` (2.51), the cells' texts hidden (per-cell flag, so texts hidden by hand keep their widths); `remove()` shows them. `TextLayer(..., in_layout=)` asks text width plus pad and 1.2 em per line; `ImageLayer(..., in_layout=)` with equal aspect asks row height x aspect. `images(..., in_layout=False)` opt-in. `set(text=)` on a content cell raises naming the layer's label. plottable raises NotImplementedError with the reason. ratings/status, icons unchanged (wait for B2). Coordinator checks: pytest 1458 passed, 1 xfailed; ty, prek pass; strict build 69 of 69; 131 images identical; 1 new viewed.
+
+## [2026-12-18] decision | Explicit row structure
+Owner: row structure should not have to live in the data. Plain index plus `indent(steps)` and `insert_title(text)` on row selections; `insert_title` adds a row above the first selected row (a group name is usually not a row of its own). Row presets renamed so `mtl.indent` is the verb. MultiIndex route stays.

@@ -289,6 +289,7 @@ def images(
     *,
     pad: Pad = 0,
     aspect: Literal["equal", "auto"] = "equal",
+    in_layout: bool = False,
     **props: Any,
 ) -> Selection:
     """Draw an image in each cell, chosen by the cell's value.
@@ -296,8 +297,8 @@ def images(
     Natural mode: per cell; one image in each cell, no ``per=``.
 
     The images sit above the cell fills and below the cell edges and texts. To
-    show only the image, leave the cell's text out with ``formats``, e.g.
-    ``mtl.table(df, formats={"flag": ""})``.
+    show only the image, pass ``in_layout=True``: the image replaces the cell
+    text and its column makes room for it.
 
     Parameters
     ----------
@@ -315,6 +316,11 @@ def images(
     aspect : {"equal", "auto"}
         If "equal", each image keeps its aspect ratio, centred in its cell. If
         "auto", it fills the cell.
+    in_layout : bool
+        If True, each image is a content layer (`ImageLayer`): it hides the
+        cell text, and with ``aspect="equal"`` its column is at least as wide
+        as the image at the row's set height. Cells without an image keep
+        their text.
     **props
         Image properties of each image, as ``AxesImage.set``.
 
@@ -341,6 +347,9 @@ def images(
         if image is None:
             continue
         cell = _cell(selection, position)
-        layers.append(ImageLayer(cell, image, pad=pad, aspect=aspect, **props))
+        layer = ImageLayer(
+            cell, image, pad=pad, aspect=aspect, in_layout=in_layout, **props
+        )
+        layers.append(layer)
     LayerGroup(selection, layers, label="images")
     return selection

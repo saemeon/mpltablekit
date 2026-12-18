@@ -36,6 +36,13 @@ EXCEPTIONS = {
     # The footnote list is a part of the table's frame, with its own place in
     # the frame's stack of texts.
     ("footnotes", "_add_frame_text"),
+    # A layer in the table layout registers with the table and measures by the
+    # cell padding and row heights of its size record: core of `Layer`, not of
+    # a verb's toolkit (devdocs/design-content-layers.md).
+    ("layers", "_set_content"),
+    ("layers", "_content_width"),
+    ("layers", "_content_row_height"),
+    ("layers", "_content_text_height"),
 }
 
 # Type aliases imported for annotations only, not part of the public interface.

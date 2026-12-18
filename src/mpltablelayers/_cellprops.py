@@ -17,7 +17,7 @@ from matplotlib.patches import Patch
 from matplotlib.text import Text
 from matplotlib.transforms import ScaledTranslation
 
-from . import _sizes
+from . import _content, _sizes
 from ._backend import VPAD_EM, PlottableBackend, get_figure
 from ._select.spec import Region
 
@@ -78,6 +78,9 @@ def apply(
     if na_action not in ("ignore", None):
         raise ValueError(f"na_action {na_action!r}: use 'ignore' or None")
     split(props)  # refuse an unknown key before anything is set
+    if "text" in props and sel.positions:
+        # a text hidden by a content layer: refuse before any cell changes
+        _content.check_text(sel.get_table(), sel.positions)
     funcs = {key: value for key, value in props.items() if callable(value)}
     fixed = {key: value for key, value in props.items() if key not in funcs}
     _apply(sel, fixed)

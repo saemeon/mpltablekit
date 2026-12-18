@@ -162,7 +162,7 @@ The presets `indented_rows`, `title_rows` and `label_columns` are `RowStyle` val
 .. autoproperty:: Table.artists
 .. autoproperty:: Table.layers
 .. autoclass:: Layer
-   :members: set, set_label, get_label, update_positions, remove
+   :members: set, set_label, get_label, update_positions, remove, set_in_layout, get_in_layout, get_required_width, get_required_height
 .. autoclass:: PatchLayer
 .. autoclass:: PathLayer
 .. autoclass:: TextLayer
@@ -170,7 +170,7 @@ The presets `indented_rows`, `title_rows` and `label_columns` are `RowStyle` val
 .. autoclass:: AxesLayer
 .. autoclass:: LinkLayer
 .. autoclass:: LayerGroup
-   :members: layers, labels, add
+   :members: layers, labels, add, set_in_layout, get_in_layout
 .. autofunction:: map_cells
 .. autofunction:: shade
 .. autofunction:: span
@@ -213,6 +213,7 @@ The drawing-order bands of a table made by `table`, from the bottom. A verb sets
 | `FILL_ZORDER` | 0.5 | Cell fills |
 | (matplotlib) | 1, 2 | Filled patches, lines and images without a `zorder`: `shade`, `heat`, `PathLayer`, `ImageLayer` (1) |
 | `TABLE_ZORDER` | 2.5 | Cell edges and cell texts (one artist) |
+| `CONTENT_ZORDER` | 2.51 | Content layers (`Layer.set_in_layout`), which replace the cell text |
 | `SPAN_ZORDER` | 2.55 | `span` (its text 0.01 above) |
 | `HEADER_RULE_ZORDER` | 2.6 | Rules and boxes of header and row styles |
 | `OUTLINE_ZORDER` | 2.7 | Layers that draw only an edge: `outline`, `rule`, an unfilled `PatchLayer` |

@@ -12,7 +12,7 @@ from matplotlib.artist import Artist
 from matplotlib.axes import Axes
 from matplotlib.transforms import Bbox, BboxTransformTo, Transform, TransformedBbox
 
-from . import _styled, grid
+from . import _content, _styled, grid
 from ._backend import Backend, BlumeBackend, MatplotlibBackend, PlottableBackend
 from ._select import keys
 from ._select.headers import BreakRule, HeaderLayout, HeaderSpan, HeaderStyle, boxed
@@ -263,6 +263,19 @@ class Table:
         from . import frame
 
         return frame.frame_of(self)
+
+    # content layers (`_content`); the layers call these, not the module
+    def _set_content(self, layer: Any, on: bool) -> None:
+        _content.set_content(self, layer, on)
+
+    def _content_width(self, row: int, col: int, width: float) -> float:
+        return _content.padded_width(self, row, col, width)
+
+    def _content_row_height(self, rows: Sequence[int], renderer) -> float:
+        return _content.row_height(self, rows, renderer)
+
+    def _content_text_height(self, text: Any, renderer) -> float:
+        return _content.text_height(text, renderer)
 
     def add_note(self, *args: Any, **kwargs: Any) -> Any:
         """Write a note below or above the table; see `mpltablelayers.add_note`."""

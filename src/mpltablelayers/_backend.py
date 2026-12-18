@@ -24,6 +24,7 @@ from . import _hooks, _sizes
 from ._select.spec import Region, TableSpec
 
 __all__ = [
+    "CONTENT_ZORDER",
     "FILL_ZORDER",
     "HEADER_RULE_ZORDER",
     "LABEL_PAD_EM",
@@ -43,6 +44,9 @@ __all__ = [
 # text (3) sits above both.
 FILL_ZORDER = 0.5
 TABLE_ZORDER = 2.5
+# Content layers (layers in the layout, which hide the cell text): above the
+# cell edges and texts, below a span, which covers them as it covers cell texts.
+CONTENT_ZORDER = TABLE_ZORDER + 0.01
 # A span covers the cell texts below it but not the header rules.
 SPAN_ZORDER = TABLE_ZORDER + 0.05
 # Rules, boxes and lines of a header or row style: above the cell edges and spans.
@@ -189,10 +193,17 @@ class _BackFill(_PatchBase):
             return 0.0
         # an indent is a translation in the text's transform (identity otherwise)
         indent = abs(text.get_transform().transform((0, 0))[0])
-        needed = text.get_window_extent(renderer).width + indent
+        return self._mtl_padded(text.get_window_extent(renderer).width + indent)
+
+    def _mtl_padded(self, width: float) -> float:
+        """Return the cell width that content of `width` needs, padding included.
+
+        In display units, as `width`.
+        """
+        cell = cast(Cell, self)
         if self._mtl_pad_em is not None:
-            return needed + 2 * _em_px(cell, self._mtl_pad_em)
-        return needed / max(1 - 2 * cell.PAD, 0.1)
+            return width + 2 * _em_px(cell, self._mtl_pad_em)
+        return width / max(1 - 2 * cell.PAD, 0.1)
 
 
 def _column_names(spec: Any) -> dict[int, str]:
@@ -440,7 +451,9 @@ def _blume_classes() -> tuple[type, type]:
             if not text.get_text():
                 return 0.0
             indent = abs(text.get_transform().transform((0, 0))[0])
-            width = text.get_window_extent(renderer).width + indent
+            return self._mtl_padded(text.get_window_extent(renderer).width + indent)
+
+        def _mtl_padded(self, width: float) -> float:
             if self._mtl_pad_em is not None:
                 return width + 2 * _em_px(self, self._mtl_pad_em)
             if self._mtl_pad is not None:

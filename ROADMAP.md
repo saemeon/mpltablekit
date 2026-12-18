@@ -2,8 +2,8 @@
 Styled overlay layers (span cells, shading, multi-level headers) for matplotlib, blume and plottable tables.
 
 ## In progress
-- [ ] [Content layers B1](#content-layers-b1)
 ## Todo
+- [ ] [Explicit row structure](#explicit-row-structure)
 - [ ] [Fewer gallery examples](#fewer-gallery-examples)
 - [ ] [Report theme](#report-theme)
 - [ ] [Under the hood docs page](#under-the-hood-docs-page)
@@ -71,26 +71,20 @@ Styled overlay layers (span cells, shading, multi-level headers) for matplotlib,
 ### From DataFrame to polished table
 Owner (2026-12-18): one short path from a plain DataFrame to a finished-looking table. Based on the gaps of the design tables and the survey; the steps below are the owner's "do 1-6".
 
+#### Explicit row structure
+done when: on a plain index, `t.rows[...].indent(steps=1)` indents labels and `t.rows[...].insert_title("Revenue")` adds a title row above the first selected row; both write the same row layout as the MultiIndex route, which stays; the row presets are renamed so `mtl.indent` can be the verb (`mtl.indent` -> `mtl.indented_rows`, `mtl.titles` -> `mtl.title_rows`, hard cut, alpha); the income statement example uses a plain index
+- [ ] Owner (2026-12-18): structure encoded in the data (None parents, "_" markers, title levels) is hard; a plain row label plus verbs should do. `insert_title` is the main verb, since a group name is usually not a row of its own; `as_title()` for an already empty row only, or dropped.
+- [ ] After content layers B1 (both touch the size pass); before the gallery cleanup.
+
 #### Fewer gallery examples
 done when: the gallery shows the same features in about 35 examples instead of 68, each section opens with one rich example; owner approved the plan first
 - [x] Owner (2026-12-18): too many examples; show as much with fewer. Plan approved 2026-12-18.
 - [ ] Plan (68 -> about 35; each section opens with one rich example; no feature loses its example): Tables 6->3 (first table; formats + mathtext + number formats; sizes and small multiples); Selections 8->3 (selectors and keys; `set` with functions and shortcuts; conditions and levels); Headers 5->3 (presets + options; periods + column types; coloured groups); Rows 5->3 (presets + zebra + custom style; row MultiIndex; title rows); Layers 15->6 (basics; heat + highlights; bars/icons/ratings/status; footnotes + brackets; images; own layers; matrices and calendars move to showcases); Charts in cells 4->2 (sparklines + bars; axes over span + win/loss); Alignment + chart links 8->4; Back ends + Styler 3->2; Showcases 14->9 (best design, creative and matrix tables).
-- [ ] After the report theme and content layers B1, which still change the examples.
+- [ ] After the report theme and explicit row structure, which still change the examples.
 
 #### Report theme
 done when: `mtl.table(df, theme="report")` gives a finished table: formats by data type, alignment by data type, booktabs rules, index name in the corner; default output unchanged; two or three design examples redone and their line counts compared
 - [ ] Inputs merged 2026-12-18: widths, `fmt_number`/`fmt_percent`, `t.frame`, `bold`/`italic`/`color`, `ratings`/`status`.
-
-#### Content layers B1
-done when: the B1 contract of `devdocs/design-content-layers.md` is built (`Layer.set_in_layout`, required width and height, `CONTENT_ZORDER`), a content layer sizes its row and column and hides the cell text
-- [ ] Reuse `_sizes.required_width` and `share_width` from the widths item.
-
-
-### Uses of the core
-Owner (2026-12-18): expand the gallery and build what the ideas need, while 0.2 finishes; the owner reviews the docs later. Names decided by the coordinator (pandas and matplotlib vocabulary), logged.
-
-### Pluggable verbs
-Goal (owner, 2026-12-18): one simple pattern under the whole package, clearly defined, so a user's own verb is equal to a built-in one. Pattern draft: `devdocs/architecture.md`, "Verb pattern".
 
 #### Under the hood docs page
 done when: a docs page shows the five levels (engine, drawn table, bridge, base layers, verbs) as a diagram with one paragraph each, and how an own verb fits in; after base-layer step C, so it shows the final return types

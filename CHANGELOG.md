@@ -10,6 +10,19 @@ Before 1.0, a minor release can break the API.
 
 ### Added
 
+- Content layers: a layer in the table layout makes room for itself, as a
+  cell text does. `Layer.set_in_layout(True)` puts a layer in the layout;
+  at each layout the table asks it for `get_required_width(renderer)` (a
+  layer on one column) and `get_required_height(renderer, width)` (a layer on
+  one row), in display units. A content layer hides the text of its cells and
+  draws at the new band `CONTENT_ZORDER` (2.51, under `span`);
+  `Selection.set(text=...)` on such a cell raises `ValueError`. `TextLayer`
+  and `ImageLayer` take `in_layout=`: a text sizes its row and column as a
+  cell text of the same string and font; an image that keeps its aspect
+  widens its column to the image at the set row height. `images` takes
+  `in_layout=` too, so an image replaces the cell text without
+  `formats={col: ""}`. A wrapped plottable table refuses content layers.
+
 - `fmt_number` and `fmt_percent` return functions that write a value with
   fixed decimals, a thousands separator, an optional plus sign and a true
   minus sign (from `rcParams["axes.unicode_minus"]`). A value that rounds to

@@ -47,9 +47,9 @@ league = pd.DataFrame(
 
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
-# an empty format leaves the code out, so only the badge shows
-t = mtl.table(league, ax=ax, bbox=(0, 0, 1, 1), fontsize=11, formats={"Badge": ""})
-t.loc[:, "Badge"].images(badges, pad=-4, interpolation="nearest")
+t = mtl.table(league, ax=ax, bbox=(0, 0, 1, 1), fontsize=11)
+# in the layout, each badge replaces the code text of its cell
+t.loc[:, "Badge"].images(badges, pad=-4, in_layout=True, interpolation="nearest")
 t.loc[:, "Points"].shade(facecolor="#e3eef8")
 
 _ = plt.tight_layout()

@@ -48,6 +48,10 @@ class Sizes:
     span_texts : dict
         Drawn row -> texts over several cells of that row, whose lines count for
         its height.
+    content : dict
+        Drawn cell ``(row, col)`` -> the content layers on it (layers in the
+        layout), in the order added. Their requests count for the sizes, and the
+        cell text is hidden.
     rows_px, cols_px : list of float
         Row heights and column widths of the last layout, in pixels, before a
         ``bbox`` scales them or an alignment places the cells.
@@ -67,6 +71,7 @@ class Sizes:
     overflow: str | None = None
     indent: float | None = None
     span_texts: dict[int, list[Text]] = dataclasses.field(default_factory=dict)
+    content: dict[tuple[int, int], list[Any]] = dataclasses.field(default_factory=dict)
     rows_px: list[float] = dataclasses.field(default_factory=list)
     cols_px: list[float] = dataclasses.field(default_factory=list)
     rows_pt: list[float] = dataclasses.field(default_factory=list)
@@ -93,6 +98,10 @@ def layout(table: Any, renderer) -> None:
     the auto font size they share the rest equally and the font shrinks to fit.
     Heights: the base row height times a set factor; a row with a text of
     several lines is at least as high as that text needs.
+
+    Content layers count next to the cell texts: a layer on one column asks for
+    a width (`Layer.get_required_width`), then a layer on one row asks for a
+    height for the width of its cells (`Layer.get_required_height`).
     """
     sizes: Sizes | None = getattr(table, "_mtl_sizes", None)
     ax = table.axes
@@ -108,8 +117,16 @@ def layout(table: Any, renderer) -> None:
         for cell in cells.values():
             cell.set_fontsize(sizes.fontsize)
 
+    content = _content_layers(sizes)
+    asked: dict[int, float] = {}
+    for layer in content:
+        layer_cols = layer.selection.cols
+        if len(layer_cols) == 1:
+            width = layer.get_required_width(renderer)
+            asked[layer_cols[0]] = max(asked.get(layer_cols[0], 0.0), width)
+
     def need(col: int) -> float:
-        return required_width(cells, col, n_rows, renderer)
+        return max(required_width(cells, col, n_rows, renderer), asked.get(col, 0.0))
 
     widths: dict[int, float] = {}
     for col in range(n_cols):
@@ -144,12 +161,27 @@ def layout(table: Any, renderer) -> None:
         if extra:
             height = max(height, base + extra)
         heights.append(height)
+    for layer in content:
+        layer_rows = layer.selection.rows
+        if len(layer_rows) == 1:
+            width = sum(widths[col] for col in layer.selection.cols)
+            asked_height = layer.get_required_height(renderer, width)
+            heights[layer_rows[0]] = max(heights[layer_rows[0]], asked_height)
 
     for (row, col), cell in cells.items():
         cell.set_width(widths[col] / ax.bbox.width)
         cell.set_height(heights[row] / ax.bbox.height)
     sizes.rows_px = heights
     sizes.cols_px = [widths[col] for col in range(n_cols)]
+
+
+def _content_layers(sizes: Sizes) -> list[Any]:
+    """Return the content layers of a table, each once, in the order added."""
+    found: dict[int, Any] = {}
+    for layers in sizes.content.values():
+        for layer in layers:
+            found.setdefault(id(layer), layer)
+    return list(found.values())
 
 
 def required_width(cells: dict, col: int, n_rows: int, renderer) -> float:

@@ -1,6 +1,6 @@
 # Design note: content layers
 
-Status: proposal (2026-12-18). Nothing is built. Roadmap item "Set draws through layers" (topic "Core design questions").
+Status: B1 built (2026-12-18): section 2, with `TextLayer`, `ImageLayer` and `images` taking `in_layout=`; the image request is width at the set row height (the `fit="height"` case, no `fit` parameter). B2 and C not built. Roadmap item "Set draws through layers" (topic "Core design questions").
 
 Question: option (b), "content layers". A layer in a cell reports the size it needs, and the table layout (row heights, column widths, label-column fitting, `align_*`) makes room for it. Plain cell text stays the default content. Also: how (b) leads to (c), "everything as layers, the drawn table only a grid", and where style sheets sit.
 
