@@ -24,6 +24,7 @@ from .formatters import _Formatter
 from .styler import is_styler
 
 if TYPE_CHECKING:
+    from .frame import Frame
     from .layers import LayerGroup
 
 __all__ = ["Table", "table"]
@@ -252,6 +253,16 @@ class Table:
         union = Bbox.union([self.backend.bounds(row, col) for row, col in key])
         if (union.get_points() != bbox.get_points()).any():
             bbox.set_points(union.get_points())
+
+    @property
+    def frame(self) -> Frame:
+        """What surrounds the grid: title, notes, footnote list, source.
+
+        See `mpltablelayers.Frame`, e.g. ``t.frame.set_title("Sales, 2025")``.
+        """
+        from . import frame
+
+        return frame.frame_of(self)
 
     def add_note(self, *args: Any, **kwargs: Any) -> Any:
         """Write a note below or above the table; see `mpltablelayers.add_note`."""

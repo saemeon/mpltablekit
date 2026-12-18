@@ -67,16 +67,10 @@ t.rows[stores.index[1::2]].shade("#f2f2f2", per="cell")
 # The arrow sits on the left of the cell; the number stays right-aligned.
 t.loc[:, ["Change"]].delta_arrows(colors=("#4a7ab5", "#c0504d"))
 
-t.add_note(
-    "Store ranking by customer score, 2025",
-    side="above",
-    loc="left",
-    fontsize=12,
-    fontweight="bold",
+t.frame.set_title("Store ranking by customer score, 2025")
+t.frame.add_note(
+    "Score: mean rating out of 100. Change: places gained since last year."
 )
-t.add_note(
-    "Score: mean rating out of 100. Change: places gained since last year.\n"
-    "Source: made-up customer survey."
-)
+t.frame.set_source("Source: made-up customer survey.")
 
 _ = plt.tight_layout()

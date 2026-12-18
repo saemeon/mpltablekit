@@ -67,16 +67,14 @@ t.cells[:, :].set(height=1.15)
 # One quiet highlight: the recommended supplier, its letter to its total.
 t.cells[1:, 3].outline(per="box", edgecolor="#4a7ab5", linewidth=1.5, pad=-1)
 
-t.add_note(
-    "Supplier comparison: Supplier B scores highest",
-    side="above",
-    loc="left",
-    fontsize=12,
-    fontweight="bold",
+t.frame.set_title("Supplier comparison: Supplier B scores highest")
+t.frame.add_note(
+    "○ weak, ◐ adequate, ● strong. Score: ratings 1 to 3, weighted. "
+    "Outlined: recommended."
 )
-t.add_note(
-    "○ weak, ◐ adequate, ● strong. Score: ratings 1 to 3, weighted.\n"
-    "Outlined: recommended. Source: made-up tender."
-)
+t.frame.set_source("Source: made-up tender.")
 
+# Two passes: the first sizes the table, the second wraps the note at the
+# table's final width.
+plt.tight_layout()
 _ = plt.tight_layout()

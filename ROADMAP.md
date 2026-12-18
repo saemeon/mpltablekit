@@ -2,7 +2,6 @@
 Styled overlay layers (span cells, shading, multi-level headers) for matplotlib, blume and plottable tables.
 
 ## In progress
-- [ ] [Table frame](#table-frame)
 - [ ] [Content layers B1](#content-layers-b1)
 ## Todo
 - [ ] [Fewer gallery examples](#fewer-gallery-examples)
@@ -12,6 +11,7 @@ Styled overlay layers (span cells, shading, multi-level headers) for matplotlib,
 ## Review
 - [ ] [Set draws through layers](#set-draws-through-layers)
 ## Ideas
+- Frame (frame worker): subtitle (great_tables `tab_header(subtitle=)`); table number ("Table 1:"); caption below; hanging indent for wrapped footnotes; wrapped frame texts need two `tight_layout` passes (one pass measures the pre-layout width), so `set_title` wraps only with `wrap=True`.
 - Column widths with auto font size still share equally (the font shrinks); applying the content rule there changes every auto-font table whose texts do not fit at the base size (widths worker).
 - Gallery `selections/plot_7_text_shortcuts` shows "-7.5" with a hyphen; use `fmt_number(1, sign=True)` there. Later: `icons` with a category mapping once content layers exist (ratings worker).
 - Design tables (`examples/design/`, rules in `devdocs/table-design-guidelines.md`, 2026-12-18): column widths: a column whose text needs more than its equal share widens the table past its box, matplotlib then shrinks every column and texts overlap with no warning; give each column what it needs, share the rest, warn when it does not fit. Same as the survey's data-column widths idea.
@@ -22,7 +22,6 @@ Styled overlay layers (span cells, shading, multi-level headers) for matplotlib,
 - Design tables: honour `rcParams["axes.unicode_minus"]` in `formats` (true minus), as matplotlib does for tick labels.
 - Design tables: draw the index name in the corner header cell.
 - Design tables: wrap notes and footnotes at the table width (a long note shrinks the table through `tight_layout`).
-- Design tables: a title: document `add_note(side="above", loc="left", fontweight="bold")` as the recipe, or `Table.add_title`.
 - Design tables: `data_bars` beside the number (or from another column); with a diverging scale the zero line crosses the text.
 - Design tables: `icons` with a mapping for categories (text status), not only numeric thresholds.
 - Design tables: estimate over standard error rows: a documented recipe, later content layers B2.
@@ -72,9 +71,6 @@ Styled overlay layers (span cells, shading, multi-level headers) for matplotlib,
 ### From DataFrame to polished table
 Owner (2026-12-18): one short path from a plain DataFrame to a finished-looking table. Based on the gaps of the design tables and the survey; the steps below are the owner's "do 1-6".
 
-#### Table frame
-done when: `t.frame` holds what surrounds the grid, as LaTeX's table environment does: `set_title`, `add_note`, `set_source`; today's `add_note(side="above")` and footnote list are reachable through it; the design examples use it
-
 #### Fewer gallery examples
 done when: the gallery shows the same features in about 35 examples instead of 68, each section opens with one rich example; owner approved the plan first
 - [ ] Owner (2026-12-18): too many examples; show as much with fewer.
@@ -82,7 +78,7 @@ done when: the gallery shows the same features in about 35 examples instead of 6
 
 #### Report theme
 done when: `mtl.table(df, theme="report")` gives a finished table: formats by data type, alignment by data type, booktabs rules, index name in the corner; default output unchanged; two or three design examples redone and their line counts compared
-- [ ] After the five items above.
+- [ ] Inputs merged 2026-12-18: widths, `fmt_number`/`fmt_percent`, `t.frame`, `bold`/`italic`/`color`, `ratings`/`status`.
 
 #### Content layers B1
 done when: the B1 contract of `devdocs/design-content-layers.md` is built (`Layer.set_in_layout`, required width and height, `CONTENT_ZORDER`), a content layer sizes its row and column and hides the cell text

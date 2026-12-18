@@ -46,6 +46,7 @@ from .cellmarks import data_bars, delta_arrows, icons, images
 from .cellsymbols import ratings, status
 from .footnotes import add_footnote
 from .formatters import fmt_number, fmt_percent
+from .frame import Frame
 from .grid import Selection
 from .highlight import (
     highlight_between,
@@ -88,6 +89,7 @@ breaks_frequency = breaks.frequency
 
 __all__ = [
     "FILL_ZORDER",
+    "Frame",
     "HEADER_RULE_ZORDER",
     "OUTLINE_ZORDER",
     "SPAN_ZORDER",

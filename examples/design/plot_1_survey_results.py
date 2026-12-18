@@ -63,13 +63,7 @@ t.loc[["Pay is fair"], [("Agree (%)", "2025")]].add_footnote(
 )
 t.header[0, "Answers"].add_footnote("Answers: staff who rated the statement.")
 
-t.add_note(
-    "Staff survey: share who agree, by statement",
-    side="above",
-    loc="left",
-    fontsize=12,
-    fontweight="bold",
-)
-t.add_note("Source: made-up survey; the rest answered neither.")
+t.frame.set_title("Staff survey: share who agree, by statement")
+t.frame.set_source("Source: made-up survey; the rest answered neither.")
 
 _ = plt.tight_layout()

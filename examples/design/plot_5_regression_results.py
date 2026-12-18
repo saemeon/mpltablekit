@@ -90,16 +90,10 @@ t.header[1, :].set(ha="right")
 t.labels[[name for name in table.index if name.startswith(" ")]].set(text="")
 t.rows[["Observations"]].rule("above", linewidth=0.6)
 
-t.add_note(
-    "Training and output per hour: linear models",
-    side="above",
-    loc="left",
-    fontsize=12,
-    fontweight="bold",
+t.frame.set_title("Training and output per hour: linear models")
+t.frame.add_note(
+    "Standard errors in parentheses. * p < 0.05, ** p < 0.01, *** p < 0.001."
 )
-t.add_note(
-    "Standard errors in parentheses. * p < 0.05, ** p < 0.01, *** p < 0.001.\n"
-    "Source: made-up panel of firms."
-)
+t.frame.set_source("Source: made-up panel of firms.")
 
 _ = plt.tight_layout()

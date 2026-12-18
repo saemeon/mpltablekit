@@ -12,7 +12,7 @@ import os
 import weakref
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import replace
-from typing import TYPE_CHECKING, Any, Literal, cast, overload
+from typing import TYPE_CHECKING, Any, Literal, NamedTuple, cast, overload
 
 import numpy as np
 import pandas as pd
@@ -31,6 +31,7 @@ from matplotlib.patches import (
 )
 from matplotlib.path import Path
 from matplotlib.text import Text
+from matplotlib.textpath import text_to_path
 from matplotlib.transforms import (
     Bbox,
     BboxBase,
@@ -358,6 +359,8 @@ class TextLayer(Layer):
         Text properties, as ``Text.set``. Alignment is centred unless given.
     """
 
+    _text_class: type[Text] = Text
+
     def __init__(
         self,
         selection: Selection,
@@ -374,7 +377,7 @@ class TextLayer(Layer):
         props.setdefault("ha", "center")
         props.setdefault("va", "center")
         props["transform"] = selection.transform + shift
-        artist = Text(xy[0], xy[1], text)
+        artist = self._text_class(xy[0], xy[1], text)
         _place(artist, selection.get_axes(), props)
         super().__init__(selection, [artist])
 
@@ -1327,6 +1330,10 @@ def add_note(
 ) -> TextLayer:
     """Write a note below or above the table, as a source line.
 
+    The note is one of the table's frame notes (``Table.frame.notes``);
+    ``Table.frame.add_note`` does the same and wraps the note at the table
+    width.
+
     Parameters
     ----------
     table : Table
@@ -1338,9 +1345,9 @@ def add_note(
     loc : {"left", "center", "right"}
         Alignment with the table's edges.
     pad : float
-        Space between the table and the note, in points. Notes below the table
-        stack in the order they were added (footnote lists of `add_footnote`
-        included): the pad is then the space to the note before.
+        Space between the table and the note, in points. Notes on one side of the
+        table stack in the order they were added (footnote lists of
+        `add_footnote` included): the pad is then the space to the note before.
     **props
         Text properties, as ``Text.set``.
 
@@ -1350,6 +1357,22 @@ def add_note(
     """
     if side not in ("below", "above"):
         raise ValueError(f"side {side!r}: use 'below' or 'above'")
+    layer = _add_frame_text(table, text, "note", side, loc, pad, False, props)
+    layer.set_label("add_note")
+    return layer
+
+
+def _add_frame_text(
+    table: Table,
+    text: str,
+    role: str,
+    side: str,
+    loc: str,
+    pad: float,
+    wrap: bool,
+    props: dict[str, Any],
+) -> _NoteLayer:
+    # one text of the frame around the table, stacked with the others of its side
     if loc not in ("left", "center", "right"):
         raise ValueError(f"loc {loc!r}: use 'left', 'center' or 'right'")
     x = {"left": 0.0, "center": 0.5, "right": 1.0}[loc]
@@ -1357,43 +1380,135 @@ def add_note(
     props.setdefault("ha", loc)
     props.setdefault("va", va)
     props.setdefault("fontsize", "small")
-    kind = _NoteLayer if side == "below" else TextLayer
+    kind = _WrapNoteLayer if wrap else _NoteLayer
     layer = kind(table.cells[:, :], text, (x, y), offset=(0, dy), **props)
-    layer.set_label("add_note")
-    if side == "below":
-        _BELOW.setdefault(table, []).append((layer.artist, pad))
+    _STACK.setdefault(table, []).append(_Entry(layer, pad, side, role))
     return layer
 
 
-# texts below each table, in the order added, with the pad above each
-_BELOW: weakref.WeakKeyDictionary[Table, list[tuple[Artist, float]]] = (
-    weakref.WeakKeyDictionary()
-)
+class _WrapText(Text):
+    """A text that breaks its lines between words at the width of the table.
+
+    The width is that of the unit square of its transform: the drawn table, for
+    a text on the table's transform. Lines are broken before each draw and each
+    extent query, so ``tight_layout`` and the stack see the wrapped height.
+    """
+
+    _source = ""
+    _drawing = False
+
+    def set_text(self, s: Any) -> None:
+        # Text.draw sets the drawn text and back again; that is not a new text
+        if not self._drawing:
+            self._source = "" if s is None else str(s)
+        super().set_text(s)
+
+    def _rewrap(self) -> None:
+        trans = self.get_transform()
+        width = trans.transform((1, 0))[0] - trans.transform((0, 0))[0]
+        fig = self.get_figure(root=True)
+        if fig is None or width <= 0:
+            return
+        prop = self.get_fontproperties()
+
+        def measure(line: str) -> float:
+            # text_to_path measures in points, without hinting
+            w, _, _ = text_to_path.get_text_width_height_descent(line, prop, False)
+            return w * fig.dpi / 72
+
+        wrapped = "\n".join(
+            _wrap_line(line, width, measure) for line in self._source.split("\n")
+        )
+        if wrapped != self.get_text():
+            super().set_text(wrapped)
+
+    def get_window_extent(self, renderer: Any = None, dpi: Any = None) -> Bbox:
+        self._rewrap()
+        return super().get_window_extent(renderer, dpi)
+
+    def draw(self, renderer: Any) -> None:
+        self._rewrap()
+        self._drawing = True
+        try:
+            super().draw(renderer)
+        finally:
+            self._drawing = False
+
+
+def _wrap_line(line: str, width: float, measure: Callable[[str], float]) -> str:
+    # greedy: each word joins the line unless the line would grow past width
+    words = line.split(" ")
+    lines = [words[0]]
+    for word in words[1:]:
+        trial = f"{lines[-1]} {word}"
+        if measure(trial) <= width:
+            lines[-1] = trial
+        else:
+            lines.append(word)
+    return "\n".join(lines)
+
+
+class _Entry(NamedTuple):
+    layer: TextLayer
+    pad: float
+    side: str
+    role: str  # "title", "note", "footnotes" or "source"
+
+
+# texts of the frame around each table, in the order added
+_STACK: weakref.WeakKeyDictionary[Table, list[_Entry]] = weakref.WeakKeyDictionary()
+
+# outward from the table on each side; texts of one rank keep the order added
+_RANK = {"note": 0, "footnotes": 0, "source": 1, "title": 1}
 
 
 class _NoteLayer(TextLayer):
-    """A text below the table, stacked below the texts added there before it."""
+    """A text of the frame, stacked outward from the table on its side."""
 
     def update_positions(self) -> None:
-        # the first text of the stack places all of them, from the top down
+        # the first text of the frame places all of them
         table = self.selection.get_table()
-        live = [t for t, _ in _BELOW.get(table, []) if t.get_figure(root=False)]
-        if live and live[0] is self.artist:
+        live = _live(table)
+        if live and live[0].layer is self:
             _restack(table)
 
 
+class _WrapNoteLayer(_NoteLayer):
+    """A text of the frame that wraps at the table's width."""
+
+    _text_class = _WrapText
+
+
+def _live(table: Table) -> list[_Entry]:
+    stack = [
+        e
+        for e in _STACK.get(table, [])
+        if e.layer.artists and e.layer.artist.get_figure(root=False)
+    ]
+    if table in _STACK:
+        _STACK[table] = stack
+    return stack
+
+
 def _restack(table: Table) -> None:
-    # each text sits on the table's transform, shifted down by the drawn height
-    # of the texts above it, so it follows the table and the texts' sizes
+    # each text sits on the table's transform, shifted outward by the drawn
+    # height of the texts nearer the table, so it follows the table and the
+    # texts' sizes
     whole = table.cells[:, :].transform
     dpi = table.cells[:, :].get_figure().dpi_scale_trans
-    bottom = top = whole.transform((0, 0))[1]
-    stack = [(t, pad) for t, pad in _BELOW[table] if t.get_figure(root=False)]
-    _BELOW[table] = stack
-    for text, pad in stack:
-        shift = (bottom - top) / dpi.get_matrix()[0, 0] - pad / 72
-        text.set_transform(whole + ScaledTranslation(0, shift, dpi))
-        bottom = text.get_window_extent().y0
+    inch = dpi.get_matrix()[0, 0]
+    stack = _live(table)
+    for side, sign in (("below", -1), ("above", 1)):
+        texts = sorted(
+            (e for e in stack if e.side == side), key=lambda e: _RANK[e.role]
+        )
+        edge = start = whole.transform((0, 0 if side == "below" else 1))[1]
+        for entry in texts:
+            shift = (edge - start) / inch + sign * entry.pad / 72
+            text = entry.layer.artist
+            text.set_transform(whole + ScaledTranslation(0, shift, dpi))
+            box = text.get_window_extent()
+            edge = box.y0 if side == "below" else box.y1
 
 
 def annotate(

@@ -69,13 +69,8 @@ t.loc[:, ["Spent\n(%)"]].data_bars(vmin=0, vmax=100, color="#e3eef8")
 t.loc[:, ["Status"]].status(marks)
 t.rows[["Server move"]].bold()
 
-t.add_note(
-    "Programme status, end of February",
-    side="above",
-    loc="left",
-    fontsize=12,
-    fontweight="bold",
-)
-t.add_note("Spent: share of the budget used so far. Source: made-up programme.")
+t.frame.set_title("Programme status, end of February")
+t.frame.add_note("Spent: share of the budget used so far.")
+t.frame.set_source("Source: made-up programme.")
 
 _ = plt.tight_layout()

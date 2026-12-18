@@ -13,7 +13,8 @@ from typing import TYPE_CHECKING, Any, cast
 
 from matplotlib.text import Annotation, Text
 
-from .layers import Layer, TextLayer, add_note
+from . import layers
+from .layers import Layer, TextLayer
 
 if TYPE_CHECKING:
     from ._table import Table
@@ -76,8 +77,11 @@ class _Notes:
         self.style: str | Sequence[str] = "numbers"
         # note text -> its layers, in the order the notes were first given
         self.layers: dict[str, list[_FootnoteLayer]] = {}
-        # below the table, stacked with the notes of add_note in the order added
-        self.list_layer: TextLayer = add_note(table, "", pad=_PAD)
+        # a part of the table's frame: below the table, stacked with the notes in
+        # the order added, wrapped at the table width
+        self.list_layer: TextLayer = layers._add_frame_text(
+            table, "", "footnotes", "below", "left", _PAD, True, {}
+        )
         self.list_layer.set_label("footnotes")
         self.artist = cast("Text", self.list_layer.artist)
 

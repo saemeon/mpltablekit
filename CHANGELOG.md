@@ -100,6 +100,13 @@ Before 1.0, a minor release can break the API.
   `Cells.region` give the one item of a selection of one cell, as
   `Series.item`, and raise `ValueError` on any other selection.
 
+- `Table.frame`, a `Frame`: what surrounds the grid. `set_title` (bold,
+  left, above the table), `add_note` (above or below) and `set_source` (always
+  the last line); `title`, `notes`, `footnotes` (the list of `add_footnote`)
+  and `source` give the layers. Notes, the footnote list and the source wrap
+  at the drawn width of the table, at each draw (`wrap=False` turns this
+  off); the title wraps with `wrap=True`.
+
 ### Changed
 
 - With a fixed font size, each data column is at least as wide as its texts
@@ -110,6 +117,9 @@ Before 1.0, a minor release can break the API.
   a `UserWarning` at the draw names the widest columns. With the auto font
   size the columns share the box equally, as before.
 
+- Notes above the table (`add_note(side="above")`) stack upwards in the order
+  added; before, they overlapped. A frame title sits above them.
+- The footnote list of `add_footnote` wraps at the table width.
 - `Selection.values` gives a value for every cell, not only body cells: a
   header cell over a data column gives the column label at its level, a
   row-label cell the row label at its level (with one label column, the

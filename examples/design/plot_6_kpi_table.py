@@ -70,17 +70,12 @@ t.loc[:, ["Bar"]].data_bars(
 )
 t.rows[missed].bold()
 t.header[0, ["Variance\n(%)"]].add_footnote(
-    "Variance: actual against target, in % of target. Positive is better,\n"
+    "Variance: actual against target, in % of target. Positive is better, "
     "also where a lower value is better."
 )
 
-t.add_note(
-    "Key figures, third quarter 2025",
-    side="above",
-    loc="left",
-    fontsize=12,
-    fontweight="bold",
-)
-t.add_note("Bold: more than 5 % worse than target. Source: made-up figures.")
+t.frame.set_title("Key figures, third quarter 2025")
+t.frame.add_note("Bold: more than 5 % worse than target.")
+t.frame.set_source("Source: made-up figures.")
 
 _ = plt.tight_layout()

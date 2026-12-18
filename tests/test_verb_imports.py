@@ -33,6 +33,9 @@ EXCEPTIONS = {
     # A region outline needs the adjacency grid of the engine, which `blocks`
     # uses too; it is a detail of the built-in outline, not of a verb's toolkit.
     ("layers", "_grid"),
+    # The footnote list is a part of the table's frame, with its own place in
+    # the frame's stack of texts.
+    ("footnotes", "_add_frame_text"),
 }
 
 # Type aliases imported for annotations only, not part of the public interface.

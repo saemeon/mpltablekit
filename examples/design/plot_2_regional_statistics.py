@@ -80,13 +80,7 @@ t.header[0, "Unemployment\n(%)"].add_footnote(
     "Unemployment: share of the labour force aged 15 to 74."
 )
 
-t.add_note(
-    "Population, area and unemployment by region, 2025",
-    side="above",
-    loc="left",
-    fontsize=12,
-    fontweight="bold",
-)
-t.add_note("Source: made-up regional register.")
+t.frame.set_title("Population, area and unemployment by region, 2025")
+t.frame.set_source("Source: made-up regional register.")
 
 _ = plt.tight_layout()
