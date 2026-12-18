@@ -334,3 +334,6 @@ Owner: yes to the public drawing-order bands, the public verb toolkit with an im
 
 ## [2026-12-18] decision | Verb pattern liked; return rule open
 Owner likes the verb pattern draft and wants the gallery example on extending. Owner raised chaining: verbs could return the selection. Open question on the roadmap (options: selection, layer, layer with forwarded verbs). 124 of about 130 verb calls in the gallery discard the result.
+
+## [2026-12-18] decision | Base layers complete and composable
+Owner: the base-layer level must be complete, with atomic elements and collections that combine again, so the package stands on a powerful core. Design proposal first (from the verb toolkit worker), then the owner's go.

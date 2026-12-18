@@ -5,6 +5,7 @@ Styled overlay layers (span cells, shading, multi-level headers) for matplotlib,
 - [ ] [Verb toolkit public](#verb-toolkit-public)
 ## Todo
 - [ ] [Verb pattern decided](#verb-pattern-decided)
+- [ ] [Base layers complete and composable](#base-layers-complete-and-composable)
 - [ ] [Own-verb gallery example](#own-verb-gallery-example)
 - [ ] [Engine import without matplotlib](#engine-import-without-matplotlib)
 ## Review
@@ -44,6 +45,12 @@ done when: the return rule is decided, the draft in `devdocs/architecture.md` is
 done when: the verbs need no private name from another module, a test checks the imports of every verb module, and the drawing-order bands are public
 - [ ] Audit (coordinator, 2026-12-18): `brackets` uses `layers._axes`, `_figure`, `_place`, `_table`, `_refuse_per`, `_split`; `links` uses `_axes`, `_figure`, `_place`, `_table`; `footnotes` uses `layers._stack_below` and `_backend.get_axes`; `span` and `rule` use `TABLE_ZORDER` and `OUTLINE_ZORDER`. Own-module helpers (`_extreme`, `_icon_layers`, `_shade`) are fine.
 - [ ] Public: the parts of a selection by `per=` (now `_split`), its axes, figure and table (now `_axes`, `_figure`, `_table`), the drawing-order bands (now constants in `_backend.py` and `_styles.py`). Names by the coordinator, logged.
+
+#### Base layers complete and composable
+done when: the owner approved a design for the base-layer level, and it is built: atoms and collections that nest and combine, enough for every built-in verb and the own-verb example
+- [ ] Owner (2026-12-18): the base-layer level must be complete, so the whole package stands on a powerful core: atomic elements and collections that can be combined again.
+- [ ] Today (coordinator audit): atoms `PatchLayer`, `PathLayer`, `TextLayer`, `AxesLayer`, `LinkLayer`; collection `LayerGroup`, which takes layers (so it nests) but copies their artists once at construction, has no `len`, iteration, indexing or adding, and no way to combine (`a | b`). Groups get ad hoc roles (`_DataBars.bars`, `.zero_lines`; `heat` sets `.mappable`). No public refit contract for artists that follow a resize. No registry of layers on the table (needed for chaining, see the return question).
+- [ ] First a design proposal from the worker of "Verb toolkit public" (same files), then the owner's go.
 
 #### Own-verb gallery example
 done when: a gallery example writes a verb with `per=`, a callable property and a drawing-order band, using only public names
