@@ -406,3 +406,6 @@ With a fixed font, each data column gets at least its required width (`_sizes.re
 
 ## [2026-12-18] done | Table frame
 `t.frame` (`Frame`, `frame.py`): `set_title`, `add_note(side=)`, `set_source`, read `title`, `notes`, `footnotes`, `source`. Order top-down: title (bold, large, left), notes above (now stacked), grid, footnote list and notes below in order added, source last (great_tables and LaTeX threeparttable order). Frame notes, source and footnote list wrap at the drawn table width; `set_title` wraps only with `wrap=True` (one `tight_layout` pass measures before layout). `Table.add_note` unchanged. Design: `devdocs/design-table-frame.md`. All eight design examples use the frame. Coordinator checks: pytest 1436 passed, 1 xfailed; ty, prek pass; strict build 68 of 68; 5 of 131 images differ (design: source on its own line, footnotes wrap), viewed.
+
+## [2026-12-18] decision | Fewer gallery examples
+Owner approved the consolidation plan: 68 examples to about 35, each section opening with one rich example, no feature without an example; showcases keep the best design, creative and matrix tables. Runs after the report theme and content layers B1.

@@ -73,8 +73,9 @@ Owner (2026-12-18): one short path from a plain DataFrame to a finished-looking 
 
 #### Fewer gallery examples
 done when: the gallery shows the same features in about 35 examples instead of 68, each section opens with one rich example; owner approved the plan first
-- [ ] Owner (2026-12-18): too many examples; show as much with fewer.
-- [ ] After the table frame and the report theme, which still change the examples.
+- [x] Owner (2026-12-18): too many examples; show as much with fewer. Plan approved 2026-12-18.
+- [ ] Plan (68 -> about 35; each section opens with one rich example; no feature loses its example): Tables 6->3 (first table; formats + mathtext + number formats; sizes and small multiples); Selections 8->3 (selectors and keys; `set` with functions and shortcuts; conditions and levels); Headers 5->3 (presets + options; periods + column types; coloured groups); Rows 5->3 (presets + zebra + custom style; row MultiIndex; title rows); Layers 15->6 (basics; heat + highlights; bars/icons/ratings/status; footnotes + brackets; images; own layers; matrices and calendars move to showcases); Charts in cells 4->2 (sparklines + bars; axes over span + win/loss); Alignment + chart links 8->4; Back ends + Styler 3->2; Showcases 14->9 (best design, creative and matrix tables).
+- [ ] After the report theme and content layers B1, which still change the examples.
 
 #### Report theme
 done when: `mtl.table(df, theme="report")` gives a finished table: formats by data type, alignment by data type, booktabs rules, index name in the corner; default output unchanged; two or three design examples redone and their line counts compared
