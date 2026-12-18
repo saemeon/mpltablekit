@@ -9,32 +9,38 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from . import gridlike as g
+from .gridlike import GridLike
 from .pdcol import _EXPR_FRAME, _eval_on, _is_expression, _Names
-from .spec import Region, TableSpec
+from .spec import Region
 
-__all__ = ["Cell", "Cells"]
+__all__ = ["Cell", "Cells", "Rect"]
 
 Cell = tuple[int, int]
+Rect = tuple[int, int, int, int]
 _NOT_BOOLEAN = "a condition is boolean, not of dtype {dtype}"
 
 
 @dataclass(frozen=True, eq=False)
 class Cells:
-    """Drawn cells of a table spec, with the data keys behind them.
+    """Set of drawn cells of a table grid.
 
-    A plain, frozen set of positions: it holds no data and draws nothing.
+    A plain, frozen set of positions: it holds no data and draws nothing. The
+    selectors of a table (``t.loc``, ``t.iloc``, ``t.cells`` and the others) give
+    a `Selection`, which is a `Cells` bound to a drawn table.
 
-    Attributes
+    Parameters
     ----------
-    spec : TableSpec
-        Spec the positions refer to.
+    spec : GridLike
+        Grid the positions refer to, e.g. a `TableSpec`.
     positions : tuple of (int, int)
         Drawn row and column of each selected cell, in selection order, each once.
-    row_key, col_key : object
+        Positions are 0-based and count every drawn row and column.
+    row_key, col_key : object, optional
         Keys the selection was made with, for error messages.
     """
 
-    spec: TableSpec
+    spec: GridLike
     positions: tuple[Cell, ...]
     row_key: Any = None
     col_key: Any = None
@@ -113,6 +119,43 @@ class Cells:
                 blocks.append(tuple(p for p in self.positions if p in cells))
         return blocks
 
+    def rects(self) -> tuple[Rect, ...]:
+        """Return the selection as disjoint rectangles of drawn cells.
+
+        Each rectangle is ``(row_start, row_stop, col_start, col_stop)``: 0-based
+        drawn positions, half-open as Python slices, so it covers
+        ``row_start <= row < row_stop`` and ``col_start <= col < col_stop``. The
+        rectangles cover the selected cells and no other cell, each cell once.
+        Unlike `blocks`, title and empty rows and columns without a selected cell
+        split a rectangle. They come in reading order of their top-left cells.
+        Each grows from its top-left cell to the right, then down; the result is
+        not always the fewest rectangles.
+
+        Returns
+        -------
+        tuple of (int, int, int, int)
+            One rectangle per block of cells; empty if the selection is empty.
+
+        Examples
+        --------
+        >>> t.cells[0:2, 1:3].rects()
+        ((0, 2, 1, 3),)
+        """
+        free = set(self.positions)
+        rects: list[Rect] = []
+        for row, col in sorted(free):
+            if (row, col) not in free:
+                continue
+            col_stop = col + 1
+            while (row, col_stop) in free:
+                col_stop += 1
+            row_stop = row + 1
+            while all((row_stop, c) in free for c in range(col, col_stop)):
+                row_stop += 1
+            free -= {(r, c) for r in range(row, row_stop) for c in range(col, col_stop)}
+            rects.append((int(row), int(row_stop), int(col), int(col_stop)))
+        return tuple(rects)
+
     def iter_cells(self) -> Iterator[Any]:
         """Iterate over the selected cells, each as a selection of one cell.
 
@@ -136,7 +179,7 @@ class Cells:
 
     def keys(self) -> list[tuple[Any, Any] | None]:
         """Return the data keys of each cell; None for a cell outside the body."""
-        keys = [self.spec.data_key(row, col) for row, col in self.positions]
+        keys = [g.data_key(self.spec, row, col) for row, col in self.positions]
         return keys
 
     def one(self) -> Cell:
@@ -218,11 +261,12 @@ def _where(selection: Cells, data: pd.DataFrame, cond: Any) -> tuple[Cell, ...]:
     spec = selection.spec
     row_of: dict[Cell, int] = {}
     body: dict[Cell, tuple[int, int]] = {}
-    for position in selection.positions:
-        row_track, col_track = spec.region(*position)
-        if row_track.region is Region.BODY:
+    for row, col in selection.positions:
+        row_track, col_track = spec.drawn_rows[row], spec.drawn_cols[col]
+        position = (row, col)
+        if row_track.region == Region.BODY:
             row_of[position] = row_track.pos
-            if col_track.region is Region.BODY:
+            if col_track.region == Region.BODY:
                 body[position] = (row_track.pos, col_track.pos)
     if not body:
         raise ValueError("where needs data: the selection holds no body cell")

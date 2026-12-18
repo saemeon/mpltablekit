@@ -10,9 +10,11 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
+from . import gridlike as g
 from .cells import Cell, Cells, _unique
+from .gridlike import GridLike
 from .pdcol import _NO_DATA, _evaluate, _is_expression
-from .spec import TableSpec, _data_pos
+from .spec import _data_pos
 
 __all__ = [
     "Indexer",
@@ -41,8 +43,8 @@ class Indexer:
 
     Parameters
     ----------
-    spec : TableSpec
-        Spec to select from.
+    spec : GridLike
+        Grid to select from, e.g. a `TableSpec`.
     select : callable
         One of `loc`, `iloc`, `cells`, `rows`, `header`, `labels` or `titles`.
     data : pandas.DataFrame, optional
@@ -54,7 +56,7 @@ class Indexer:
 
     def __init__(
         self,
-        spec: TableSpec,
+        spec: GridLike,
         select: Callable[..., Cells],
         data: pd.DataFrame | None = None,
         wrap: Callable[[Cells], Any] | None = None,
@@ -71,13 +73,13 @@ class Indexer:
         return self.wrap(cells)
 
 
-def loc(spec: TableSpec, key: Any, data: pd.DataFrame | None = None) -> Cells:
+def loc(spec: GridLike, key: Any, data: pd.DataFrame | None = None) -> Cells:
     """Select body cells by data labels, as ``DataFrame.loc``.
 
     Parameters
     ----------
-    spec : TableSpec
-        Spec to select from.
+    spec : GridLike
+        Grid to select from, e.g. a `TableSpec`.
     key : object
         Any key ``DataFrame.loc`` takes: a label, a tuple of a MultiIndex, a slice,
         a list, a boolean mask or a function of the data, for the rows or as
@@ -130,13 +132,13 @@ def loc(spec: TableSpec, key: Any, data: pd.DataFrame | None = None) -> Cells:
     return selection
 
 
-def iloc(spec: TableSpec, key: Any, data: pd.DataFrame | None = None) -> Cells:
+def iloc(spec: GridLike, key: Any, data: pd.DataFrame | None = None) -> Cells:
     """Select body cells by data positions, as ``DataFrame.iloc``.
 
     Parameters
     ----------
-    spec : TableSpec
-        Spec to select from.
+    spec : GridLike
+        Grid to select from, e.g. a `TableSpec`.
     key : object
         Any key ``DataFrame.iloc`` takes: ints, slices, lists, boolean masks or a
         function of the data that returns one, for the rows or as ``(rows,
@@ -165,13 +167,13 @@ def iloc(spec: TableSpec, key: Any, data: pd.DataFrame | None = None) -> Cells:
     return selection
 
 
-def cells(spec: TableSpec, key: Any, data: pd.DataFrame | None = None) -> Cells:
+def cells(spec: GridLike, key: Any, data: pd.DataFrame | None = None) -> Cells:
     """Select cells by drawn positions.
 
     Parameters
     ----------
-    spec : TableSpec
-        Spec to select from.
+    spec : GridLike
+        Grid to select from, e.g. a `TableSpec`.
     key : object
         Any key ``DataFrame.iloc`` takes, for the drawn rows or as ``(rows,
         columns)``. Positions count every drawn row and column: header rows, label
@@ -179,20 +181,20 @@ def cells(spec: TableSpec, key: Any, data: pd.DataFrame | None = None) -> Cells:
     data : pandas.DataFrame, optional
         Not used; for the signature that `Indexer` calls.
     """
-    n_rows, n_cols = spec.shape
+    n_rows, n_cols = g.shape(spec)
     frame = _position_frame(n_rows, n_cols)
     row_key, col_key = _split_key(key, None)
     positions = [divmod(v, n_cols) for v in _values(frame.iloc[key])]
     return Cells(spec, _unique(positions), row_key, col_key)
 
 
-def header(spec: TableSpec, key: Any, data: pd.DataFrame | None = None) -> Cells:
+def header(spec: GridLike, key: Any, data: pd.DataFrame | None = None) -> Cells:
     """Select header cells by level and data column labels.
 
     Parameters
     ----------
-    spec : TableSpec
-        Spec to select from.
+    spec : GridLike
+        Grid to select from, e.g. a `TableSpec`.
     key : object
         A level key, or ``(levels, columns)``. Levels are ints, slices or lists of
         ints (0 is the top level), or names of the column levels, if the header
@@ -217,22 +219,24 @@ def header(spec: TableSpec, key: Any, data: pd.DataFrame | None = None) -> Cells
     """
     level_key, col_key = key if isinstance(key, tuple) else (key, slice(None))
     level_key = _header_levels(spec, level_key)
-    levels = _values(pd.Series(np.arange(spec.n_header)).iloc[level_key])
+    levels = _values(pd.Series(np.arange(g.n_header(spec))).iloc[level_key])
     resolved = _evaluate(col_key, data, axis=1, columns=spec.columns)
     col_pos = _label_positions(spec.columns, resolved, "column")
     positions = [
-        (spec.header_row(level), spec.drawn_col(c)) for level in levels for c in col_pos
+        (g.header_row(spec, level), g.drawn_col(spec, c))
+        for level in levels
+        for c in col_pos
     ]
     return Cells(spec, _unique(positions), level_key, col_key)
 
 
-def labels(spec: TableSpec, key: Any, data: pd.DataFrame | None = None) -> Cells:
+def labels(spec: GridLike, key: Any, data: pd.DataFrame | None = None) -> Cells:
     """Select the row-label cells of rows given by data labels.
 
     Parameters
     ----------
-    spec : TableSpec
-        Spec to select from.
+    spec : GridLike
+        Grid to select from, e.g. a `TableSpec`.
     key : object
         Rows, or ``(rows, level)``. Rows are any key ``Series.loc`` takes on the
         row index, a function of the data that returns one, or a ``pd.col``
@@ -258,29 +262,29 @@ def labels(spec: TableSpec, key: Any, data: pd.DataFrame | None = None) -> Cells
     IndexError
         If a level is out of range.
     """
-    if spec.n_label_cols == 0:
+    if g.n_label_cols(spec) == 0:
         raise ValueError("the table has no label column")
-    row_key, level = _split_level(key, spec.index, spec._empty_keys.index)
+    row_key, level = _split_level(key, spec.index, g.empty_keys(spec).index)
     with_empty = _with_empty_rows(spec, row_key)
     if with_empty is not None:
         positions = _empty_label_cells(spec, with_empty, level)
         return Cells(spec, _unique(positions), row_key, level)
     row_pos = _label_positions(spec.index, _evaluate(row_key, data, axis=0), "row")
     if level is None:
-        cells = [(r, k) for r in row_pos for k in range(spec.n_label_cols)]
+        cells = [(r, k) for r in row_pos for k in range(g.n_label_cols(spec))]
     else:
         cells = _level_cells(spec, row_pos, level)
-    positions = [(spec.drawn_row(r), spec.label_col(k)) for r, k in cells]
+    positions = [(g.drawn_row(spec, r), g.label_col(spec, k)) for r, k in cells]
     return Cells(spec, _unique(positions), row_key, level)
 
 
-def rows(spec: TableSpec, key: Any, data: pd.DataFrame | None = None) -> Cells:
+def rows(spec: GridLike, key: Any, data: pd.DataFrame | None = None) -> Cells:
     """Select whole drawn rows by data labels: label, data and empty columns.
 
     Parameters
     ----------
-    spec : TableSpec
-        Spec to select from.
+    spec : GridLike
+        Grid to select from, e.g. a `TableSpec`.
     key : object
         Any key the row position of ``DataFrame.loc`` takes: a label, a tuple or a
         partial key of a MultiIndex, a slice, a list, a boolean mask with one
@@ -301,7 +305,7 @@ def rows(spec: TableSpec, key: Any, data: pd.DataFrame | None = None) -> Cells:
         If a ``pd.col`` expression gives a DataFrame (a top level of MultiIndex
         columns), or if pandas cannot evaluate it.
     """
-    n_cols = spec.shape[1]
+    n_cols = g.shape(spec)[1]
     with_empty = _with_empty_rows(spec, key)
     if with_empty is not None:
         positions = [(row, col) for row, _ in with_empty for col in range(n_cols)]
@@ -327,20 +331,20 @@ def rows(spec: TableSpec, key: Any, data: pd.DataFrame | None = None) -> Cells:
         msg = _MASK.format(n_rows=len(spec.index), n_cols=len(spec.columns))
         raise IndexError(msg) from err
     positions = [
-        (spec.drawn_row(r), col) for r in _values(found) for col in range(n_cols)
+        (g.drawn_row(spec, r), col) for r in _values(found) for col in range(n_cols)
     ]
     return Cells(spec, _unique(positions), key, None)
 
 
 def titles(
-    spec: TableSpec, key: Any = slice(None), data: pd.DataFrame | None = None
+    spec: GridLike, key: Any = slice(None), data: pd.DataFrame | None = None
 ) -> Cells:
     """Select every cell of title rows, given by their labels.
 
     Parameters
     ----------
-    spec : TableSpec
-        Spec to select from.
+    spec : GridLike
+        Grid to select from, e.g. a `TableSpec`.
     key : object
         Any key ``Series.loc`` takes on the title labels (the texts of the title
         rows, from the top): a label, a list, a boolean mask with one value per
@@ -356,10 +360,8 @@ def titles(
     TypeError
         If the key is a ``pd.col`` expression.
     """
-    drawn = spec.title_rows()
-    given = [] if spec.rows is None else list(spec.rows.title_rows)
-    # sorted() is stable, as in TableSpec.drawn_rows
-    labels = pd.Index([t for _, t in sorted(given, key=lambda pt: pt[0])], dtype=object)
+    drawn = g.title_rows(spec)
+    labels = pd.Index(list(spec.title_labels), dtype=object)
     if _is_expression(key):
         raise TypeError(f"{key!r}: title rows take no pd.col expression")
     if callable(key):
@@ -370,25 +372,25 @@ def titles(
     except KeyError as err:
         msg = f"title {key!r}: no title row of the table; titles are {list(labels)}"
         raise KeyError(msg) from err
-    n_cols = spec.shape[1]
+    n_cols = g.shape(spec)[1]
     positions = [(row, col) for row in _values(found) for col in range(n_cols)]
     return Cells(spec, _unique(positions), key)
 
 
-def body(spec: TableSpec) -> Cells:
+def body(spec: GridLike) -> Cells:
     """Select every body cell."""
     return iloc(spec, (slice(None), slice(None)))
 
 
-def _header_levels(spec: TableSpec, key: Any) -> Any:
+def _header_levels(spec: GridLike, key: Any) -> Any:
     """Turn level names of a header key into header rows."""
     parts = key if isinstance(key, list) else [key]
     if not any(_is_name(part) for part in parts):
         return key
     names = list(spec.columns.names)
-    if spec.n_header != len(names):
+    if g.n_header(spec) != len(names):
         msg = (
-            f"header level {key!r}: the header has {spec.n_header} rows for "
+            f"header level {key!r}: the header has {g.n_header(spec)} rows for "
             f"{len(names)} column levels; give the header rows as ints"
         )
         raise ValueError(msg)
@@ -428,18 +430,18 @@ def _split_level(
     return rows_key, level
 
 
-def _level_cells(spec: TableSpec, row_pos: list[int], level: Any) -> list[Cell]:
+def _level_cells(spec: GridLike, row_pos: list[int], level: Any) -> list[Cell]:
     """Return (data row, label column) of the label cells of one level."""
     index = spec.index
     names = list(index.names)
     if isinstance(level, str):
         level = _level_number(names, level, "row-index")
     number = _data_pos(int(level), index.nlevels, "row-index level")
-    if spec.n_label_cols == index.nlevels:
+    if g.n_label_cols(spec) == index.nlevels:
         return [(r, number) for r in row_pos]
-    if spec.n_label_cols != 1:
+    if g.n_label_cols(spec) != 1:
         msg = (
-            f"level {level!r}: the table has {spec.n_label_cols} label columns for "
+            f"level {level!r}: the table has {g.n_label_cols(spec)} label columns for "
             f"{index.nlevels} row-index levels"
         )
         raise ValueError(msg)
@@ -449,7 +451,7 @@ def _level_cells(spec: TableSpec, row_pos: list[int], level: Any) -> list[Cell]:
     return found
 
 
-def _with_empty_rows(spec: TableSpec, key: Any) -> list[tuple[int, int | None]] | None:
+def _with_empty_rows(spec: GridLike, key: Any) -> list[tuple[int, int | None]] | None:
     """Return the rows of a label key that reaches an empty row, else None.
 
     Each row is (drawn row, data position), with None as the data position of an
@@ -458,14 +460,14 @@ def _with_empty_rows(spec: TableSpec, key: Any) -> list[tuple[int, int | None]] 
     is no label or list of labels, a label is in neither index, or no label
     reaches an empty row: the data-row lookup then decides, with its errors.
     """
-    empty = spec._empty_keys
+    empty = g.empty_keys(spec)
     if empty.empty or not _is_label_key(key):
         return None
     data_rows = pd.Series(np.arange(len(spec.index)), index=spec.index)
     found: list[tuple[int, int | None]] = []
     reaches_empty = False
     for label in key if isinstance(key, list) else [key]:
-        in_data = [(spec.drawn_row(r), r) for r in _lookup(data_rows, label)]
+        in_data = [(g.drawn_row(spec, r), r) for r in _lookup(data_rows, label)]
         in_empty = [(row, None) for row in _lookup(empty, label)]
         if not in_data and not in_empty:
             return None
@@ -503,7 +505,7 @@ def _lookup(series: pd.Series, label: Any) -> list[int]:
 
 
 def _loc_with_empty_rows(
-    spec: TableSpec, key: Any, data: pd.DataFrame | None
+    spec: GridLike, key: Any, data: pd.DataFrame | None
 ) -> Cells | None:
     """Select the data-column cells of a ``loc`` key whose rows reach an empty row."""
     if isinstance(key, tuple) and len(key) == 2 and not _is_row_key(key, spec):
@@ -515,34 +517,34 @@ def _loc_with_empty_rows(
         return None
     resolved = _evaluate(col_key, data, axis=1, columns=spec.columns)
     col_pos = _label_positions(spec.columns, resolved, "column")
-    positions = [(row, spec.drawn_col(c)) for row, _ in found for c in col_pos]
+    positions = [(row, g.drawn_col(spec, c)) for row, _ in found for c in col_pos]
     return Cells(spec, _unique(positions), row_key, col_key)
 
 
-def _is_row_key(key: tuple, spec: TableSpec) -> bool:
+def _is_row_key(key: tuple, spec: GridLike) -> bool:
     """Return whether a 2-tuple is a full row key of the data or the empty rows."""
     if any(_is_expression(part) or callable(part) for part in key):
         return False
     in_data = isinstance(spec.index, pd.MultiIndex) and _is_full_key(key, spec.index)
-    return in_data or _is_full_key(key, spec._empty_keys.index)
+    return in_data or _is_full_key(key, g.empty_keys(spec).index)
 
 
 def _empty_label_cells(
-    spec: TableSpec, found: list[tuple[int, int | None]], level: Any
+    spec: GridLike, found: list[tuple[int, int | None]], level: Any
 ) -> list[Cell]:
     """Return the drawn label cells of data and empty rows, of all or one level."""
     if level is None:
-        return [(row, k) for row, _ in found for k in range(spec.n_label_cols)]
+        return [(row, k) for row, _ in found for k in range(g.n_label_cols(spec))]
     positions: list[Cell] = []
     for row, pos in found:
         if pos is not None:
             cells = _level_cells(spec, [pos], level)
-            positions += [(row, spec.label_col(k)) for _, k in cells]
-        elif spec.n_label_cols == spec.index.nlevels:
+            positions += [(row, g.label_col(spec, k)) for _, k in cells]
+        elif g.n_label_cols(spec) == spec.index.nlevels:
             number = level
             if isinstance(level, str):
                 number = _level_number(list(spec.index.names), level, "row-index")
-            positions.append((row, spec.label_col(int(number))))
+            positions.append((row, g.label_col(spec, int(number))))
     return positions
 
 
@@ -591,11 +593,12 @@ def _values(found: Any) -> list[int]:
     return [int(found)]
 
 
-def _body_selection(spec: TableSpec, found: Any, row_key: Any, col_key: Any) -> Cells:
+def _body_selection(spec: GridLike, found: Any, row_key: Any, col_key: Any) -> Cells:
     n_cols = len(spec.columns)
+    # one lookup per selection, not per cell: a grid other than TableSpec has no cache
+    rows, cols = g._body_rows(spec), g._body_cols(spec)
     positions = [
-        (spec.drawn_row(r), spec.drawn_col(c))
-        for r, c in (divmod(v, n_cols) for v in _values(found))
+        (rows[r], cols[c]) for r, c in (divmod(v, n_cols) for v in _values(found))
     ]
     return Cells(spec, _unique(positions), row_key, col_key)
 

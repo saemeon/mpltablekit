@@ -2,7 +2,6 @@
 Styled overlay layers (span cells, shading, multi-level headers) for matplotlib, blume and plottable tables.
 
 ## In progress
-- [ ] [Engine public API](#engine-public-api)
 ## Todo
 - [ ] [Engine import without matplotlib](#engine-import-without-matplotlib)
 ## Review
@@ -22,11 +21,6 @@ Owner (2026-12-18): expand the gallery and build what the ideas need, while 0.2 
 
 ### Public selection engine
 Owner (2026-12-18): go for the engine items; the house package's table builder will use the engine (mpltablelayers>=0.2.0, pandas 3) and imports from `_select` behind a guard test until a release has public names.
-
-#### Engine public API
-done when: `Cells` and `TableSpec` are public (`__all__`, docstrings, smoke test); `Cells.rects()` gives the agreed block contract; the `GridLike` protocol and free functions work; no push or release without the owner
-- [ ] `Cells.rects()`: (row_start, row_stop, col_start, col_stop), 0-based, half-open, on the drawn grid with spans expanded; exact, disjoint, row-major. Tests by hand and a property test over random selections (union equals the selection, no overlap).
-- [ ] `GridLike` protocol in `_select/`: `index`, `columns`, `drawn_rows`, `drawn_cols` (tracks with `region: str`, `pos: int`), `title_labels`; the engine reads the grid through free functions; `TableSpec` gains `title_labels`.
 
 #### Engine import without matplotlib
 done when: importing the engine's public names does not load matplotlib (a test in a fresh interpreter checks `sys.modules`); owner to decide the approach before work starts

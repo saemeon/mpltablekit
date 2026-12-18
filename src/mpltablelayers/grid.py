@@ -85,8 +85,8 @@ class Selection(Cells):
         data = self._bound().data
         values = []
         for row, col in self.positions:
-            row_track, col_track = self.spec.region(row, col)
-            if row_track.region is Region.BODY and col_track.region is Region.BODY:
+            row_track, col_track = self.spec.drawn_rows[row], self.spec.drawn_cols[col]
+            if row_track.region == Region.BODY and col_track.region == Region.BODY:
                 values.append(data.iat[row_track.pos, col_track.pos])
             else:
                 values.append(None)

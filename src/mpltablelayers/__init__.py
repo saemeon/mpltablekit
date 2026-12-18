@@ -1,6 +1,8 @@
 # Copyright (c) Simon Niederberger.
 # Distributed under the terms of the MIT License.
 
+from ._select.cells import Cells
+from ._select.gridlike import GridLike
 from ._select.headers import (
     HeaderLayout,
     HeaderSpan,
@@ -74,6 +76,8 @@ breaks_frequency = breaks.frequency
 __all__ = [
     "AxesLayer",
     "CellStyle",
+    "Cells",
+    "GridLike",
     "HeaderLayout",
     "HeaderSpan",
     "HeaderStyle",

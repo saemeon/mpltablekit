@@ -22,9 +22,18 @@ Index levels count as names, where pandas has no answer. In the row position, `p
 
 ```{eval-rst}
 .. autoclass:: TableSpec
+   :members: from_frame, drawn_rows, drawn_cols, shape, n_header, n_label_cols, title_labels, drawn_row, drawn_col, header_row, label_col, title_rows, empty_rows, region, data_key
 .. autoclass:: Region
 .. autoclass:: Track
 .. autoclass:: Selection
+```
+
+`Cells` is the selection engine's set of drawn cells, without matplotlib; a `Selection` is a `Cells` bound to a drawn table. The engine reads a grid through the members of `GridLike`, so another table builder can select cells on its own grid object. `Cells.rects` gives the cells as disjoint rectangles of drawn positions, for a back end that draws or merges cells by rectangle.
+
+```{eval-rst}
+.. autoclass:: Cells
+   :members: rects, blocks, rows, cols, keys, one, iter_cells, where
+.. autoclass:: GridLike
 ```
 
 `Selection.set` sets the properties of the selected cells, their texts and their rows: cell edges and fills, text look and alignment, row heights and column widths. Header styles, row styles and a pandas Styler apply their settings through it.

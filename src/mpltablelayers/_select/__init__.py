@@ -3,7 +3,8 @@
 Imports no matplotlib; `mpltablelayers.Selection` wraps its `Cells` for drawing.
 """
 
-from .cells import Cell, Cells
+from .cells import Cell, Cells, Rect
+from .gridlike import GridLike
 from .headers import HeaderLayout
 from .keys import Indexer, body, cells, header, iloc, labels, loc, rows, titles
 from .rows import RowLayout
@@ -12,8 +13,10 @@ from .spec import Region, TableSpec, Track
 __all__ = [
     "Cell",
     "Cells",
+    "GridLike",
     "HeaderLayout",
     "Indexer",
+    "Rect",
     "Region",
     "RowLayout",
     "TableSpec",

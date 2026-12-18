@@ -31,9 +31,9 @@ Cell = tuple[int, int]
 
 def _has_body(selection: Selection) -> bool:
     spec = selection.spec
-    for position in selection.positions:
-        row_track, col_track = spec.region(*position)
-        if row_track.region is Region.BODY and col_track.region is Region.BODY:
+    for row, col in selection.positions:
+        row_track, col_track = spec.drawn_rows[row], spec.drawn_cols[col]
+        if row_track.region == Region.BODY and col_track.region == Region.BODY:
             return True
     return False
 

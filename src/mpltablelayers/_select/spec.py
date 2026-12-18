@@ -214,20 +214,51 @@ class TableSpec:
         return _positions(self.drawn_cols, Region.BODY)
 
     def drawn_row(self, pos: int) -> int:
-        """Return the drawn row of a data row position."""
+        """Return the drawn row of a data row position.
+
+        Parameters
+        ----------
+        pos : int
+            Data row position. Negative values count from the end.
+        """
         return self._body_rows[_data_pos(pos, len(self.index), "data row")]
 
     def drawn_col(self, pos: int) -> int:
-        """Return the drawn column of a data column position."""
+        """Return the drawn column of a data column position.
+
+        Parameters
+        ----------
+        pos : int
+            Data column position. Negative values count from the end.
+        """
         return self._body_cols[_data_pos(pos, len(self.columns), "data column")]
 
     def header_row(self, level: int) -> int:
-        """Return the drawn row of a header level."""
+        """Return the drawn row of a header level.
+
+        Parameters
+        ----------
+        level : int
+            Header level, 0 for the top row. Negative values count from the end.
+        """
         return _data_pos(level, self.n_header, "header level")
 
     def label_col(self, level: int) -> int:
-        """Return the drawn column of a label column."""
+        """Return the drawn column of a label column.
+
+        Parameters
+        ----------
+        level : int
+            Label column, 0 for the leftmost. Negative values count from the end.
+        """
         return _data_pos(level, self.n_label_cols, "label column")
+
+    @cached_property
+    def title_labels(self) -> tuple[str, ...]:
+        """Label of each title row, from the top."""
+        given = [] if self.rows is None else list(self.rows.title_rows)
+        # sorted() is stable, as in drawn_rows: titles above one row keep their order
+        return tuple(text for _, text in sorted(given, key=lambda pt: pt[0]))
 
     def title_rows(self) -> list[int]:
         """Return the drawn rows of the title rows, from the top."""

@@ -8,6 +8,20 @@ Before 1.0, a minor release can break the API.
 
 ## [Unreleased]
 
+### Added
+
+- `Cells`, the selection engine's set of drawn cells, is public;
+  `Selection` is a `Cells` bound to a drawn table. `TableSpec` is documented
+  with its members.
+- `Cells.rects()` gives the selected cells as disjoint rectangles
+  `(row_start, row_stop, col_start, col_stop)`: 0-based, half-open drawn
+  positions, in reading order of their top-left cells. Unlike `blocks()`, a
+  title or empty row without a selected cell splits a rectangle.
+- `GridLike`, the protocol through which the selection engine reads a grid:
+  `index`, `columns`, `drawn_rows`, `drawn_cols` and `title_labels`. The
+  selectors work on any object with these members. `TableSpec.title_labels`
+  gives the label of each title row, from the top.
+
 ## [0.2.0] - 2026-12-18
 
 ### Added
