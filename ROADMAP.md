@@ -2,7 +2,6 @@
 Styled overlay layers (span cells, shading, multi-level headers) for matplotlib, blume and plottable tables.
 
 ## In progress
-- [ ] [Generic alignment](#generic-alignment)
 - [ ] [Base layers complete and composable](#base-layers-complete-and-composable)
 ## Todo
 - [ ] [Under the hood docs page](#under-the-hood-docs-page)
@@ -70,10 +69,6 @@ done when: the owner approved a design for the base-layer level, and it is built
 - [x] Owner (2026-12-18): `annotate` stays, a plain verb returning the selection.
 - [x] Owner (2026-12-18): yes, `Selection.layers`: the layers on these cells (filter of `Table.layers` by position).
 - [x] Owner (2026-12-18): both: `heat(..., colorbar=True)` draws a colorbar (as seaborn's `cbar=True`), and `sel.layers["heat"][-1].mappable` for full control.
-
-#### Generic alignment
-done when: one function aligns table column edges (or row centres) to values in any coordinate system (an axis' data with numbers, dates or categories; another table's columns; the figure), `align_below` and `align_beside` are shorthands of it, and the default edges come from the axis instead of assuming categories at 0..n-1
-- [ ] Owner (2026-12-18): yes, generic alignment. Today: `col_edges` as dates work on a date axis (checked 2026-12-18); without them the default is silently wrong on a date axis.
 
 #### Under the hood docs page
 done when: a docs page shows the five levels (engine, drawn table, bridge, base layers, verbs) as a diagram with one paragraph each, and how an own verb fits in; after base-layer step C, so it shows the final return types

@@ -155,7 +155,7 @@ def beside():
     ax.set_ylim(-1, 2)
     data = pd.DataFrame({"a": [1, 2], "b": [3, 4]}, index=["x", "y"])
     t = _table(ax, data, [50, 60, 60])
-    mtl.align_beside(t, ax, pad=PAD_PT)
+    mtl.align_beside(t, ax, row_centers=[0, 1], pad=PAD_PT)
     fig.canvas.draw()
     yield t, fig, ax
     plt.close(fig)
@@ -224,7 +224,7 @@ def test_beside_title_row_sits_above_its_row():
         "body",
     ]
     t.cells[:, :].set(height=ROW_PX / (1.2 * 8 / 72 * DPI))
-    mtl.align_beside(t, ax, pad=PAD_PT)
+    mtl.align_beside(t, ax, row_centers=[0, 1], pad=PAD_PT)
     fig.canvas.draw()
     # inverted y: y = 0 is at 360 - 160 / 3 px, y = 1 at 360 - 320 / 3 px
     centre_x = 360 - 160 / 3
@@ -332,7 +332,7 @@ def test_below_sits_under_long_tick_labels():
 def test_beside_sits_left_of_long_tick_labels():
     fig, ax = _ticked_figure()
     t = _table(ax, pd.DataFrame({"a": [1, 2]}), [50, 60])
-    mtl.align_beside(t, ax, pad=PAD_PT)
+    mtl.align_beside(t, ax, row_centers=[0, 1], pad=PAD_PT)
     for size in [(6, 4), (8, 6)]:
         fig.set_size_inches(*size)
         fig.canvas.draw()
@@ -345,7 +345,7 @@ def test_beside_sits_left_of_long_tick_labels():
 def test_beside_on_the_right_skips_labels_on_the_left():
     fig, ax = _ticked_figure()
     t = _table(ax, pd.DataFrame({"a": [1, 2]}), [50, 60])
-    mtl.align_beside(t, ax, side="right", pad=PAD_PT)
+    mtl.align_beside(t, ax, row_centers=[0, 1], side="right", pad=PAD_PT)
     fig.canvas.draw()
     # the labels are on the left: the right spine is the edge
     np.testing.assert_allclose(_cells_box(t).x0, ax.bbox.x1 + PAD_PX, atol=1e-6)
@@ -380,4 +380,271 @@ def test_below_rendered_under_tick_labels_after_resize():
     assert labels.size and cells.size
     # rows count down from the top: the table's first row lies below the labels
     assert cells.min() > labels.max() + PAD_PX - 2
+    plt.close(fig)
+
+
+# align_columns and align_rows with an axes, another table or a transform as target.
+
+TWO_COLS = pd.DataFrame({"a": [1, 2], "b": [3, 4]}, index=["x", "y"])
+
+
+def _x_spans(t, row=1):
+    return [_bounds(t, row, col)[::2] for col in range(len(t.spec.drawn_cols))]
+
+
+def _y_spans(t, col=1):
+    return [_bounds(t, row, col)[1::2] for row in range(len(t.spec.drawn_rows))]
+
+
+def test_align_columns_on_dates_below_axes():
+    fig, ax = _figure()
+    days = pd.date_range("2025-01-01", periods=3, freq="7D")
+    ax.plot(days, [1, 2, 3])
+    ax.set_xlim(days[0], days[-1])
+    t = _table(ax, TWO_COLS, [50, 10, 10])
+    mtl.align_columns(t, ax, days, side="below", pad=PAD_PT)
+    fig.canvas.draw()
+    # 14 days over 300 px: the edges are at 150, 300 and 450 px
+    np.testing.assert_allclose(_x_spans(t), [(100, 150), (150, 300), (300, 450)])
+    np.testing.assert_allclose(_bounds(t, 0, 1)[3], 200 - PAD_PX, atol=1e-6)
+    plt.close(fig)
+
+
+def test_dates_without_edges_or_bars_raise():
+    fig, ax = _figure()
+    days = pd.date_range("2025-01-01", periods=3, freq="7D")
+    ax.plot(days, [1, 2, 3])
+    t = _table(ax, TWO_COLS, [50, 10, 10])
+    mtl.align_below(t, ax)
+    with pytest.raises(ValueError, match="edges"):
+        fig.canvas.draw()
+    plt.close(fig)
+
+
+def test_numbers_without_edges_or_bars_raise():
+    fig, ax = _figure()
+    ax.set_ylim(-1, 2)
+    t = _table(ax, TWO_COLS, [50, 60, 60])
+    mtl.align_beside(t, ax)
+    with pytest.raises(ValueError, match="centres"):
+        fig.canvas.draw()
+    plt.close(fig)
+
+
+def test_dates_default_edges_from_bars():
+    fig, ax = _figure()
+    days = pd.date_range("2025-01-08", periods=2, freq="7D")
+    ax.bar(days, [1, 2], width=5)
+    start = days[0] - pd.Timedelta(days=3.5)
+    ax.set_xlim(start, start + pd.Timedelta(days=14))
+    t = _table(ax, TWO_COLS, [50, 10, 10])
+    mtl.align_below(t, ax, pad=PAD_PT)
+    fig.canvas.draw()
+    # bar centres 7 days apart: edges halfway, 3.5 days out at the ends;
+    # 14 days over 300 px
+    np.testing.assert_allclose(_x_spans(t), [(100, 150), (150, 300), (300, 450)])
+    plt.close(fig)
+
+
+def test_numbers_default_edges_from_grouped_bars():
+    fig, ax = _figure()
+    x = np.array([10.0, 20.0, 30.0])
+    ax.bar(x - 2, [1, 2, 3], width=4)
+    ax.bar(x + 2, [3, 2, 1], width=4)
+    ax.set_xlim(5, 35)
+    data = pd.DataFrame({"a": [1], "b": [2], "c": [3]})
+    t = _table(ax, data, [50, 10, 10, 10])
+    mtl.align_below(t, ax, pad=PAD_PT)
+    fig.canvas.draw()
+    # group centres 10, 20, 30; edges 5, 15, 25, 35 at 10 px per unit
+    expected = [(100, 150), (150, 250), (250, 350), (350, 450)]
+    np.testing.assert_allclose(_x_spans(t), expected)
+    plt.close(fig)
+
+
+def test_beside_default_centres_from_barh():
+    fig, ax = _figure()
+    ax.barh([0, 1], [3, 4])
+    ax.set_ylim(-1, 2)
+    t = _table(ax, TWO_COLS, [50, 60, 60])
+    mtl.align_beside(t, ax, pad=PAD_PT)
+    fig.canvas.draw()
+    _check(t, _beside_expected(150, 200, 360, (-1, 2)))
+    plt.close(fig)
+
+
+def test_categories_default_edges_count_must_match():
+    fig, ax = _figure()
+    ax.bar(["p", "q", "r"], [1, 2, 3])
+    t = _table(ax, TWO_COLS, [50, 10, 10])
+    mtl.align_below(t, ax)
+    with pytest.raises(ValueError, match="3 categories"):
+        fig.canvas.draw()
+    plt.close(fig)
+
+
+def test_categories_default_edges_without_bars():
+    fig, ax = _figure()
+    ax.plot(["p", "q"], [1, 2])
+    ax.set_xlim(-0.5, 1.5)
+    t = _table(ax, TWO_COLS, [50, 10, 10])
+    mtl.align_below(t, ax, pad=PAD_PT)
+    fig.canvas.draw()
+    np.testing.assert_allclose(_x_spans(t), [(100, 150), (150, 300), (300, 450)])
+    plt.close(fig)
+
+
+def test_category_mapping_is_where_we_read_it():
+    # private matplotlib API that the default edges of a category axis read
+    fig, ax = _figure()
+    ax.bar(["p", "q"], [1, 2])
+    assert dict(ax.xaxis.units._mapping) == {"p": 0, "q": 1}
+    plt.close(fig)
+
+
+def test_align_above_axes():
+    fig, ax = _figure()
+    ax.set_xlim(0, 4)
+    t = _table(ax, TWO_COLS, [50, 10, 10])
+    mtl.align_columns(t, ax, [1, 2, 4], side="above", pad=PAD_PT)
+    fig.canvas.draw()
+    top = 360 + PAD_PX + 3 * ROW_PX
+    expected = [(top - (r + 1) * ROW_PX, top - r * ROW_PX) for r in range(3)]
+    np.testing.assert_allclose(_y_spans(t), expected)
+    np.testing.assert_allclose(_x_spans(t), [(175, 225), (225, 300), (300, 450)])
+    plt.close(fig)
+
+
+def _two_tables():
+    fig, ax = _figure()
+    ax.set_xlim(0, 4)
+    # made first, so its layout runs before the one of the table it follows
+    lower = _table(ax, TWO_COLS, [40, 10, 10])
+    upper = _table(ax, TWO_COLS, [50, 10, 10])
+    return fig, ax, upper, lower
+
+
+def _check_two_tables(upper, lower, x0, y0, scale):
+    edges = [x0 + e * scale for e in (1, 2, 4)]
+    upper_cols = [(edges[0] - 50, edges[0]), (edges[0], edges[1]), (edges[1], edges[2])]
+    lower_cols = [(edges[0] - 40, edges[0])] + upper_cols[1:]
+    np.testing.assert_allclose(_x_spans(upper), upper_cols, atol=1e-6)
+    np.testing.assert_allclose(_x_spans(lower), lower_cols, atol=1e-6)
+    top = y0 - PAD_PX - 3 * ROW_PX - PAD_PX
+    expected = [(top - (r + 1) * ROW_PX, top - r * ROW_PX) for r in range(3)]
+    np.testing.assert_allclose(_y_spans(lower), expected, atol=1e-6)
+
+
+def test_align_to_another_tables_columns():
+    fig, ax, upper, lower = _two_tables()
+    mtl.align_below(upper, ax, col_edges=[1, 2, 4], pad=PAD_PT)
+    mtl.align_columns(lower, upper, side="below", pad=PAD_PT)
+    fig.canvas.draw()
+    _check_two_tables(upper, lower, 150, 200, 75)
+    fig.set_size_inches(8, 6)
+    fig.canvas.draw()
+    # axes: x 200-600 px, y 300-540 px
+    _check_two_tables(upper, lower, 200, 300, 100)
+    plt.close(fig)
+
+
+def test_align_to_drawn_columns_of_another_table():
+    fig, ax, upper, lower = _two_tables()
+    mtl.align_below(upper, ax, col_edges=[1, 2, 4], pad=PAD_PT)
+    # data column a under the label column, b under b
+    mtl.align_columns(lower, upper, [0, 2])
+    fig.canvas.draw()
+    spans = _x_spans(lower)
+    np.testing.assert_allclose(spans[1:], [(175, 225), (300, 450)], atol=1e-6)
+    np.testing.assert_allclose(spans[0], (135, 175), atol=1e-6)
+    plt.close(fig)
+
+
+def test_align_to_figure_fraction_keeps_rows():
+    fig, ax = _figure()
+    t = _table(ax, TWO_COLS, [50, 10, 10])
+    fig.canvas.draw()
+    rows_before = _y_spans(t)
+    mtl.align_columns(t, fig.transFigure, [0.25, 0.5, 0.75])
+    fig.canvas.draw()
+    # the figure is 600 px wide
+    np.testing.assert_allclose(_x_spans(t), [(100, 150), (150, 300), (300, 450)])
+    np.testing.assert_allclose(_y_spans(t), rows_before)
+    plt.close(fig)
+
+
+def test_align_rows_to_figure_fraction():
+    fig, ax = _figure()
+    t = _table(ax, TWO_COLS, [50, 60, 60])
+    fig.canvas.draw()
+    cols_before = _x_spans(t)
+    mtl.align_rows(t, fig.transFigure, [0.5, 0.25])
+    fig.canvas.draw()
+    # the figure is 400 px high: centres at 200 and 100 px
+    spans = _y_spans(t)
+    np.testing.assert_allclose([sum(s) / 2 for s in spans[1:]], [200, 100])
+    np.testing.assert_allclose(spans[0], (212.5, 237.5))
+    np.testing.assert_allclose(_x_spans(t), cols_before)
+    plt.close(fig)
+
+
+def test_align_checks_side():
+    fig, ax = _figure()
+    t = _table(ax, TWO_COLS, [50, 10, 10])
+    with pytest.raises(ValueError, match="side"):
+        mtl.align_columns(t, ax, [0, 1, 2], side="left")
+    with pytest.raises(ValueError, match="side"):
+        mtl.align_rows(t, ax, [0, 1], side="below")
+    mtl.align_rows(t, ax, [0, 1], side="right")
+    plt.close(fig)
+
+
+def test_align_transform_needs_values_and_no_side():
+    fig, ax = _figure()
+    t = _table(ax, TWO_COLS, [50, 10, 10])
+    with pytest.raises(ValueError, match="edges"):
+        mtl.align_columns(t, fig.transFigure)
+    with pytest.raises(ValueError, match="centers"):
+        mtl.align_rows(t, fig.transFigure)
+    with pytest.raises(ValueError, match="side"):
+        mtl.align_columns(t, fig.transFigure, [0, 0.5, 1], side="below")
+    with pytest.raises(TypeError, match="to must be"):
+        mtl.align_columns(t, "figure", [0, 0.5, 1])
+    plt.close(fig)
+
+
+def test_table_follows_other_table_in_the_same_draw():
+    fig = plt.figure(figsize=(6, 4), dpi=DPI)
+    # the axes of `lower` draws first, before `upper` is laid out in its own axes
+    ax_lower = fig.add_axes((0.25, 0.05, 0.5, 0.1))
+    ax_lower.set_axis_off()
+    ax = fig.add_axes(AX_RECT)
+    ax.tick_params(labelbottom=False, labelleft=False)
+    ax.set_xlim(0, 4)
+    lower = _table(ax_lower, TWO_COLS, [40, 10, 10])
+    upper = _table(ax, TWO_COLS, [50, 10, 10])
+    mtl.align_below(upper, ax, col_edges=[1, 2, 4], pad=PAD_PT)
+    mtl.align_columns(lower, upper)
+    fig.canvas.draw()
+    ax.set_xlim(0, 8)
+    fig.canvas.draw()
+    # read the cells as the draw left them: get_window_extent would lay out again
+    cell = lower.artist[1, 2]
+    box = Bbox.from_bounds(
+        cell.get_x(), cell.get_y(), cell.get_width(), cell.get_height()
+    ).transformed(lower.backend.get_transform())
+    # 8 units over 150-450 px: edge 2 at 225 px, edge 4 at 300 px
+    np.testing.assert_allclose((box.x0, box.x1), (225, 300), atol=1e-6)
+    plt.close(fig)
+
+
+def test_align_rejects_swapped_arguments():
+    fig, ax = _figure()
+    t = _table(ax, TWO_COLS, [50, 10, 10])
+    other = _table(ax, TWO_COLS, [50, 10, 10])
+    for target in (ax, other, fig.transFigure):
+        with pytest.raises(TypeError, match="swapped"):
+            mtl.align_columns(t, [0, 1, 2], target)
+        with pytest.raises(TypeError, match="swapped"):
+            mtl.align_rows(t, [0, 1], target)
     plt.close(fig)

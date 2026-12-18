@@ -26,7 +26,7 @@ mpltablelayers is heading for its first release, 0.1. This page lists each featu
 | Colours per header group: a span with its own fill over each top-level group | `Table.header`, `span` | [Coloured header groups](auto_examples/headers/plot_3_coloured_groups.rst) |
 | blume tables, with styles and every layer | `table(..., backend="blume")` | [blume](auto_examples/integrations/plot_1_blume_layers.rst) |
 | plottable tables: selections and every layer but `span` | `Table.wrap` | [plottable](auto_examples/integrations/plot_2_plottable_layers.rst) |
-| Table aligned to an axes: column edges below an x axis (dates too), rows beside horizontal bars | `align_below`, `align_beside` | [Below a time series](auto_examples/alignment/plot_0_table_below_time_series.rst), [Beside bars](auto_examples/alignment/plot_1_labels_beside_bars.rst) |
+| Table aligned to an axes, another table or the figure: column edges below an x axis (dates too), rows beside horizontal bars | `align_columns`, `align_rows`, `align_below`, `align_beside` | [Below a time series](auto_examples/alignment/plot_0_table_below_time_series.rst), [Beside bars](auto_examples/alignment/plot_1_labels_beside_bars.rst), [Under monthly bars](auto_examples/alignment/plot_2_tables_under_monthly_bars.rst) |
 
 ## Header and row layouts
 

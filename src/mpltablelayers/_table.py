@@ -51,7 +51,7 @@ class Table:
         axes; the plottable table is ``backend.table``.
     """
 
-    # set by align_below and align_beside
+    # set by the align_* functions
     _alignment: Callable[[], None]
 
     def __init__(self, data: pd.DataFrame, spec: TableSpec, backend: Backend) -> None:
@@ -270,15 +270,27 @@ class Table:
 
     def align_below(self, *args: Any, **kwargs: Any) -> None:
         """Place the table below an axes; see `mpltablelayers.align_below`."""
-        from . import align
+        from .align import align_below
 
-        align.align_below(self, *args, **kwargs)
+        align_below(self, *args, **kwargs)
 
     def align_beside(self, *args: Any, **kwargs: Any) -> None:
         """Place the table beside an axes; see `mpltablelayers.align_beside`."""
-        from . import align
+        from .align import align_beside
 
-        align.align_beside(self, *args, **kwargs)
+        align_beside(self, *args, **kwargs)
+
+    def align_columns(self, *args: Any, **kwargs: Any) -> None:
+        """Place each data column between edges; see `mpltablelayers.align_columns`."""
+        from .align import align_columns
+
+        align_columns(self, *args, **kwargs)
+
+    def align_rows(self, *args: Any, **kwargs: Any) -> None:
+        """Centre each data row on a value; see `mpltablelayers.align_rows`."""
+        from .align import align_rows
+
+        align_rows(self, *args, **kwargs)
 
 
 def table(

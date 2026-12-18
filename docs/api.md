@@ -11,7 +11,7 @@ Every public name is importable from `mpltablelayers`.
 ```{eval-rst}
 .. autofunction:: table
 .. autoclass:: Table
-   :members: loc, iloc, cells, header, labels, add_note, plot_column, plot, align_below, align_beside, wrap
+   :members: loc, iloc, cells, header, labels, add_note, plot_column, plot, align_columns, align_rows, align_below, align_beside, wrap
 ```
 
 Selections take conditions as pandas' `.loc` does: a boolean mask, a function of `t.data`, or in the row position a `pd.col` expression (pandas 3), e.g. `t.loc[pd.col("Q4") > 10, "Q4"]` or `t.loc[:, lambda d: d.columns.str.startswith("Q")]`. A key a selection cannot use raises an error.
@@ -112,6 +112,8 @@ The presets `indented_rows`, `title_rows` and `label_columns` are `RowStyle` val
 ## Alignment
 
 ```{eval-rst}
+.. autofunction:: align_columns
+.. autofunction:: align_rows
 .. autofunction:: align_below
 .. autofunction:: align_beside
 ```

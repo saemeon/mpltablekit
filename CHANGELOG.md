@@ -55,8 +55,23 @@ Before 1.0, a minor release can break the API.
   `LayerGroup` labelled "images".
 - Gallery example "Images in cells".
 
+- `align_columns(t, to, edges=None, *, side=None, pad=4)` places each data
+  column of a table between two edges, and `align_rows(t, to, centers=None,
+  *, side=None, pad=4)` centres each data row on a value (also as `Table`
+  methods). The values are in any coordinate system `to`: the data of an axes
+  (numbers, dates or categories, converted by the axis), the drawn columns or
+  rows of another table, or a matplotlib transform such as `fig.transFigure`.
+  `side` places the table below, above, left or right of the axes or table.
+  `align_below` and `align_beside` are shorthands of them.
+
 ### Changed
 
+- `align_below` and `align_beside` without `col_edges` or `row_centers` take
+  the defaults from the axis: the positions of its categories, or the centres
+  of the bars drawn along it (column edges halfway between them). On an axis
+  of numbers or dates without such bars, the layout raises a `ValueError`;
+  before, the default assumed categories at 0, 1, ..., n - 1 and was wrong
+  without a warning on a date axis.
 - `data_bars` returns a plain `LayerGroup`: `group["bars"]` and
   `group["zero_lines"]` replace the attributes `bars` and `zero_lines`.
 - `LayerGroup.artists` and `LayerGroup.layers` are computed on each access, so

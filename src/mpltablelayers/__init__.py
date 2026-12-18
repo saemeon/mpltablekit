@@ -30,7 +30,7 @@ from ._select.rows import titles as title_rows
 from ._select.spec import Region, TableSpec, Track
 from ._table import Table, table
 from ._version import __version__ as __version__
-from .align import align_below, align_beside
+from .align import align_below, align_beside, align_columns, align_rows
 from .brackets import add_badge, add_bracket
 from .cellaxes import (
     add_axes,
@@ -123,6 +123,8 @@ __all__ = [
     "add_row_axes",
     "align_below",
     "align_beside",
+    "align_columns",
+    "align_rows",
     "annotate",
     "booktabs",
     "boxed",
