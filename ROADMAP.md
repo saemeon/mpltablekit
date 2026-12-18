@@ -8,6 +8,20 @@ Styled overlay layers (span cells, shading, multi-level headers) for matplotlib,
 ## Review
 - [ ] [Set draws through layers](#set-draws-through-layers)
 ## Ideas
+- Survey (`devdocs/survey-table-libraries.md`, 2026-12-18): automatic text contrast on filled cells (a verb that reads the fill under each cell; plottable has `autoset_fontcolors`). S-M.
+- Survey: whole-table themes (gtExtras has 8), first as theme functions in the gallery, then the style-sheet object. M.
+- Survey: content-aware widths for data columns, and rotated header labels that grow their row (`set(rotation=90)` needs a manual height today). M.
+- Survey: more cell charts as `Table.plot` painters: `cell_donut`, `cell_rating`, `cell_dumbbell`, `cell_interval`, `cell_hist`; a `reference=` line or band option on the `cell_*` painters. S each.
+- Survey: decimal alignment ("(0.051)" against "0.412"); also met by the design-tables worker. S-M.
+- Survey: `highlight_quantile`; circle-cropped images; document `set(url=...)` (reaches SVG). S each.
+- Creative worker: `sketch_params` given through `**props` fails at draw time (matplotlib takes the tuple as `scale`); unpack a tuple in `Layer` placement, or document `plt.rc_context({"path.sketch": ...})`.
+- Creative worker: own verbs with `per=` repeat "group if several, else label the one layer"; a public helper (e.g. `LayerGroup.of(selection, layers, label)`) or always a group.
+- Creative worker: a verb built from other verbs finds their layer by `sel.layers[label][-1]`; name this the composition idiom in the verb pattern, or let verbs take `label=`.
+- Creative worker: split a header selection into one part per header label (adjacent groups are one block today); a new `per=` value needs the owner's yes (architecture rule).
+- Creative worker: shape details (ribbon folds, teeth, wobble) scale with the box; a way to give vertex offsets in points (e.g. `PathLayer(..., offsets=)` or a documented `ScaledTranslation` recipe).
+- Creative worker: `map_cells(..., data=other_frame)` to map a second, aligned frame (the dates in the rain calendar).
+- Creative worker: `outline(color=...)` fills the box, since `color` sets the face; read `color` as the edge colour in `outline`, or document it.
+- Creative worker: `t.body` for the body cells (the engine has the selector; `t.loc[:, :]` stands in).
 - Gallery: examples still write `_ = sel.set(...)` and `_ = sel.add_*(...)`; `set` returns the selection, so the `_ =` before `set` can go. From the step-C worker.
 - Core: shared scales: one `Normalize` plus colormap object shared by `heat`, `data_bars`, `icons`, `cell_bar` and across tables, with one legend or colorbar. Coordinator idea (2026-12-18), owner sees the direction as right.
 - Core: placement inside a cell: a sub-box of a selection (`loc`, `size`, `pad`) that every layer can use, e.g. `sel.subbox("right", width=12)`, for badges in a corner, icon beside text, image plus text. Coordinator idea (2026-12-18).

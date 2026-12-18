@@ -385,3 +385,6 @@ Owner: labels as values (header, row label, title); `None` only for empty rows a
 
 ## [2026-12-18] done | Creative gallery section
 New `examples/creative/` (owner request): hand-drawn review (sketchy outline, own `scribble` verb), marker pen (own `marker` verb; second figure chains own and built-in verbs, then restyles through `sel.layers`), sticky notes beside the table, ribbon and tab headers, a receipt with torn edges (own verb), a rain calendar (heat with colorbar, ring on one day). Public names only. Coordinator checks: pytest 1301 passed; prek passes; strict build 57 of 57; 112 images identical; 7 new viewed, values readable (the sticky-note figure leaves the right two thirds empty: a layout nit).
+
+## [2026-12-18] finding | Survey of table libraries
+`devdocs/survey-table-libraries.md`: sources with versions, a 40-row feature matrix, 19 gaps, 18 gallery ideas. Stronger: the selection engine, any artist on any selection, links between table and charts, multi-level headers, maintained (plottable has had no release since 2022). Weaker: text typography and layout (wrapping, widths, two-line cells, decimal alignment), ready-made looks (themes, text contrast), fewer cell chart types, no long-table split, figure output only. Gaps from the survey and the creative worker are roadmap ideas.
