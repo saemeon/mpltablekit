@@ -324,6 +324,12 @@ class Selection(Cells):
 
         return cellmarks.icons(self, *args, **kwargs)
 
+    def images(self, *args: Any, **kwargs: Any) -> Any:
+        """Draw an image in each cell by its value; see `mpltablelayers.images`."""
+        from . import cellmarks
+
+        return cellmarks.images(self, *args, **kwargs)
+
     def delta_arrows(self, *args: Any, **kwargs: Any) -> Any:
         """Draw an arrow in each cell by its sign; see `mpltablelayers.delta_arrows`."""
         from . import cellmarks

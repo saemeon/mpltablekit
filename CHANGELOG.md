@@ -43,6 +43,17 @@ Before 1.0, a minor release can break the API.
   `data_bars`: "bars", "zero_lines").
 - `Layer.update_positions()`, called by the table after each layout: a layer
   whose artists do not follow `selection.transform` places them again there.
+- `ImageLayer(selection, image, *, pad=0, aspect="equal", **props)` draws an
+  image (an array, a PIL image or the path of an image file) on the box of a
+  selection, labelled "image". With `aspect="equal"` it keeps its aspect
+  ratio, centred; with `"auto"` it fills the box. It sits above the cell fills
+  and below the cell edges and texts, follows the cells and leaves the axes
+  limits as they are.
+- `images(selection, mapping, *, pad=0, aspect="equal", **props)` and
+  `Selection.images` draw one image in each cell, chosen by the cell's value
+  from a dict, a Series or a function, as `Series.map` takes it. It returns a
+  `LayerGroup` labelled "images".
+- Gallery example "Images in cells".
 
 ### Changed
 

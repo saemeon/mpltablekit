@@ -1,26 +1,32 @@
-"""Cell marks: data bars and icons, one per cell, sized or chosen by the cell's value.
+"""Cell marks: data bars, icons and images, one per cell, by the cell's value.
 
 Each mark is a configuration of a base layer (`PatchLayer`, `PathLayer`,
-`TextLayer`) on the cell's ``Selection.transform``.
+`TextLayer`, `ImageLayer`) on the cell's ``Selection.transform``.
 """
 
 from __future__ import annotations
 
 import math
-from collections.abc import Sequence
+import os
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import replace
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Literal, cast
 
 import numpy as np
 import pandas as pd
 from matplotlib.patches import Rectangle
 
-from .layers import LayerGroup, PatchLayer, PathLayer, TextLayer
+from .layers import ImageLayer, LayerGroup, PatchLayer, PathLayer, TextLayer
 
 if TYPE_CHECKING:
-    from .grid import Selection
+    from numpy.typing import ArrayLike
 
-__all__ = ["data_bars", "delta_arrows", "icons"]
+    from .grid import Selection
+    from .layers import Pad
+
+    _Image = ArrayLike | str | os.PathLike[str]
+
+__all__ = ["data_bars", "delta_arrows", "icons", "images"]
 
 
 def _numbers(selection: Selection) -> list[float]:
@@ -259,4 +265,64 @@ def delta_arrows(
 
     group = _icon_layers(selection, pick, loc, offset, props)
     group.set_label("delta_arrows")
+    return group
+
+
+def images(
+    selection: Selection,
+    mapping: Mapping[Any, _Image] | pd.Series | Callable[[Any], _Image | None],
+    *,
+    pad: Pad = 0,
+    aspect: Literal["equal", "auto"] = "equal",
+    **props: Any,
+) -> LayerGroup:
+    """Draw an image in each cell, chosen by the cell's value.
+
+    Natural mode: per cell; one image in each cell, no ``per=``.
+
+    The images sit above the cell fills and below the cell edges and texts. To
+    show only the image, leave the cell's text out with ``formats``, e.g.
+    ``mtl.table(df, formats={"flag": ""})``.
+
+    Parameters
+    ----------
+    selection : Selection
+        Cells to draw in. Cells without a data value (missing, or header and
+        label cells) get no image.
+    mapping : dict, Series or callable
+        Image of each value, as ``Series.map`` takes it: a dict or a Series from
+        value to image, or a function of the value that returns an image. An
+        image is anything `ImageLayer` takes. A value not in the dict or Series,
+        or a function result of None, draws no image.
+    pad : float or (float, float)
+        Space added on each side of each cell, in points; negative values
+        shrink.
+    aspect : {"equal", "auto"}
+        If "equal", each image keeps its aspect ratio, centred in its cell. If
+        "auto", it fills the cell.
+    **props
+        Image properties of each image, as ``AxesImage.set``.
+
+    Returns
+    -------
+    LayerGroup
+        One `ImageLayer` per image, each labelled ``"image"``.
+    """
+
+    def pick(value: Any) -> _Image | None:
+        if isinstance(mapping, Mapping | pd.Series):
+            # ty narrows a Mapping by isinstance to one of unknown values
+            return cast("_Image | None", mapping.get(value))
+        return mapping(value)
+
+    layers = []
+    for position, value in zip(selection.positions, selection.values, strict=True):
+        if value is None or pd.isna(value):
+            continue
+        image = pick(value)
+        if image is None:
+            continue
+        cell = _cell(selection, position)
+        layers.append(ImageLayer(cell, image, pad=pad, aspect=aspect, **props))
+    group = LayerGroup(selection, layers, label="images")
     return group

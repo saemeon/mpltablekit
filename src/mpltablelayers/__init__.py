@@ -42,7 +42,7 @@ from .cellaxes import (
     cell_winloss,
     plot_column,
 )
-from .cellmarks import data_bars, delta_arrows, icons
+from .cellmarks import data_bars, delta_arrows, icons, images
 from .footnotes import add_footnote
 from .grid import Selection
 from .highlight import (
@@ -53,6 +53,7 @@ from .highlight import (
 )
 from .layers import (
     AxesLayer,
+    ImageLayer,
     Layer,
     LayerGroup,
     LinkLayer,
@@ -96,6 +97,7 @@ __all__ = [
     "HeaderLayout",
     "HeaderSpan",
     "HeaderStyle",
+    "ImageLayer",
     "Layer",
     "LayerGroup",
     "LinkLayer",
@@ -146,6 +148,7 @@ __all__ = [
     "highlight_min",
     "highlight_null",
     "icons",
+    "images",
     "indented_rows",
     "label_columns",
     "map_cells",

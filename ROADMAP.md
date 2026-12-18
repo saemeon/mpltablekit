@@ -3,7 +3,6 @@ Styled overlay layers (span cells, shading, multi-level headers) for matplotlib,
 
 ## In progress
 - [ ] [Generic alignment](#generic-alignment)
-- [ ] [Image layer](#image-layer)
 - [ ] [Base layers complete and composable](#base-layers-complete-and-composable)
 ## Todo
 - [ ] [Under the hood docs page](#under-the-hood-docs-page)
@@ -14,6 +13,7 @@ Styled overlay layers (span cells, shading, multi-level headers) for matplotlib,
 ## Review
 - [ ] [Set draws through layers](#set-draws-through-layers)
 ## Ideas
+- Layers: `ImageLayer` and `images` always centre the image; a `loc=` option as `icons` has would put a flag beside a text in the same cell. Cell texts draw over images (the example hides a column's text with `formats`). From the image-layer worker.
 - Layout: the table layout runs twice per draw (the layout trigger, then matplotlib's `Table.draw`); it is 0.08 s of a 0.36 s draw on 50x20. Run it once per draw. From the content-layer proposal (2026-12-18).
 - Styles: style sheets, a named set of defaults (cell look, header style, row style, layers such as rules) applied on top of the default cells, as matplotlib's style sheets; today `HeaderStyle`, `RowStyle`, `CellStyle` and presets such as `booktabs` cover parts of it. Later, after content layers: defaults could themselves become layers. Owner (2026-12-18): think about later.
 - Layout: content-aware widths for data columns (header and body texts); today label columns fit their texts and the other columns share the rest equally. From a second outside review (Gemini, 2026-12-18).
@@ -69,10 +69,6 @@ done when: the owner approved a design for the base-layer level, and it is built
 #### Generic alignment
 done when: one function aligns table column edges (or row centres) to values in any coordinate system (an axis' data with numbers, dates or categories; another table's columns; the figure), `align_below` and `align_beside` are shorthands of it, and the default edges come from the axis instead of assuming categories at 0..n-1
 - [ ] Owner (2026-12-18): yes, generic alignment. Today: `col_edges` as dates work on a date axis (checked 2026-12-18); without them the default is silently wrong on a date axis.
-
-#### Image layer
-done when: an `ImageLayer` single layer draws an image on the cells' box, follows resizes, and a gallery example shows images in cells
-- [ ] Tried (coordinator, 2026-12-18): an `AxesImage` with `transform=selection.transform`, extent (0, 1, 0, 1), `clip_on=False`, added with `ax.add_image` and set above `FILL_ZORDER`, wrapped in `Layer`: works and follows resizes; 60 cells in 0.08 s against 0.20 s with `add_axes` plus `imshow`. Two traps the layer must hide: `Layer` does not add an `AxesImage(ax)` (it already has a figure), and an image's default z-order 0 lies under the cell fills (0.5), so it is invisible.
 
 #### Under the hood docs page
 done when: a docs page shows the five levels (engine, drawn table, bridge, base layers, verbs) as a diagram with one paragraph each, and how an own verb fits in; after base-layer step C, so it shows the final return types

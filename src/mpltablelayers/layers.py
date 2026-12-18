@@ -2,12 +2,13 @@
 
 Each layer puts one matplotlib artist on ``Selection.transform``, so it follows the
 cells. Function forms (`shade`, `outline`, `rule`, `heat`, ...) configure the
-five base layers.
+six base layers.
 """
 
 from __future__ import annotations
 
 import math
+import os
 import weakref
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import replace
@@ -18,6 +19,7 @@ import pandas as pd
 from matplotlib import colormaps, rcParams
 from matplotlib.cm import ScalarMappable
 from matplotlib.colors import Colormap, Normalize, to_rgba
+from matplotlib.image import AxesImage, imread
 from matplotlib.lines import Line2D
 from matplotlib.patches import (
     ConnectionPatch,
@@ -39,18 +41,20 @@ from matplotlib.transforms import (
     TransformedBbox,
 )
 
-from ._backend import OUTLINE_ZORDER, SPAN_ZORDER
+from ._backend import FILL_ZORDER, OUTLINE_ZORDER, SPAN_ZORDER
 
 if TYPE_CHECKING:
     from matplotlib.artist import Artist
     from matplotlib.axes import Axes
     from matplotlib.figure import Figure
+    from numpy.typing import ArrayLike
 
     from ._table import Table
     from .grid import Selection
 
 __all__ = [
     "AxesLayer",
+    "ImageLayer",
     "Layer",
     "LayerGroup",
     "LinkLayer",
@@ -73,14 +77,26 @@ Pad = float | tuple[float, float]
 
 
 class _FittedBbox(BboxBase):
-    """A live display bbox grown by a pad in points, optionally made square."""
+    """A live display bbox grown by a pad in points, optionally made square.
 
-    def __init__(self, bbox: BboxBase, pad: Pad, figure: Figure, square: bool):
+    With a `ratio` (width over height), the padded box shrinks to the largest
+    centred box of that ratio inside it.
+    """
+
+    def __init__(
+        self,
+        bbox: BboxBase,
+        pad: Pad,
+        figure: Figure,
+        square: bool,
+        ratio: float | None = None,
+    ):
         super().__init__()
         self._bbox = bbox
         self._pad = np.broadcast_to(np.asarray(pad, dtype=float), (2,))
         self._dpi = figure.dpi_scale_trans
         self._square = square
+        self._ratio = ratio
         # a change of the cells or of the dpi invalidates every transform built on it
         self.set_children(bbox, self._dpi)
 
@@ -98,7 +114,13 @@ class _FittedBbox(BboxBase):
             cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
             x0, x1, y0, y1 = cx - side / 2, cx + side / 2, cy - side / 2, cy + side / 2
         px, py = self._pad * self._dpi.get_matrix()[0, 0] / 72
-        points = np.array([[x0 - px, y0 - py], [x1 + px, y1 + py]])
+        x0, y0, x1, y1 = x0 - px, y0 - py, x1 + px, y1 + py
+        if self._ratio is not None:
+            w, h = x1 - x0, y1 - y0
+            w, h = min(w, h * self._ratio), min(h, w / self._ratio)
+            cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+            x0, x1, y0, y1 = cx - w / 2, cx + w / 2, cy - h / 2, cy + h / 2
+        points = np.array([[x0, y0], [x1, y1]])
         return points
 
 
@@ -355,6 +377,76 @@ class TextLayer(Layer):
         artist = Text(xy[0], xy[1], text)
         _place(artist, selection.get_axes(), props)
         super().__init__(selection, [artist])
+
+
+class ImageLayer(Layer):
+    """An image on the box of a selection.
+
+    The image is an ``AxesImage`` of the table's axes on ``selection.transform``,
+    so it follows the cells. It does not change the axes limits.
+
+    Parameters
+    ----------
+    selection : Selection
+        Cells to place on.
+    image : array-like, PIL image, str or path-like
+        Image data, as ``AxesImage.set_data`` takes: an array of shape (M, N),
+        (M, N, 3) or (M, N, 4), its first row at the top, or a PIL image; or the
+        path of an image file, read with ``matplotlib.image.imread``.
+    pad : float or (float, float)
+        Space added on each side of the cells, in points; negative values shrink.
+    aspect : {"equal", "auto"}
+        If "equal", the image keeps its aspect ratio (square pixels): it is the
+        largest such image inside the padded box, centred. If "auto", it fills the
+        padded box.
+    **props
+        Image properties, as ``AxesImage.set``, e.g. ``interpolation``, ``cmap``
+        or ``alpha``. Without a ``zorder`` the image sits above the cell fills
+        and below the cell edges and texts, in the band of filled patches.
+
+    Raises
+    ------
+    ValueError
+        If `aspect` is not "equal" or "auto".
+
+    Examples
+    --------
+    >>> flag = np.array([[[1, 0, 0]], [[1, 1, 1]], [[1, 0, 0]]], dtype=float)
+    >>> layer = mtl.ImageLayer(t.loc["Austria", "flag"], flag, pad=-2)
+    """
+
+    def __init__(
+        self,
+        selection: Selection,
+        image: ArrayLike | str | os.PathLike[str],
+        *,
+        pad: Pad = 0,
+        aspect: Literal["equal", "auto"] = "equal",
+        **props: Any,
+    ) -> None:
+        if aspect not in ("equal", "auto"):
+            raise ValueError(f"aspect {aspect!r}: use 'equal' or 'auto'")
+        if isinstance(image, (str, os.PathLike)):
+            image = imread(os.fspath(image))
+        ax = selection.get_axes()
+        # the extent through the constructor: set_extent would autoscale the axes
+        artist = AxesImage(ax, extent=(0, 1, 0, 1), origin="upper")
+        artist.set_data(image)
+        rows, cols = artist.get_size()
+        ratio = cols / rows if aspect == "equal" else None
+        if ratio is None and np.all(np.asarray(pad) == 0):
+            transform = selection.transform
+        else:
+            display = TransformedBbox(Bbox.unit(), selection.transform)
+            fitted = _FittedBbox(display, pad, selection.get_figure(), False, ratio)
+            transform = BboxTransformTo(fitted)
+        artist.set_transform(transform)
+        # matplotlib's default zorder 0 for an image lies under the cell fills
+        artist.set_zorder(FILL_ZORDER + 0.5)
+        artist.set_clip_on(False)
+        artist.set(**props)
+        ax.add_image(artist)
+        super().__init__(selection, [artist], label="image")
 
 
 class AxesLayer(Layer):

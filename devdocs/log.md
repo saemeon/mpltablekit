@@ -364,3 +364,6 @@ Owner: start a design proposal for content layers (option b), build generic alig
 
 ## [2026-12-18] finding | Content-layer proposal
 `devdocs/design-content-layers.md`: recommends B1 (a size contract for layers in cells) now, B2 (offsetbox packers) next, C (everything as layers) later. Layout runs twice per draw (45% of a 0.36 s draw); an idea. Five owner questions on the roadmap.
+
+## [2026-12-18] done | Image layer
+New public: `ImageLayer(selection, image, *, pad=0, aspect="equal", **props)` (array, PIL image or file path; "equal" keeps the aspect, centred; label "image"; z-order `FILL_ZORDER + 0.5`, above fills, below cell edges and texts) and `images(selection, mapping, *, pad=0, aspect="equal", **props) -> LayerGroup` with `Selection.images` (dict, Series or function of the value, as `Series.map`; missing or None draws nothing; label "images"). Traps hidden: an `AxesImage(ax)` is added with `ax.add_image`; z-order above the fills; the extent goes through the constructor, since `set_extent` autoscales the axes. Gallery `layers/plot_7_images` (badges; a logo and a gradient band). Worker: 15 tests failed first. Coordinator checks: pytest 1212 passed; ty and prek pass; strict build 49 of 49; 107 images identical, 2 new viewed.

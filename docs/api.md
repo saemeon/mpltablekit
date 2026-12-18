@@ -126,6 +126,7 @@ The presets `indented_rows`, `title_rows` and `label_columns` are `RowStyle` val
 .. autoclass:: PatchLayer
 .. autoclass:: PathLayer
 .. autoclass:: TextLayer
+.. autoclass:: ImageLayer
 .. autoclass:: AxesLayer
 .. autoclass:: LinkLayer
 .. autoclass:: LayerGroup
@@ -138,6 +139,7 @@ The presets `indented_rows`, `title_rows` and `label_columns` are `RowStyle` val
 .. autofunction:: heat
 .. autofunction:: data_bars
 .. autofunction:: icons
+.. autofunction:: images
 .. autofunction:: delta_arrows
 .. autofunction:: highlight_max
 .. autofunction:: highlight_min
@@ -167,7 +169,7 @@ The drawing-order bands of a table made by `table`, from the bottom. A verb sets
 | Name | Value | What draws there |
 |---|---|---|
 | `FILL_ZORDER` | 0.5 | Cell fills |
-| (matplotlib) | 1, 2 | Filled patches and lines without a `zorder`: `shade`, `heat`, `PathLayer` |
+| (matplotlib) | 1, 2 | Filled patches, lines and images without a `zorder`: `shade`, `heat`, `PathLayer`, `ImageLayer` (1) |
 | `TABLE_ZORDER` | 2.5 | Cell edges and cell texts (one artist) |
 | `SPAN_ZORDER` | 2.55 | `span` (its text 0.01 above) |
 | `HEADER_RULE_ZORDER` | 2.6 | Rules and boxes of header and row styles |
