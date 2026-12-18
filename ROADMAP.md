@@ -2,7 +2,6 @@
 Styled overlay layers (span cells, shading, multi-level headers) for matplotlib, blume and plottable tables.
 
 ## In progress
-- [ ] [Set draws through layers](#set-draws-through-layers)
 - [ ] [Generic alignment](#generic-alignment)
 - [ ] [Image layer](#image-layer)
 - [ ] [Base layers complete and composable](#base-layers-complete-and-composable)
@@ -13,7 +12,9 @@ Styled overlay layers (span cells, shading, multi-level headers) for matplotlib,
 - [ ] [Own-verb gallery example](#own-verb-gallery-example)
 - [ ] [Engine import without matplotlib](#engine-import-without-matplotlib)
 ## Review
+- [ ] [Set draws through layers](#set-draws-through-layers)
 ## Ideas
+- Layout: the table layout runs twice per draw (the layout trigger, then matplotlib's `Table.draw`); it is 0.08 s of a 0.36 s draw on 50x20. Run it once per draw. From the content-layer proposal (2026-12-18).
 - Styles: style sheets, a named set of defaults (cell look, header style, row style, layers such as rules) applied on top of the default cells, as matplotlib's style sheets; today `HeaderStyle`, `RowStyle`, `CellStyle` and presets such as `booktabs` cover parts of it. Later, after content layers: defaults could themselves become layers. Owner (2026-12-18): think about later.
 - Layout: content-aware widths for data columns (header and body texts); today label columns fit their texts and the other columns share the rest equally. From a second outside review (Gemini, 2026-12-18).
 - Layout: split a long table into side-by-side panels or several figures, repeating the header. From the same review.
@@ -86,8 +87,12 @@ Raised by the owner (2026-12-18) while reviewing the layer stack.
 
 #### Set draws through layers
 done when: a design proposal for content layers (option b: a layer in a cell tells the layout its size) is written and the owner decided whether `Selection.set` keeps changing the drawn table's own cells or draws everything as layers, with the drawn table as layout engine only
-- [ ] Q: Should `Selection.set` draw fills, edges and texts as layers, so the drawn table (matplotlib, blume, plottable) only lays out cells? For: one model for everything; two-line cells, mixed text and images become ordinary layers; back ends differ less. Against (to check in a proposal): the layout measures cell texts for row heights and label widths, so text in layers must feed the layout; the Styler reader and future exports read cell properties; one artist per cell instead of the table's one artist (speed, file size).
-  - proposed: a design proposal by a worker first (effort, speed on a 50x20 table, what breaks), then decide
+- [x] Proposal: `devdocs/design-content-layers.md` (2026-12-18). Options: A status quo; B1 a contract (`Layer.set_in_layout`, `get_required_width(renderer)`, `get_required_height(renderer, width)`; a content layer sizes its row and column), 2-3 days, default output unchanged; B2 B1 plus a `CellContent` layer on matplotlib's `offsetbox` packers (`HPacker`, `VPacker`) for two-line and icon-plus-text cells, +2 days; C everything as layers, 1.5-2 weeks, high risk. Measured on 50x20: plain draw 0.36 s; cell texts moved into layers 0.33 s, so speed is not the argument against C. Recommended: B1 now, B2 next, C later; `Selection.set` keeps changing the drawn table's own cells; style sheets wait for neither.
+- [ ] Q: B1 now and B2 next, as recommended?
+- [ ] Q: Does a content layer hide the cell text (proposed), or draw beside it with both counted?
+- [ ] Q: `set(text=)` on a cell with a content layer: raise (proposed), or set the hidden text silently?
+- [ ] Q: A new public band `CONTENT_ZORDER` (2.51) under `span`, with `TextLayer(in_layout=True)` there (proposed)?
+- [ ] Q: `CellContent` on matplotlib's `offsetbox` (proposed), or a small packer of our own?
 
 #### Engine import without matplotlib
 done when: importing the engine's public names does not load matplotlib (a test in a fresh interpreter checks `sys.modules`); owner to decide the approach before work starts

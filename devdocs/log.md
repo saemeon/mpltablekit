@@ -361,3 +361,6 @@ Owner: generic alignment is the way (Todo); try an image layer (works: AxesImage
 
 ## [2026-12-18] decision | Content-layer proposal, alignment and image layer started
 Owner: start a design proposal for content layers (option b), build generic alignment and the image layer; style sheets are an idea for later.
+
+## [2026-12-18] finding | Content-layer proposal
+`devdocs/design-content-layers.md`: recommends B1 (a size contract for layers in cells) now, B2 (offsetbox packers) next, C (everything as layers) later. Layout runs twice per draw (45% of a 0.36 s draw); an idea. Five owner questions on the roadmap.
