@@ -39,8 +39,7 @@ from matplotlib.transforms import (
     TransformedBbox,
 )
 
-from . import _backend
-from ._backend import OUTLINE_ZORDER, TABLE_ZORDER
+from ._backend import OUTLINE_ZORDER, SPAN_ZORDER
 
 if TYPE_CHECKING:
     from matplotlib.artist import Artist
@@ -63,6 +62,7 @@ __all__ = [
     "annotate",
     "heat",
     "map_cells",
+    "refuse_per",
     "rule",
     "selection_transform",
     "shade",
@@ -127,23 +127,8 @@ def selection_transform(
     if not square and np.all(np.asarray(pad) == 0):
         return selection.transform
     display = TransformedBbox(Bbox.unit(), selection.transform)
-    fitted = _FittedBbox(display, pad, _figure(selection), square)
+    fitted = _FittedBbox(display, pad, selection.get_figure(), square)
     return BboxTransformTo(fitted)
-
-
-def _table(selection: Selection) -> Table:
-    if selection.table is None:
-        msg = "the selection is not bound to a drawn table; select from a Table"
-        raise ValueError(msg)
-    return selection.table
-
-
-def _axes(selection: Selection) -> Axes:
-    return _backend.get_axes(_table(selection).artist)
-
-
-def _figure(selection: Selection) -> Figure:
-    return _backend.get_figure(_axes(selection))
 
 
 def _place(artist: Artist, ax: Axes, props: dict[str, Any]) -> Artist:
@@ -157,17 +142,39 @@ def _place(artist: Artist, ax: Axes, props: dict[str, Any]) -> Artist:
 class Layer:
     """Artists placed on a selection of table cells.
 
+    The base of every layer, and the layer a verb returns for artists it makes
+    itself. An artist that is in no figure yet is added to the axes of the
+    table, unclipped (``clip_on=False``), as layers often sit outside the axes;
+    set its properties after, e.g. ``layer.set(clip_on=True)``. The layer
+    registers its artists with the table, so `remove` and ``Table.artists``
+    work.
+
+    Parameters
+    ----------
+    selection : Selection
+        Cells the layer is placed on.
+    artists : sequence of matplotlib.artist.Artist
+        Artists of the layer, e.g. placed on ``selection.transform``.
+
     Attributes
     ----------
     selection : Selection
         Cells the layer is placed on.
     artists : list of matplotlib.artist.Artist
-        Artists of the layer, already added to the figure.
+        Artists of the layer, added to the figure.
+
+    Examples
+    --------
+    >>> line = Line2D([0, 1], [0, 1], transform=sel.transform)
+    >>> layer = mtl.Layer(sel, [line])
     """
 
     def __init__(self, selection: Selection, artists: Sequence[Artist]) -> None:
         self.selection = selection
         self.artists = list(artists)
+        for artist in self.artists:
+            if artist.get_figure(root=False) is None:
+                _place(artist, selection.get_axes(), {})
         if selection.table is not None:
             selection.table._add_artists(self.artists)
 
@@ -223,7 +230,7 @@ class PatchLayer(Layer):
         if patch is None:
             patch = Rectangle((0, 0), 1, 1)
         props["transform"] = selection_transform(selection, pad, square=square)
-        _place(patch, _axes(selection), props)
+        _place(patch, selection.get_axes(), props)
         # a patch without fill has a transparent face colour
         if "zorder" not in props and to_rgba(patch.get_facecolor())[3] == 0:
             patch.set_zorder(OUTLINE_ZORDER)
@@ -257,7 +264,7 @@ class PathLayer(Layer):
         xs, ys = np.asarray(xy, dtype=float).T
         line = Line2D(xs, ys)
         props["transform"] = selection_transform(selection, pad)
-        _place(line, _axes(selection), props)
+        _place(line, selection.get_axes(), props)
         super().__init__(selection, [line])
 
 
@@ -288,12 +295,14 @@ class TextLayer(Layer):
         **props: Any,
     ) -> None:
         dx, dy = offset
-        shift = ScaledTranslation(dx / 72, dy / 72, _figure(selection).dpi_scale_trans)
+        shift = ScaledTranslation(
+            dx / 72, dy / 72, selection.get_figure().dpi_scale_trans
+        )
         props.setdefault("ha", "center")
         props.setdefault("va", "center")
         props["transform"] = selection.transform + shift
         artist = Text(xy[0], xy[1], text)
-        _place(artist, _axes(selection), props)
+        _place(artist, selection.get_axes(), props)
         super().__init__(selection, [artist])
 
 
@@ -318,7 +327,9 @@ class AxesLayer(Layer):
     def __init__(self, selection: Selection, *, pad: Pad = 0, **kwargs: Any) -> None:
         transform = selection_transform(selection, pad)
         kwargs.setdefault("facecolor", "none")
-        ax = _axes(selection).inset_axes((0, 0, 1, 1), transform=transform, **kwargs)
+        ax = selection.get_axes().inset_axes(
+            (0, 0, 1, 1), transform=transform, **kwargs
+        )
         super().__init__(selection, [ax])
 
     @property
@@ -366,7 +377,7 @@ class LinkLayer(Layer):
     ) -> None:
         if (text is None) == (to is None):
             raise ValueError("give exactly one of text and to")
-        ax = _axes(selection)
+        ax = selection.get_axes()
         if text is not None:
             kwargs.setdefault("annotation_clip", False)
             artist = ax.annotate(text, xy, xycoords=selection.transform, **kwargs)
@@ -376,7 +387,7 @@ class LinkLayer(Layer):
                 xyA=xy, coordsA=selection.transform, xyB=to, coordsB=to_coords, **kwargs
             )
             artist.set_clip_on(False)
-            _figure(selection).add_artist(artist)
+            selection.get_figure().add_artist(artist)
         super().__init__(selection, [artist])
 
 
@@ -468,30 +479,31 @@ def _is_missing(value: Any) -> bool:
 # Configurations of the base layers
 
 
-_PER = ("block", "cell", "box")
+def refuse_per(verb: str, props: dict[str, Any]) -> None:
+    """Raise if a verb that draws one shape over the selection gets ``per=``.
 
+    Such a verb takes no ``per=``, so its ``**props`` would take it and pass it
+    on to matplotlib. Call this first in the verb; a verb with ``per=`` uses
+    `Selection.split` instead.
 
-def _split(
-    selection: Selection, per: str, allowed: Sequence[str] = _PER
-) -> list[Selection] | None:
-    """Return the parts that get one shape each, or None for one shape."""
-    if per not in allowed:
-        msg = f"per {per!r}: use one of {', '.join(map(repr, allowed))}"
-        raise ValueError(msg)
-    if per in ("box", "region") or not selection.positions:
-        return None
-    if per == "cell":
-        groups = [(p,) for p in selection.positions]
-    else:
-        groups = selection.blocks()
-    if len(groups) == 1:
-        return None
-    parts = [replace(selection, positions=g) for g in groups]
-    return parts
+    Parameters
+    ----------
+    verb : str
+        Name of the verb, for the message.
+    props : dict
+        Keyword arguments of the verb.
 
+    Raises
+    ------
+    TypeError
+        If `props` holds ``per``.
 
-def _refuse_per(verb: str, props: dict[str, Any]) -> None:
-    """Raise if a group-only verb gets ``per=``, which its ``**props`` would take."""
+    Examples
+    --------
+    >>> def my_frame(selection, **props):
+    ...     mtl.refuse_per("my_frame", props)
+    ...     return mtl.PatchLayer(selection, fill=False, **props)
+    """
     if "per" in props:
         msg = (
             f"{verb} draws one shape over the whole selection and takes no per=; "
@@ -538,8 +550,8 @@ def shade(
         The layer of the one shape, or a `LayerGroup` of one `PatchLayer` per
         shape.
     """
-    parts = _split(selection, per)
-    if parts is not None:
+    parts = selection.split(per)
+    if len(parts) > 1:
         layers = [shade(p, facecolor, per="box", pad=pad, **props) for p in parts]
         return LayerGroup(selection, layers)
     props.setdefault("edgecolor", "none")
@@ -590,11 +602,11 @@ def span(selection: Selection, text: str | None = None, **props: Any) -> LayerGr
     copied. To withhold a value, leave it out of the data, e.g. with
     ``formats={col: lambda v: ""}`` in `table`.
     """
-    _refuse_per("span", props)
+    refuse_per("span", props)
     if len(selection.blocks()) > 1:
         msg = "span needs a box of cells without gaps; select the cells to join"
         raise ValueError(msg)
-    table = _table(selection)
+    table = selection.get_table()
     corner = table.backend.cell(min(selection.rows), min(selection.cols))
     if not hasattr(corner, "visible_edges"):
         # plottable's cells are no artists: no edges, fill or text to copy
@@ -606,8 +618,8 @@ def span(selection: Selection, text: str | None = None, **props: Any) -> LayerGr
         "facecolor": props.pop("facecolor", corner.get_facecolor()),
         "edgecolor": props.pop("edgecolor", edgecolor),
         "linewidth": props.pop("linewidth", corner.get_linewidth()),
-        # below the rules of a header style (TABLE_ZORDER + 0.1), which stay visible
-        "zorder": props.pop("zorder", TABLE_ZORDER + 0.05),
+        # below the rules of a header style, which stay visible
+        "zorder": props.pop("zorder", SPAN_ZORDER),
     }
     cell_text = corner.get_text()
     if text is None:
@@ -625,6 +637,7 @@ def span(selection: Selection, text: str | None = None, **props: Any) -> LayerGr
 
 
 _SHAPES = ("box", "round", "ellipse", "circle")
+_OUTLINE_PER = ("block", "cell", "box", "region")
 
 
 def outline(
@@ -670,10 +683,14 @@ def outline(
     if kind not in _SHAPES:
         msg = f"kind {kind!r}: use one of {', '.join(map(repr, _SHAPES))}"
         raise ValueError(msg)
+    if per not in _OUTLINE_PER:
+        msg = f"per {per!r}: use one of {', '.join(map(repr, _OUTLINE_PER))}"
+        raise ValueError(msg)
     if per == "region" and kind != "box":
         raise ValueError(f'per="region" draws a box outline, not kind {kind!r}')
-    parts = _split(selection, per, (*_PER, "region"))
-    if parts is not None:
+    # "region" draws one shape over the whole selection, as "box"
+    parts = [selection] if per == "region" else selection.split(per)
+    if len(parts) > 1:
         layers = [
             outline(p, kind, per="box", pad=pad, rounding=rounding, **props)
             for p in parts
@@ -695,7 +712,7 @@ def _round_box(
 ) -> PatchLayer:
     # Rounded corners must stay round on screen, so the patch lives in display
     # coordinates and the layout hook refits it each time the table is placed.
-    figure = _figure(selection)
+    figure = selection.get_figure()
     box = TransformedBbox(Bbox.unit(), selection_transform(selection, pad))
     patch = FancyBboxPatch((0, 0), 1, 1, boxstyle="round,pad=0")
 
@@ -706,7 +723,7 @@ def _round_box(
         patch.set_boxstyle("round", pad=0, rounding_size=radius)
 
     refit()
-    _table(selection).backend.on_layout(refit)
+    selection.get_table().backend.on_layout(refit)
     layer = PatchLayer(selection, patch, **props)
     patch.set_transform(IdentityTransform())
     return layer
@@ -786,8 +803,8 @@ def _region_loops(selection: Selection) -> list[list[tuple[_Edge, _Edge]]]:
 def _region_outline(selection: Selection, pad: Pad, props: dict) -> PatchLayer:
     # The border has steps, so the patch lives in display coordinates and the
     # layout hook refits it each time the table is placed.
-    table = _table(selection)
-    figure = _figure(selection)
+    table = selection.get_table()
+    figure = selection.get_figure()
     loops = _region_loops(selection)
     pad_x, pad_y = np.broadcast_to(np.asarray(pad, dtype=float), (2,))
     patch = PathPatch(Path(np.zeros((1, 2))))
@@ -875,8 +892,8 @@ def rule(
     if where not in _EDGES:
         msg = f"where {where!r}: use one of {', '.join(map(repr, _EDGES))}"
         raise ValueError(msg)
-    parts = _split(selection, per)
-    if parts is not None:
+    parts = selection.split(per)
+    if len(parts) > 1:
         layers = [rule(p, where, per="box", trim=trim, **props) for p in parts]
         return LayerGroup(selection, layers)
     xy, axis = _EDGES[where]
@@ -1016,7 +1033,7 @@ def _restack(table: Table) -> None:
     # each text sits on the table's transform, shifted down by the drawn height
     # of the texts above it, so it follows the table and the texts' sizes
     whole = table.cells[:, :].transform
-    dpi = _figure(table.cells[:, :]).dpi_scale_trans
+    dpi = table.cells[:, :].get_figure().dpi_scale_trans
     bottom = top = whole.transform((0, 0))[1]
     stack = [(t, pad) for t, pad in _BELOW[table] if t.get_figure(root=False)]
     _BELOW[table] = stack
@@ -1069,8 +1086,8 @@ def annotate(
         The layer of the one annotation (its ``artist`` is the ``Annotation``),
         or a `LayerGroup` of one `LinkLayer` per annotation.
     """
-    parts = _split(selection, per)
-    if parts is not None:
+    parts = selection.split(per)
+    if len(parts) > 1:
         layers = [
             annotate(
                 part,

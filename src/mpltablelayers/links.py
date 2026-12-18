@@ -20,17 +20,7 @@ from matplotlib.patches import Patch, Rectangle
 from matplotlib.ticker import FixedLocator
 from matplotlib.transforms import Affine2D, ScaledTranslation
 
-from .layers import (
-    AxesLayer,
-    Layer,
-    LayerGroup,
-    LinkLayer,
-    _axes,
-    _figure,
-    _place,
-    _table,
-    selection_transform,
-)
+from .layers import AxesLayer, Layer, LayerGroup, LinkLayer, selection_transform
 
 if TYPE_CHECKING:
     from matplotlib.artist import Artist
@@ -159,7 +149,7 @@ def _track_axes(
             scale_transform.invalidate()
             set_limits()
 
-    _table(selection).backend.on_layout(refit)
+    selection.get_table().backend.on_layout(refit)
     return ax
 
 
@@ -301,8 +291,7 @@ def add_color_key(
     layers = []
     for position, item in zip(selection.positions, items, strict=True):
         cell = replace(selection, positions=(position,))
-        artist = _swatch(cell, item, kind, x, dx, size, dict(props))
-        layers.append(Layer(cell, [artist]))
+        layers.append(_swatch(cell, item, kind, x, dx, size, dict(props)))
     group = LayerGroup(selection, layers)
     return group
 
@@ -315,7 +304,7 @@ def _swatch(
     dx: float,
     size: float,
     props: dict[str, Any],
-) -> Artist:
+) -> Layer:
     color = _color_of(item)
     if kind is None:
         kind = _kind_of(item)
@@ -324,7 +313,7 @@ def _swatch(
     anchor = cast("Affine2DBase", cell.transform)
     to_display = (
         Affine2D().translate(dx, 0).scale(1 / 72)
-        + _figure(cell).dpi_scale_trans
+        + cell.get_figure().dpi_scale_trans
         + ScaledTranslation(x, 0.5, anchor)
     )
     artist: Artist
@@ -347,8 +336,9 @@ def _swatch(
             props.setdefault("markersize", size)
         props.setdefault("color", color)
     props["transform"] = to_display
-    _place(artist, _axes(cell), props)
-    return artist
+    layer = Layer(cell, [artist])
+    artist.set(**props)
+    return layer
 
 
 def _color_of(item: Any) -> Any:

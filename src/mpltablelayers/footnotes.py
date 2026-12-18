@@ -13,8 +13,7 @@ from typing import TYPE_CHECKING, Any, cast
 
 from matplotlib.text import Annotation, Text
 
-from . import _backend, layers
-from .layers import Layer
+from .layers import Layer, TextLayer, add_note
 
 if TYPE_CHECKING:
     from ._table import Table
@@ -77,21 +76,9 @@ class _Notes:
         self.style: str | Sequence[str] = "numbers"
         # note text -> its layers, in the order the notes were first given
         self.layers: dict[str, list[_FootnoteLayer]] = {}
-        self.artist = self._make_list()
-
-    def _make_list(self) -> Text:
         # below the table, stacked with the notes of add_note in the order added
-        layer = layers.TextLayer(
-            self.table.cells[:, :],
-            "",
-            (0, 0),
-            offset=(0, -_PAD),
-            ha="left",
-            va="top",
-            fontsize="small",
-        )
-        layers._stack_below(self.table, layer.artist, _PAD)
-        return cast("Text", layer.artist)
+        self.list_layer: TextLayer = add_note(table, "", pad=_PAD)
+        self.artist = cast("Text", self.list_layer.artist)
 
     def add(self, text: str, layer: _FootnoteLayer) -> None:
         self.layers.setdefault(text, []).append(layer)
@@ -106,8 +93,7 @@ class _Notes:
         if self.layers:
             self.relabel()
         else:
-            self.artist.remove()
-            self.table._remove_artists([self.artist])
+            self.list_layer.remove()
             del _REGISTRY[self.table]
 
     def relabel(self) -> None:
@@ -221,7 +207,7 @@ def add_footnote(
     A mark on a right-aligned text sits in the cell's padding, so the texts stay
     aligned; a long mark can reach past the cell edge.
     """
-    table = selection._bound()
+    table = selection.get_table()
     notes = _REGISTRY.get(table)
     if marks is not None:
         _labels(marks, 0)  # fail before any artist is made
@@ -229,9 +215,11 @@ def add_footnote(
         notes = _REGISTRY[table] = _Notes(table)
     if marks is not None:
         notes.style = marks
-    ax = _backend.get_axes(table.artist)
+    ax = selection.get_axes()
     made = []
-    for row, col in selection._nonempty():
+    if not selection.positions:
+        raise ValueError("the selection holds no cell")
+    for row, col in selection.positions:
         mark = _Mark("", _cell_text(table, row, col), (row, col), **props)
         ax.add_artist(mark)
         made.append(mark)

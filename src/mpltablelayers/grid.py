@@ -16,6 +16,8 @@ from ._select.cells import Cell, Cells
 from ._select.spec import Region
 
 if TYPE_CHECKING:
+    from matplotlib.axes import Axes
+    from matplotlib.figure import Figure
     from matplotlib.transforms import Bbox, Transform
 
     from ._table import Table
@@ -59,7 +61,7 @@ class Selection(Cells):
         from `where`), the box covers the gaps too; `shade`, `outline` and `rule`
         draw one shape per block of adjacent cells instead (``per="block"``).
         """
-        return self._bound()._transform(self._nonempty())
+        return self.get_table()._transform(self._nonempty())
 
     def get_window_extent(self, renderer: Any = None) -> Bbox:
         """Return the bounding box of the selected cells, in display coordinates.
@@ -68,7 +70,7 @@ class Selection(Cells):
         """
         from matplotlib.transforms import Bbox
 
-        self._bound()._layout(renderer)
+        self.get_table()._layout(renderer)
         extent = Bbox(self.transform.transform([[0.0, 0.0], [1.0, 1.0]]))
         return extent
 
@@ -82,7 +84,7 @@ class Selection(Cells):
 
         None for a cell outside the body (header, label, title or empty cell).
         """
-        data = self._bound().data
+        data = self.get_table().data
         values = []
         for row, col in self.positions:
             row_track, col_track = self.spec.drawn_rows[row], self.spec.drawn_cols[col]
@@ -92,11 +94,46 @@ class Selection(Cells):
                 values.append(None)
         return values
 
-    def _bound(self) -> Table:
+    def get_table(self) -> Table:
+        """Return the drawn table of the selection.
+
+        Raises
+        ------
+        ValueError
+            If the selection is not bound to a drawn table (``table`` is None).
+        """
         if self.table is None:
             msg = "the selection is not bound to a drawn table; select from a Table"
             raise ValueError(msg)
         return self.table
+
+    def get_axes(self) -> Axes:
+        """Return the axes the table is drawn in.
+
+        Raises
+        ------
+        ValueError
+            If the selection is not bound to a drawn table, or the table is in
+            no axes.
+        """
+        from . import _backend
+
+        ax = _backend.get_axes(self.get_table().artist)
+        return ax
+
+    def get_figure(self) -> Figure:
+        """Return the root figure the table is drawn in.
+
+        Raises
+        ------
+        ValueError
+            If the selection is not bound to a drawn table, or the table is in
+            no figure.
+        """
+        from . import _backend
+
+        fig = _backend.get_figure(self.get_axes())
+        return fig
 
     def _nonempty(self) -> tuple[Cell, ...]:
         if not self.positions:
@@ -223,7 +260,7 @@ class Selection(Cells):
         >>> t.loc[:, ["Q3", "Q4"]].where(pd.col("Q4") > 10).shade()
         >>> t.loc[:, :].where(lambda d: d == d.max()).outline()
         """
-        data = self._bound().data
+        data = self.get_table().data
         found = Cells.where(self, cond, data).positions
         selection = Selection(self.spec, found, self.row_key, self.col_key, self.table)
         return selection

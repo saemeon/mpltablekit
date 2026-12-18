@@ -21,6 +21,21 @@ Before 1.0, a minor release can break the API.
   `index`, `columns`, `drawn_rows`, `drawn_cols` and `title_labels`. The
   selectors work on any object with these members. `TableSpec.title_labels`
   gives the label of each title row, from the top.
+- Verb toolkit: what the built-in verbs use, so a verb of your own is equal
+  to a built-in one. `Selection.split(per)` (from `Cells`) gives the parts a
+  verb draws one shape on: blocks, cells or the whole box. `refuse_per(verb,
+  props)` raises `TypeError` for a verb that takes no `per=`.
+  `Selection.get_table()`, `get_axes()` and `get_figure()` give the drawn
+  table, its axes and its root figure, and raise `ValueError` on an unbound
+  selection.
+- The drawing-order bands are public: `FILL_ZORDER`, `TABLE_ZORDER`,
+  `SPAN_ZORDER`, `HEADER_RULE_ZORDER`, `OUTLINE_ZORDER` and `TEXT_ZORDER`.
+
+### Changed
+
+- `Layer(selection, artists)` adds an artist that is in no figure yet to the
+  table's axes, unclipped, as the other layers do. Before, it took only
+  artists already added.
 
 ## [0.2.0] - 2026-12-18
 

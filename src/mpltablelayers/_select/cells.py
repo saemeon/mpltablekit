@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from dataclasses import dataclass, replace
-from typing import Any
+from typing import Any, Self
 
 import numpy as np
 import pandas as pd
@@ -18,6 +18,8 @@ __all__ = ["Cell", "Cells", "Rect"]
 
 Cell = tuple[int, int]
 Rect = tuple[int, int, int, int]
+# values of a verb's per=, as `Cells.split` takes them
+_PER = ("block", "cell", "box")
 _NOT_BOOLEAN = "a condition is boolean, not of dtype {dtype}"
 
 
@@ -118,6 +120,50 @@ class Cells:
                 free -= cells
                 blocks.append(tuple(p for p in self.positions if p in cells))
         return blocks
+
+    def split(self, per: str = "block") -> list[Self]:
+        """Split the selection into the parts that a verb draws one shape on.
+
+        This is the ``per=`` parameter of the verbs: a verb draws one shape on
+        each part, or one shape on the selection if there is one part.
+
+        Parameters
+        ----------
+        per : {"block", "cell", "box"}
+            Parts: the rectangular blocks of adjacent cells (as `blocks`), the
+            single cells, or the whole selection with its gaps.
+
+        Returns
+        -------
+        list of Cells
+            The parts, each of the type of the selection, in reading order. If
+            there is one part (``per="box"``, one block, one cell or no cell),
+            a list of the selection itself.
+
+        Raises
+        ------
+        ValueError
+            If `per` is not one of the values above.
+
+        Examples
+        --------
+        >>> parts = sel.split(per)
+        >>> if len(parts) > 1:
+        ...     return mtl.LayerGroup(sel, [my_verb(p, per="box") for p in parts])
+        """
+        if per not in _PER:
+            msg = f"per {per!r}: use one of {', '.join(map(repr, _PER))}"
+            raise ValueError(msg)
+        if per == "box" or not self.positions:
+            return [self]
+        if per == "cell":
+            groups = [(p,) for p in self.positions]
+        else:
+            groups = self.blocks()
+        if len(groups) == 1:
+            return [self]
+        parts = [replace(self, positions=g) for g in groups]
+        return parts
 
     def rects(self) -> tuple[Rect, ...]:
         """Return the selection as disjoint rectangles of drawn cells.

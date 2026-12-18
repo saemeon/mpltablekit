@@ -32,7 +32,7 @@ Index levels count as names, where pandas has no answer. In the row position, `p
 
 ```{eval-rst}
 .. autoclass:: Cells
-   :members: rects, blocks, rows, cols, keys, one, iter_cells, where
+   :members: rects, blocks, split, rows, cols, keys, one, iter_cells, where
 .. autoclass:: GridLike
 ```
 
@@ -147,6 +147,29 @@ The presets `indented_rows`, `title_rows` and `label_columns` are `RowStyle` val
 .. autofunction:: add_badge
 .. autofunction:: selection_transform
 ```
+
+## Verb toolkit
+
+A verb is a function `verb(selection, *args, per=..., **props) -> Layer`. The names below are what the built-in verbs use, so a verb of your own is equal to a built-in one: it splits the selection by `per=` with `Selection.split` (or refuses `per=` with `refuse_per`), places its artists on `selection.transform` and returns them as a `Layer`, which adds new artists to the table's axes.
+
+```{eval-rst}
+.. automethod:: Selection.get_table
+.. automethod:: Selection.get_axes
+.. automethod:: Selection.get_figure
+.. autofunction:: refuse_per
+```
+
+The drawing-order bands of a table made by `table`, from the bottom. A verb sets `zorder` from these names, not from a number.
+
+| Name | Value | What draws there |
+|---|---|---|
+| `FILL_ZORDER` | 0.5 | Cell fills |
+| (matplotlib) | 1, 2 | Filled patches and lines without a `zorder`: `shade`, `heat`, `PathLayer` |
+| `TABLE_ZORDER` | 2.5 | Cell edges and cell texts (one artist) |
+| `SPAN_ZORDER` | 2.55 | `span` (its text 0.01 above) |
+| `HEADER_RULE_ZORDER` | 2.6 | Rules and boxes of header and row styles |
+| `OUTLINE_ZORDER` | 2.7 | Layers that draw only an edge: `outline`, `rule`, an unfilled `PatchLayer` |
+| `TEXT_ZORDER` | 3 | Texts of layers (matplotlib's default for a text) |
 
 ## Charts in cells
 

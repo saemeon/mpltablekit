@@ -13,17 +13,7 @@ from matplotlib.lines import Line2D
 from matplotlib.text import Text
 from matplotlib.transforms import ScaledTranslation, Transform
 
-from .layers import (
-    Layer,
-    LayerGroup,
-    TextLayer,
-    _axes,
-    _figure,
-    _place,
-    _refuse_per,
-    _split,
-    _table,
-)
+from .layers import Layer, LayerGroup, TextLayer, refuse_per
 
 if TYPE_CHECKING:
     from .grid import Selection
@@ -176,14 +166,14 @@ def add_bracket(
     TypeError
         If ``per`` is given.
     """
-    _refuse_per("add_bracket", props)
+    refuse_per("add_bracket", props)
     if side not in _SIDES:
         raise ValueError(f"side {side!r}: use one of {', '.join(map(repr, _SIDES))}")
     if kind not in _KINDS:
         raise ValueError(f"kind {kind!r}: use one of {', '.join(map(repr, _KINDS))}")
-    ax = _axes(selection)
-    dpi = _figure(selection).dpi_scale_trans
-    edge = _table(selection).cells[:, :].transform if outside else selection.transform
+    dpi = selection.get_figure().dpi_scale_trans
+    whole = selection.get_table().cells[:, :]
+    edge = whole.transform if outside else selection.transform
 
     if kind == "square":
         xy = np.array([(0, pad), (0, pad + depth), (1, pad + depth), (1, pad)])
@@ -195,8 +185,8 @@ def add_bracket(
     props.setdefault("color", "black")
     props.setdefault("linewidth", 0.8)
     props["transform"] = _SideTransform(side, selection.transform, edge, dpi, curl)
-    _place(line, ax, props)
     layers = [Layer(selection, [line])]
+    line.set(**props)
 
     if text is not None:
         ha, va = {
@@ -208,8 +198,8 @@ def add_bracket(
         label_props = {"ha": ha, "va": va, **(textprops or {})}
         label_props["transform"] = _SideTransform(side, selection.transform, edge, dpi)
         label = Text(0.5, pad + depth + labelpad, text)
-        _place(label, ax, label_props)
         layers.append(Layer(selection, [label]))
+        label.set(**label_props)
     group = LayerGroup(selection, layers)
     return group
 
@@ -265,8 +255,8 @@ def add_badge(
     """
     if side not in _SIDES:
         raise ValueError(f"side {side!r}: use one of {', '.join(map(repr, _SIDES))}")
-    parts = _split(selection, per)
-    if parts is not None:
+    parts = selection.split(per)
+    if len(parts) > 1:
         layers = [
             add_badge(part, text, side=side, offset=offset, per="box", **props)
             for part in parts
@@ -291,7 +281,7 @@ def add_badge(
         boxpad = getattr(patch.get_boxstyle(), "pad", 0) * float(label.get_fontsize())
     distance = offset + boxpad if not inside else offset - boxpad
     shift = ScaledTranslation(
-        nx * distance / 72, ny * distance / 72, _figure(selection).dpi_scale_trans
+        nx * distance / 72, ny * distance / 72, selection.get_figure().dpi_scale_trans
     )
     label.set_transform(selection.transform + shift)
     return layer

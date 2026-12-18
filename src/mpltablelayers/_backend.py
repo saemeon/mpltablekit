@@ -25,9 +25,12 @@ from ._select.spec import TableSpec
 
 __all__ = [
     "FILL_ZORDER",
+    "HEADER_RULE_ZORDER",
     "LABEL_PAD_EM",
     "OUTLINE_ZORDER",
+    "SPAN_ZORDER",
     "TABLE_ZORDER",
+    "TEXT_ZORDER",
     "VPAD_EM",
     "Backend",
     "BlumeBackend",
@@ -35,14 +38,21 @@ __all__ = [
     "PlottableBackend",
 ]
 
-# A patch (zorder 1) or line (2) placed on a selection without a zorder sits
-# between the cell fills and the cell texts; a text (3) sits above both.
+# Drawing-order bands, public. A patch (zorder 1) or line (2) placed on a
+# selection without a zorder sits between the cell fills and the cell texts; a
+# text (3) sits above both.
 FILL_ZORDER = 0.5
 TABLE_ZORDER = 2.5
+# A span covers the cell texts below it but not the header rules.
+SPAN_ZORDER = TABLE_ZORDER + 0.05
+# Rules, boxes and lines of a header or row style: above the cell edges and spans.
+HEADER_RULE_ZORDER = TABLE_ZORDER + 0.1
 # A layer that draws only an edge (an outline, a rule) sits above the cell edges,
 # the spans and the header rules, so a coloured edge shows over a black border;
-# a text layer (3) stays above it.
+# a text layer stays above it.
 OUTLINE_ZORDER = TABLE_ZORDER + 0.2
+# matplotlib's default for a text.
+TEXT_ZORDER = 3
 #: Space between a top- or bottom-aligned text and the cell edge, in em.
 VPAD_EM = 0.25
 #: Horizontal text padding of a label cell, in em; a fraction of the cell width

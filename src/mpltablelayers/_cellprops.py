@@ -70,7 +70,7 @@ def apply(sel: Selection, props: dict[str, Any]) -> None:
     cell_props, text_props, row_props = split(props)
     if not sel.positions:
         return
-    table = sel._bound()
+    table = sel.get_table()
     if isinstance(table.backend, PlottableBackend):
         _apply_plottable(table.backend, sel, cell_props, text_props, row_props)
         return

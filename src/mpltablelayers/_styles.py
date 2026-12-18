@@ -22,13 +22,11 @@ from matplotlib.text import Text
 from matplotlib.transforms import Affine2DBase, ScaledTranslation, Transform
 
 from . import _backend, _cellprops, _sizes, _table
-from ._backend import TABLE_ZORDER
+from ._backend import HEADER_RULE_ZORDER
 from ._select.headers import BreakRule, HeaderLayout, HeaderStyle, expand
 from ._select.rows import RowLayout, RowStyle, _paths
 from ._select.spec import Region, TableSpec
 
-#: Rules, boxes and lines sit above the cell edges and below the texts.
-LINE_ZORDER = TABLE_ZORDER + 0.1
 #: Gap at each end of a trimmed span rule, in em (booktabs' ``cmidrulekern``).
 TRIM_EM = 0.5
 
@@ -224,7 +222,7 @@ def _draw_header(
         if style.box_spans:
             box = Rectangle(
                 (0, 0), 1, 1, transform=sel.transform, fill=False,
-                linewidth=style.rule_width, zorder=LINE_ZORDER, clip_on=False,
+                linewidth=style.rule_width, zorder=HEADER_RULE_ZORDER, clip_on=False,
                 gid="mtl-header-box",
             )  # fmt: skip
             artists.append(ax.add_patch(box))
@@ -249,7 +247,7 @@ def _draw_header(
         sel = t.cells[row0:row1, col]
         line = Line2D(
             [0, 0], [0, 1], transform=sel.transform, color="k",
-            linewidth=style.rule_width, zorder=LINE_ZORDER, clip_on=False,
+            linewidth=style.rule_width, zorder=HEADER_RULE_ZORDER, clip_on=False,
             gid="mtl-header-vline",
         )  # fmt: skip
         artists.append(ax.add_line(line))
@@ -301,7 +299,7 @@ def _vertical_lines(
 def _hline(ax: Axes, transform: Transform, y: float, width: float, gid: str) -> Line2D:
     line = Line2D(
         [0, 1], [y, y], transform=transform, color="k", linewidth=width,
-        solid_capstyle="butt", zorder=LINE_ZORDER, clip_on=False, gid=gid,
+        solid_capstyle="butt", zorder=HEADER_RULE_ZORDER, clip_on=False, gid=gid,
     )  # fmt: skip
     return ax.add_line(line)
 
@@ -318,7 +316,7 @@ def _span_rule(
         coordsA=transform + ScaledTranslation(trim, 0, dpi),
         coordsB=transform + ScaledTranslation(-trim, 0, dpi),
         arrowstyle="-", shrinkA=0, shrinkB=0, linewidth=style.rule_width,
-        capstyle="butt", zorder=LINE_ZORDER, clip_on=False, gid=gid,
+        capstyle="butt", zorder=HEADER_RULE_ZORDER, clip_on=False, gid=gid,
     )  # fmt: skip
     ax.add_artist(rule)
     return rule

@@ -1,6 +1,14 @@
 # Copyright (c) Simon Niederberger.
 # Distributed under the terms of the MIT License.
 
+from ._backend import (
+    FILL_ZORDER,
+    HEADER_RULE_ZORDER,
+    OUTLINE_ZORDER,
+    SPAN_ZORDER,
+    TABLE_ZORDER,
+    TEXT_ZORDER,
+)
 from ._select.cells import Cells
 from ._select.gridlike import GridLike
 from ._select.headers import (
@@ -56,6 +64,7 @@ from .layers import (
     heat,
     map_cells,
     outline,
+    refuse_per,
     rule,
     selection_transform,
     shade,
@@ -74,6 +83,12 @@ breaks_empty_labels = breaks.empty_labels
 breaks_frequency = breaks.frequency
 
 __all__ = [
+    "FILL_ZORDER",
+    "HEADER_RULE_ZORDER",
+    "OUTLINE_ZORDER",
+    "SPAN_ZORDER",
+    "TABLE_ZORDER",
+    "TEXT_ZORDER",
     "AxesLayer",
     "CellStyle",
     "Cells",
@@ -139,6 +154,7 @@ __all__ = [
     "plain_header",
     "plot_column",
     "read_styler",
+    "refuse_per",
     "rule",
     "selection_transform",
     "shade",

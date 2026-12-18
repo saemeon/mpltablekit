@@ -343,3 +343,6 @@ Owner: yes to chaining; verbs return the selection, layers stay reachable throug
 
 ## [2026-12-18] decision | add_* verbs return what they add
 Owner: yes. Family rule: a plain verb returns the selection; an `add_*` verb returns what it adds.
+
+## [2026-12-18] done | Verb toolkit public
+New public names (coordinator kept the worker's choices): `Cells.split(per="block")` (parts a verb draws one shape on; inherited by `Selection`), `refuse_per(verb, props)`, `Selection.get_table()`, `get_axes()`, `get_figure()` (matplotlib's getter names; raise ValueError if unbound), bands `FILL_ZORDER`, `TABLE_ZORDER`, `SPAN_ZORDER`, `HEADER_RULE_ZORDER`, `OUTLINE_ZORDER`, `TEXT_ZORDER`. `Layer(selection, artists)` adds an artist that is in no figure yet to the table's axes, so `_place` stays private. `brackets`, `links`, `footnotes`, `span`, `rule` use only public names; `tests/test_verb_imports.py` fails on a private name from another module (exceptions: `Table._add_artists`, `_remove_artists`, `Cells._grid`). Gap: refit at layout needs `table.backend.on_layout` (in the base-layer design). Worker: new tests 15 failed on HEAD. Coordinator checks: pytest 1174 passed; ty and prek pass; strict build 48 of 48; 107 images identical. Base-layer proposal: `devdocs/design-base-layers.md`.

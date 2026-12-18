@@ -2,7 +2,6 @@
 Styled overlay layers (span cells, shading, multi-level headers) for matplotlib, blume and plottable tables.
 
 ## In progress
-- [ ] [Verb toolkit public](#verb-toolkit-public)
 ## Todo
 - [ ] [Verb pattern decided](#verb-pattern-decided)
 - [ ] [Base layers complete and composable](#base-layers-complete-and-composable)
@@ -40,16 +39,15 @@ done when: the return rule is decided (done), the draft in `devdocs/architecture
 - [x] Owner (2026-12-18): a plain verb returns the selection; an `add_*` verb returns what it adds (e.g. `add_axes` its Axes, `add_bracket` its layer).
 - [ ] Mark the "Verb pattern" section in `devdocs/architecture.md` load-bearing once the base-layer design is approved (it fixes the registry).
 
-#### Verb toolkit public
-done when: the verbs need no private name from another module, a test checks the imports of every verb module, and the drawing-order bands are public
-- [ ] Audit (coordinator, 2026-12-18): `brackets` uses `layers._axes`, `_figure`, `_place`, `_table`, `_refuse_per`, `_split`; `links` uses `_axes`, `_figure`, `_place`, `_table`; `footnotes` uses `layers._stack_below` and `_backend.get_axes`; `span` and `rule` use `TABLE_ZORDER` and `OUTLINE_ZORDER`. Own-module helpers (`_extreme`, `_icon_layers`, `_shade`) are fine.
-- [ ] Public: the parts of a selection by `per=` (now `_split`), its axes, figure and table (now `_axes`, `_figure`, `_table`), the drawing-order bands (now constants in `_backend.py` and `_styles.py`). Names by the coordinator, logged.
-
 #### Base layers complete and composable
 done when: the owner approved a design for the base-layer level, and it is built: atoms and collections that nest and combine, enough for every built-in verb and the own-verb example
 - [ ] Owner (2026-12-18): the base-layer level must be complete, so the whole package stands on a powerful core: atomic elements and collections that can be combined again.
 - [ ] Today (coordinator audit): atoms `PatchLayer`, `PathLayer`, `TextLayer`, `AxesLayer`, `LinkLayer`; collection `LayerGroup`, which takes layers (so it nests) but copies their artists once at construction, has no `len`, iteration, indexing or adding, and no way to combine (`a | b`). Groups get ad hoc roles (`_DataBars.bars`, `.zero_lines`; `heat` sets `.mappable`). No public refit contract for artists that follow a resize. No registry of layers on the table (needed for chaining, see the return question).
-- [ ] First a design proposal from the worker of "Verb toolkit public" (same files), then the owner's go.
+- [x] Design proposal: `devdocs/design-base-layers.md` (verb toolkit worker, 2026-12-18). Options: A live group, labels, `Table.layers` registry (about 1 day, additive); B A plus a refit contract `Layer.update_positions()` called by the table, replacing the `on_layout` closures (+1 day; also closes the gap that a user verb needs the unlisted `table.backend.on_layout`); C B plus the return types (+1 to 1.5 days, hard cut: 15 example files and 7 test files keep a returned layer). Recommended: A+B as one item, then C in the same release.
+- [ ] Q: A+B, then C, as recommended?
+- [ ] Q: `annotate` draws a separate arrow and text: keep it a plain verb (returns the selection) or rename it `add_annotation` (returns its layer)?
+- [ ] Q: `Selection.layers` (the layers on these cells) in scope, besides `Table.layers`?
+- [ ] Q: the colorbar of `heat` becomes `t.layers["heat"][-1].mappable`: accept, or a helper?
 
 #### Own-verb gallery example
 done when: a gallery example writes a verb with `per=`, a callable property and a drawing-order band, using only public names
