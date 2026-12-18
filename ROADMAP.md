@@ -6,6 +6,12 @@ Styled overlay layers (span cells, shading, multi-level headers) for matplotlib,
 - [ ] [Engine import without matplotlib](#engine-import-without-matplotlib)
 ## Review
 ## Ideas
+- Core: per-cell properties from the cell's value, as `DataFrame.map` / `Styler.map`: e.g. `Selection.map(func)` with `func(value) -> dict` of `set` properties, `na_action` as `map_cells`. Today `set(color=lambda v: ...)` raises ValueError; the ways are `where` per condition, `iter_cells` or a Styler. From an outside review (Gemini, 2026-12-18).
+- Core: wrap or shorten long text in a fixed-width column (`wrap=True`, or an ellipsis at a maximum width); matplotlib's own `Text(wrap=True)` wraps at the figure edge, not at the cell. From the same review.
+- Docs: the method forms of the verbs (`Selection.shade`, `outline`, `heat`, `add_axes`, `add_connection`, ...) have `(*args, **kwargs)` signatures and are not listed under `Selection`; give them the function's signature (IDE completion, `help`) and list them. From the same review.
+- Docs: list the values of the presets (`booktabs`, `boxed`, `grouped`, `plain_header`, `indented_rows`, `title_rows`, `label_columns`) in the API reference. From the same review.
+- Docs: a sphinx-gallery mini-gallery (`.. minigallery::`, backreferences) next to each verb and layer in the API reference. From the same review.
+- Core: `Table.clear_layers()` or removal by name; each layer already has `.remove()`. From the same review; low priority.
 - Layers: an outline on the outer edge of the table lies half outside it and looks thinner there (e.g. `layers/plot_6_highlights`); an inward offset of half the line width on outer edges would even it out. From the coordinator, merging the outlines worker.
 - Engine: a second `TableSpec` constructor from a row index, a column index and plain title-row and empty-row lists, for hosts without a DataFrame (e.g. chartbridge). A thin classmethod; the dataclass constructor already takes no DataFrame. Waiting on the owner.
 - Backends: blume's label pad is `fontsize * 0.7` used as pixels, so it changes with dpi (about 0.5 em at 100 dpi). From the label-pad worker.
