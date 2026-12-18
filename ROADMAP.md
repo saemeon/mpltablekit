@@ -2,15 +2,21 @@
 Styled overlay layers (span cells, shading, multi-level headers) for matplotlib, blume and plottable tables.
 
 ## In progress
+- [ ] [Base layers complete and composable](#base-layers-complete-and-composable)
 ## Todo
 - [ ] [Verb pattern decided](#verb-pattern-decided)
-- [ ] [Base layers complete and composable](#base-layers-complete-and-composable)
+- [ ] [Set takes a function of the value](#set-takes-a-function-of-the-value)
 - [ ] [Own-verb gallery example](#own-verb-gallery-example)
 - [ ] [Engine import without matplotlib](#engine-import-without-matplotlib)
 ## Review
 ## Ideas
+- Layout: content-aware widths for data columns (header and body texts); today label columns fit their texts and the other columns share the rest equally. From a second outside review (Gemini, 2026-12-18).
+- Layout: split a long table into side-by-side panels or several figures, repeating the header. From the same review.
+- Cells: two lines in one cell (a value over a muted delta), and mixed bold and regular text. From the same review.
+- Cells: images in cells (flags, logos) through `OffsetImage` or `add_axes`. From the same review.
+- Layers: `span` covers the texts below it; in PDF and SVG the covered texts stay in the file. Hide them instead. From the same review.
+- Styler: read `Styler.bar` as `data_bars`, and `font-size` and borders through `set`; today they are left out with a warning. From the same review.
 - Core: make the `Selection` methods from the verb functions by one mechanism, with real signatures (IDE completion, `help`), which a user verb can use too; replaces the 27 hand-written `(*args, **kwargs)` delegates in `grid.py`. Form open: direct method, or an accessor as pandas' `register_dataframe_accessor`. Owner (2026-12-18): maybe.
-- Core: `Selection.set` takes a callable for any property, called once per cell with the cell's value, as `map_cells` does for layer parameters (owner, 2026-12-18: generic, no new `Selection.map` name). Open: cells without a value (header, label, NaN): skip them as `na_action="ignore"`, or call with None. Today `set(color=lambda v: ...)` raises ValueError. From an outside review (Gemini, 2026-12-18).
 - Core: wrap or shorten long text in a fixed-width column (`wrap=True`, or an ellipsis at a maximum width); matplotlib's own `Text(wrap=True)` wraps at the figure edge, not at the cell. From the same review.
 - Docs: the method forms of the verbs (`Selection.shade`, `outline`, `heat`, `add_axes`, `add_connection`, ...) have `(*args, **kwargs)` signatures and are not listed under `Selection`; give them the function's signature (IDE completion, `help`) and list them. From the same review.
 - Docs: list the values of the presets (`booktabs`, `boxed`, `grouped`, `plain_header`, `indented_rows`, `title_rows`, `label_columns`) in the API reference. From the same review.
@@ -39,12 +45,16 @@ done when: the return rule is decided (done), the draft in `devdocs/architecture
 - [x] Owner (2026-12-18): a plain verb returns the selection; an `add_*` verb returns what it adds (e.g. `add_axes` its Axes, `add_bracket` its layer).
 - [ ] Mark the "Verb pattern" section in `devdocs/architecture.md` load-bearing once the base-layer design is approved (it fixes the registry).
 
+#### Set takes a function of the value
+done when: every property of `Selection.set` takes a callable, called once per cell with the cell's value; cells without a value follow one documented rule; tests and a gallery example
+- [ ] Owner (2026-12-18): yes, generic in `set`, no new name. Today `set(color=lambda v: ...)` raises ValueError. Open: cells without a value (header, label, NaN): skip them as `map_cells`' `na_action="ignore"` (proposed), or call with None.
+
 #### Base layers complete and composable
 done when: the owner approved a design for the base-layer level, and it is built: atoms and collections that nest and combine, enough for every built-in verb and the own-verb example
 - [ ] Owner (2026-12-18): the base-layer level must be complete, so the whole package stands on a powerful core: atomic elements and collections that can be combined again.
 - [ ] Today (coordinator audit): atoms `PatchLayer`, `PathLayer`, `TextLayer`, `AxesLayer`, `LinkLayer`; collection `LayerGroup`, which takes layers (so it nests) but copies their artists once at construction, has no `len`, iteration, indexing or adding, and no way to combine (`a | b`). Groups get ad hoc roles (`_DataBars.bars`, `.zero_lines`; `heat` sets `.mappable`). No public refit contract for artists that follow a resize. No registry of layers on the table (needed for chaining, see the return question).
 - [x] Design proposal: `devdocs/design-base-layers.md` (verb toolkit worker, 2026-12-18). Options: A live group, labels, `Table.layers` registry (about 1 day, additive); B A plus a refit contract `Layer.update_positions()` called by the table, replacing the `on_layout` closures (+1 day; also closes the gap that a user verb needs the unlisted `table.backend.on_layout`); C B plus the return types (+1 to 1.5 days, hard cut: 15 example files and 7 test files keep a returned layer). Recommended: A+B as one item, then C in the same release.
-- [ ] Q: A+B, then C, as recommended?
+- [x] Owner (2026-12-18): A+B as one step, then C.
 - [ ] Q: `annotate` draws a separate arrow and text: keep it a plain verb (returns the selection) or rename it `add_annotation` (returns its layer)?
 - [ ] Q: `Selection.layers` (the layers on these cells) in scope, besides `Table.layers`?
 - [ ] Q: the colorbar of `heat` becomes `t.layers["heat"][-1].mappable`: accept, or a helper?
