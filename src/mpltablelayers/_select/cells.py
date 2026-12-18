@@ -223,6 +223,34 @@ class Cells:
         for position in sorted(self.positions):
             yield self._with((position,))
 
+    @property
+    def regions(self) -> list[tuple[str, str]]:
+        """Region of the row and of the column of each selected cell.
+
+        In the order of `positions`; e.g. ``("header", "body")`` for a header cell
+        over a data column. Each region is a `Region` (a string enum).
+        """
+        regions = [g.region(self.spec, row, col) for row, col in self.positions]
+        return regions
+
+    @property
+    def region(self) -> tuple[str, str]:
+        """Region of the row and of the column of the only selected cell.
+
+        Raises
+        ------
+        ValueError
+            If the selection does not hold exactly one cell; use `regions`.
+        """
+        return self._only("region", self.regions)
+
+    def _only(self, name: str, items: list[Any]) -> Any:
+        """Return the item of a selection of one cell, as ``Series.item``."""
+        if len(self.positions) != 1:
+            msg = f"{name} needs a selection of one cell; use {name}s"
+            raise ValueError(msg)
+        return items[0]
+
     def keys(self) -> list[tuple[Any, Any] | None]:
         """Return the data keys of each cell; None for a cell outside the body."""
         keys = [g.data_key(self.spec, row, col) for row, col in self.positions]

@@ -11,6 +11,7 @@ import warnings
 from collections.abc import Sequence
 from typing import TYPE_CHECKING, Any, cast
 
+import pandas as pd
 from matplotlib import cbook
 from matplotlib.patches import Patch
 from matplotlib.text import Text
@@ -18,6 +19,7 @@ from matplotlib.transforms import ScaledTranslation
 
 from . import _sizes
 from ._backend import VPAD_EM, PlottableBackend, get_figure
+from ._select.spec import Region
 
 if TYPE_CHECKING:
     from ._table import Table
@@ -65,8 +67,75 @@ def split(
     return cell, text, row
 
 
-def apply(sel: Selection, props: dict[str, Any]) -> None:
+def apply(
+    sel: Selection,
+    props: dict[str, Any],
+    *,
+    na_action: str | None = "ignore",
+    pass_cell: bool = False,
+) -> None:
     """Set `props` on every cell of `sel`; see `Selection.set`."""
+    if na_action not in ("ignore", None):
+        raise ValueError(f"na_action {na_action!r}: use 'ignore' or None")
+    split(props)  # refuse an unknown key before anything is set
+    funcs = {key: value for key, value in props.items() if callable(value)}
+    fixed = {key: value for key, value in props.items() if key not in funcs}
+    _apply(sel, fixed)
+    if funcs:
+        _apply_callables(sel, funcs, na_action, pass_cell)
+
+
+def _apply_callables(
+    sel: Selection, funcs: dict[str, Any], na_action: str | None, pass_cell: bool
+) -> None:
+    """Set each property to its callable of the value, cell by cell."""
+    cells = [
+        (position, value)
+        for position, value in zip(sel.positions, sel.values, strict=True)
+        if _is_body(sel, position)
+    ]
+    if not cells:
+        # a selection of header, label and title cells runs on their labels
+        cells = list(zip(sel.positions, sel.values, strict=True))
+    for position, value in cells:
+        if na_action == "ignore" and _is_missing(value):
+            continue
+        cell = sel._with((position,))
+        arg = cell if pass_cell else value
+        resolved = {key: func(arg) for key, func in funcs.items()}
+        resolved = {key: v for key, v in resolved.items() if v is not None}
+        if resolved:
+            _apply(cell, resolved)
+
+
+def shown_text(table: Table, row: int, col: int) -> str:
+    """Return the text drawn in a cell: a text over several cells if one covers it."""
+    covering = table._span_texts.get((row, col), [])
+    if covering:
+        return covering[0].text.get_text()
+    cell = table.backend.cell(row, col)
+    if isinstance(table.backend, PlottableBackend):
+        text = getattr(cell, "text", None)
+        return "" if text is None else text.get_text()
+    return cell.get_text().get_text()
+
+
+def _is_body(sel: Selection, position: tuple[int, int]) -> bool:
+    row, col = position
+    row_track, col_track = sel.spec.drawn_rows[row], sel.spec.drawn_cols[col]
+    return row_track.region == Region.BODY and col_track.region == Region.BODY
+
+
+def _is_missing(value: Any) -> bool:
+    if value is None:
+        return True
+    try:
+        return bool(pd.isna(value))
+    except (TypeError, ValueError):
+        return False
+
+
+def _apply(sel: Selection, props: dict[str, Any]) -> None:
     cell_props, text_props, row_props = split(props)
     if not sel.positions:
         return

@@ -69,8 +69,28 @@ Before 1.0, a minor release can break the API.
   `side` places the table below, above, left or right of the axes or table.
   `align_below` and `align_beside` are shorthands of them.
 
+- `Selection.set` takes a function for any property: it is called once per
+  cell with the cell's value, as `DataFrame.map`, and None leaves the cell
+  unchanged. On a selection with body cells it runs on the body cells only;
+  on a selection of header, label or title cells only, on their labels.
+  `na_action="ignore"` (default) skips cells without a value; `None` calls
+  the function on them too. With `pass_cell=True` each function gets the
+  cell as a `Selection` of one cell instead of its value.
+- `Selection.texts` gives the text of each cell as drawn (after `formats`;
+  a spanning label for each cell it covers), and `Cells.regions` the region
+  of each cell's row and column. `Selection.value`, `Selection.text` and
+  `Cells.region` give the one item of a selection of one cell, as
+  `Series.item`, and raise `ValueError` on any other selection.
+
 ### Changed
 
+- `Selection.values` gives a value for every cell, not only body cells: a
+  header cell over a data column gives the column label at its level, a
+  row-label cell the row label at its level (with one label column, the
+  row's own label), a title-row cell its title. A corner cell and a cell of
+  an empty row or column still give None. `heat`, `data_bars`, `icons`,
+  `delta_arrows`, `images` and `map_cells` still draw by the data values of
+  body cells only.
 - `align_below` and `align_beside` without `col_edges` or `row_centers` take
   the defaults from the axis: the positions of its categories, or the centres
   of the bars drawn along it (column edges halfway between them). On an axis

@@ -29,8 +29,20 @@ if TYPE_CHECKING:
 __all__ = ["data_bars", "delta_arrows", "icons", "images"]
 
 
+def _data_values(selection: Selection) -> list[Any]:
+    """Return the data value of each selected cell; None outside the body."""
+    # `values` gives header and label cells their labels; these verbs draw by data
+    keys = selection.keys()
+    values = [
+        None if key is None else value
+        for value, key in zip(selection.values, keys, strict=True)
+    ]
+    return values
+
+
 def _numbers(selection: Selection) -> list[float]:
-    values = pd.to_numeric(pd.Series(selection.values, dtype=object), errors="coerce")
+    data = pd.Series(_data_values(selection), dtype=object)
+    values = pd.to_numeric(data, errors="coerce")
     numbers = [float(v) for v in values]
     return numbers
 
@@ -320,7 +332,9 @@ def images(
         return mapping(value)
 
     layers = []
-    for position, value in zip(selection.positions, selection.values, strict=True):
+    for position, value in zip(
+        selection.positions, _data_values(selection), strict=True
+    ):
         if value is None or pd.isna(value):
             continue
         image = pick(value)

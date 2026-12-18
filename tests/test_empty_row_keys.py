@@ -150,7 +150,8 @@ def chart_table():
 
 def test_values_of_an_empty_row_are_none(chart_table):
     t = chart_table
-    assert t.rows[["a", "_chart"]].values == [None, 1.0, None, None]
+    # the label cell of row "a" gives its label; the empty row gives no value
+    assert t.rows[["a", "_chart"]].values == ["a", 1.0, None, None]
     assert t.loc["_chart"].values == [None]
 
 

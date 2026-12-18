@@ -379,3 +379,6 @@ Plain verbs (`shade`, `outline`, `rule`, `span`, `heat`, `annotate`, `data_bars`
 
 ## [2026-12-18] decision | Values of header cells and functions in set
 Owner: labels as values (header, row label, title); `None` only for empty rows and columns. A function in `set` runs on data cells, or on label cells when the selection has only those; NaN skipped by default (`na_action`); whole-cell mode on request. Follows pandas' split of `Styler.map` and `Styler.map_index`.
+
+## [2026-12-18] done | Set takes a function of the value
+`Selection.set(*, na_action="ignore", pass_cell=False, **props)`: any property may be a function, called once per cell with its value (as `DataFrame.map`); None leaves the cell unchanged; runs on body cells when the selection has any, else on the labels of header, label or title cells; `pass_cell=True` passes the one-cell selection. `Selection.values` changed: header cells give their column label at their level, row-label cells the row label, title rows their title; corner and empty cells None. New `value`, `text`, `texts`, `region`, `regions` (singulars only on one cell, else ValueError). Data-only verbs keep to body cells through `keys()`. Gallery `selections/plot_6_set_functions`. Worker: 36 new tests failed first. Coordinator checks: pytest 1289 passed; ty and prek pass; strict build 51 of 51; 110 images identical, 2 new viewed.

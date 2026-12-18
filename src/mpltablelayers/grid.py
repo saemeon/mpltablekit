@@ -9,8 +9,9 @@ from __future__ import annotations
 from collections.abc import Iterator
 from dataclasses import dataclass, field, fields
 from functools import cached_property
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Literal
 
+from ._select import gridlike as g
 from ._select import keys
 from ._select.cells import Cell, Cells
 from ._select.spec import Region
@@ -81,9 +82,14 @@ class Selection(Cells):
 
     @property
     def values(self) -> list[Any]:
-        """Data value of each selected cell, in the order of `positions`.
+        """Value of each selected cell, in the order of `positions`.
 
-        None for a cell outside the body (header, label, title or empty cell).
+        A body cell gives its data value. A header cell over a data column gives
+        the column label at its level, a row-label cell the row label at its
+        level (with one label column, the row's own label), and a cell of a title
+        row its title. A corner cell (header row, label column) and a cell of an
+        empty row or column give None. To keep the data values only, select the
+        body cells, e.g. with `loc`.
         """
         data = self.get_table().data
         values = []
@@ -92,8 +98,44 @@ class Selection(Cells):
             if row_track.region == Region.BODY and col_track.region == Region.BODY:
                 values.append(data.iat[row_track.pos, col_track.pos])
             else:
-                values.append(None)
+                values.append(g.label_value(self.spec, row, col))
         return values
+
+    @property
+    def value(self) -> Any:
+        """Value of the only selected cell, as `values` gives it.
+
+        Raises
+        ------
+        ValueError
+            If the selection does not hold exactly one cell; use `values`.
+        """
+        return self._only("value", self.values)
+
+    @property
+    def texts(self) -> list[str]:
+        """Shown text of each selected cell, in the order of `positions`.
+
+        The text as drawn: after `formats` and after a ``text`` set with `set`.
+        A cell under a text over several cells (a spanning header label, a title
+        text) gives that text.
+        """
+        from . import _cellprops
+
+        table = self.get_table()
+        texts = [_cellprops.shown_text(table, row, col) for row, col in self.positions]
+        return texts
+
+    @property
+    def text(self) -> str:
+        """Shown text of the only selected cell, as `texts` gives it.
+
+        Raises
+        ------
+        ValueError
+            If the selection does not hold exactly one cell; use `texts`.
+        """
+        return self._only("text", self.texts)
 
     def get_table(self) -> Table:
         """Return the drawn table of the selection.
@@ -161,7 +203,13 @@ class Selection(Cells):
         """
         yield from super().iter_cells()
 
-    def set(self, **props: Any) -> Selection:
+    def set(
+        self,
+        *,
+        na_action: Literal["ignore"] | None = "ignore",
+        pass_cell: bool = False,
+        **props: Any,
+    ) -> Selection:
         """Set properties of the selected cells, their texts, rows and columns.
 
         A key goes to one place. Cell keys: ``facecolor``, ``edgecolor``,
@@ -180,12 +228,31 @@ class Selection(Cells):
         A text over several cells (a spanning header label, a title text) is the
         text of each cell it covers: a text key set on any of them sets it.
 
+        A property given as a callable is called once per cell with the cell's
+        value (see `values`), as ``DataFrame.map``, and sets what it returns; a
+        return value of None leaves the property of that cell unchanged. If the
+        selection holds a body cell, the callable runs on the body cells only and
+        the other cells keep the property; if it holds no body cell (header,
+        label and title cells), it runs on their labels. For ``height`` and
+        ``width`` the last selected cell of a row or column wins. A
+        callable is always read as a function of the value, also for a property
+        whose matplotlib value may be a callable (``picker``).
+
         Parameters
         ----------
+        na_action : {"ignore", None}
+            If "ignore", a callable skips the cells without a value (NaN, None):
+            they keep the property. If None, it is called on them too.
+        pass_cell : bool
+            If True, each callable gets the cell as a `Selection` of one cell
+            instead of its value: ``cell.value``, ``cell.text``, ``cell.region``,
+            ``cell.keys()`` and ``cell.layers``. It runs on the same cells. All
+            callables of one call get the same kind of argument.
         **props
-            Properties to set. ``height`` is a multiple of the table's base row
-            height (1.2 em) and sets every selected row as a whole; a row with a
-            text of several lines is at least as high as that text needs.
+            Properties to set; each a value or a callable of the cell's value.
+            ``height`` is a multiple of the table's base row height (1.2 em) and
+            sets every selected row as a whole; a row with a text of several
+            lines is at least as high as that text needs.
             ``width`` is in em of the table's font size and sets every selected
             column as a whole, also a label column; it stays when the figure
             changes size. ``va="top"`` or
@@ -215,10 +282,16 @@ class Selection(Cells):
         >>> t.header[0, :].set(fontweight="bold", height=1.4, va="bottom")
         >>> t.loc["Total", :].set(facecolor="0.9", linewidth=1.5, visible_edges="T")
         >>> t.labels[:].set(visible=False)
+        >>> t.loc[:, :].set(color=lambda v: "C3" if v < 0 else None)
+        >>> t.header[0, :].set(fontweight=lambda s: "bold" if s == "A" else None)
+        >>> t.loc[:, :].set(
+        ...     color=lambda cell: "C3" if cell.text.startswith("-") else None,
+        ...     pass_cell=True,
+        ... )
         """
         from . import _cellprops
 
-        _cellprops.apply(self, props)
+        _cellprops.apply(self, props, na_action=na_action, pass_cell=pass_cell)
         return self
 
     # a bound selection takes its data from the table; the public signature stays

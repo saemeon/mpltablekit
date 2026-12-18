@@ -22,6 +22,7 @@ __all__ = [
     "empty_keys",
     "empty_rows",
     "header_row",
+    "label_value",
     "label_col",
     "n_header",
     "n_label_cols",
@@ -134,6 +135,64 @@ def data_key(grid: GridLike, row: int, col: int) -> tuple[Any, Any] | None:
     if row_track.region != Region.BODY or col_track.region != Region.BODY:
         return None
     return grid.index[row_track.pos], grid.columns[col_track.pos]
+
+
+def label_value(grid: GridLike, row: int, col: int) -> Any:
+    """Return the label a drawn cell outside the body stands for, or None.
+
+    A header cell over a data column gives the column label at its level, a
+    label cell of a data row the row label at its level, and a cell of a title
+    row its title. A body cell, a corner cell (header row, label column) and a
+    cell of an empty row or column give None.
+    """
+    row_track, col_track = grid.drawn_rows[row], grid.drawn_cols[col]
+    row_region, col_region = row_track.region, col_track.region
+    if Region.EMPTY in (row_region, col_region):
+        return None
+    if row_region == Region.HEADER and col_region == Region.BODY:
+        return _column_label(grid, row_track.pos, col_track.pos)
+    if row_region == Region.TITLE:
+        k = title_rows(grid).index(row)
+        return grid.title_labels[k]
+    if row_region == Region.BODY and col_region == Region.LABEL:
+        path = _label_path(grid.index[row_track.pos])
+        if n_label_cols(grid) == 1:
+            return path[-1]
+        return path[col_track.pos] if col_track.pos < len(path) else None
+    return None
+
+
+def _column_label(grid: GridLike, level: int, pos: int) -> Any:
+    # the header draws the columns after its expander, which may add levels
+    header = getattr(grid, "header", None)
+    columns = getattr(header, "columns", None)
+    if not isinstance(columns, pd.Index) or len(columns) != len(grid.columns):
+        columns = grid.columns
+    if columns.nlevels == n_header(grid):
+        key = columns[pos]
+        return key[level] if isinstance(columns, pd.MultiIndex) else key
+    texts = getattr(header, "texts", None)
+    return None if texts is None else texts[level][pos]
+
+
+def _label_path(key: Any) -> tuple[Any, ...]:
+    """Return the labels of a row key that are drawn, as `RowLayout` draws them.
+
+    Markers ("_m/m") before the labels and fillers (None, NaN, "") after them are
+    left out.
+    """
+    # imported here: an import at the top changes the order in which the package
+    # loads its modules, and the selector `keys.rows` then hides the module `rows`
+    from .rows import _is_filler, _is_marker
+
+    if not isinstance(key, tuple):
+        return (key,)
+    shown = list(key)
+    while len(shown) > 1 and _is_marker(shown[0]):
+        shown.pop(0)
+    while len(shown) > 1 and _is_filler(shown[-1]):
+        shown.pop()
+    return tuple(shown)
 
 
 def title_rows(grid: GridLike) -> list[int]:

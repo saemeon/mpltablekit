@@ -729,7 +729,8 @@ def map_cells(
     if na_action not in ("ignore", None):
         raise ValueError(f"na_action {na_action!r}: use 'ignore' or None")
     layers = []
-    for position, value in zip(selection.positions, selection.values, strict=True):
+    values = _data_values(selection)
+    for position, value in zip(selection.positions, values, strict=True):
         if na_action == "ignore" and _is_missing(value):
             continue
         cell = replace(selection, positions=(position,))
@@ -740,6 +741,17 @@ def map_cells(
         layers.append(made if isinstance(made, Layer) else _last_layer(cell))
     LayerGroup(selection, layers, label="map_cells")
     return selection
+
+
+def _data_values(selection: Selection) -> list[Any]:
+    """Return the data value of each selected cell; None outside the body."""
+    # `values` gives header and label cells their labels; these verbs draw by data
+    keys = selection.keys()
+    values = [
+        None if key is None else value
+        for value, key in zip(selection.values, keys, strict=True)
+    ]
+    return values
 
 
 def _last_layer(selection: Selection) -> Layer:
@@ -1269,7 +1281,8 @@ def heat(
         raise ValueError(f'colorbar needs one scale: by="all", not by={by!r}')
     # None is the default colormap, as get_cmap(None) gives it; the stub refuses None
     cmap = colormaps.get_cmap(rcParams["image.cmap"] if cmap is None else cmap)
-    values = pd.to_numeric(pd.Series(selection.values, dtype=object), errors="coerce")
+    data = pd.Series(_data_values(selection), dtype=object)
+    values = pd.to_numeric(data, errors="coerce")
     keys = {
         "all": [0] * len(values),
         "row": [row for row, _ in selection.positions],

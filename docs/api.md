@@ -32,14 +32,20 @@ Index levels count as names, where pandas has no answer. In the row position, `p
 
 ```{eval-rst}
 .. autoclass:: Cells
-   :members: rects, blocks, split, rows, cols, keys, one, iter_cells, where
+   :members: rects, blocks, split, rows, cols, keys, regions, region, one, iter_cells, where
 .. autoclass:: GridLike
 ```
 
-`Selection.set` sets the properties of the selected cells, their texts and their rows: cell edges and fills, text look and alignment, row heights and column widths. Header styles, row styles and a pandas Styler apply their settings through it.
+`Selection.set` sets the properties of the selected cells, their texts and their rows: cell edges and fills, text look and alignment, row heights and column widths. Header styles, row styles and a pandas Styler apply their settings through it. A property may be a function of the cell's value, as in pandas' `DataFrame.map`: `t.loc[:, :].set(color=lambda v: "red" if v < 0 else None)`.
+
+`Selection.values` gives the value of each selected cell: the data value of a body cell, the column label of a header cell, the row label of a row-label cell and the title of a title-row cell. `Selection.texts` gives the text as drawn, and `Cells.regions` the region of each cell's row and column. On a selection of one cell, `value`, `text` and `region` give the one item, as pandas' `Series.item`. With `pass_cell=True`, the functions given to `set` get such a one-cell selection instead of the value.
 
 ```{eval-rst}
 .. automethod:: Selection.set
+.. autoproperty:: Selection.values
+.. autoproperty:: Selection.value
+.. autoproperty:: Selection.texts
+.. autoproperty:: Selection.text
 ```
 
 A plain verb returns the selection, so verbs chain: `t.loc[...].shade().outline()`. `Selection.layers` gives the layers drawn on the selection's cells.

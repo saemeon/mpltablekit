@@ -181,7 +181,7 @@ def test_values(drawn):
     t, _, _ = drawn
     assert t.loc["x", :].values == [1, 3.5]
     header_and_body = t.cells[0:2, 2].values
-    assert header_and_body == [None, 3.5]
+    assert header_and_body == ["b", 3.5]  # a header cell gives its column label
 
 
 def test_back_fill_between_cell_fill_and_text(drawn):
