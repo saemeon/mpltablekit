@@ -2,9 +2,9 @@
 Styled overlay layers (span cells, shading, multi-level headers) for matplotlib, blume and plottable tables.
 
 ## In progress
+- [ ] [Set takes a function of the value](#set-takes-a-function-of-the-value)
 ## Todo
 - [ ] [Under the hood docs page](#under-the-hood-docs-page)
-- [ ] [Set takes a function of the value](#set-takes-a-function-of-the-value)
 - [ ] [Own-verb gallery example](#own-verb-gallery-example)
 ## Review
 - [ ] [Set draws through layers](#set-draws-through-layers)
@@ -35,7 +35,6 @@ Styled overlay layers (span cells, shading, multi-level headers) for matplotlib,
 - Layers: `square=True` (selection transform, `PatchLayer`) uses the longer side; an option for the shorter side would keep a circle inside a wide cell. From the gallery worker.
 - Core: `set(text=...)` works because `text` is a `Text` property, but `set` does not document it; document it or add a cleaner way to write a label in an empty cell. From the chart-row worker.
 - Gallery: `chart_links/plot_0_trend_across_rows.py` could use an empty chart row instead of a labelled "Trend" row. From the chart-row worker.
-- Core: `Selection.values` gives None for header cells and for missing body values alike; a helper for "body cells with values" would save each feature from checking `spec.region`. From the highlight worker.
 
 ## Topics
 
@@ -48,7 +47,7 @@ Goal (owner, 2026-12-18): one simple pattern under the whole package, clearly de
 #### Set takes a function of the value
 done when: every property of `Selection.set` takes a callable, called once per cell with the cell's value; cells without a value follow one documented rule; tests and a gallery example
 - [x] Owner (2026-12-18): yes, generic in `set`, no new name. The function gets the value, as pandas' `map`; the whole cell (a one-cell selection with value, keys, region, layers) on request.
-- [ ] Q: Every cell has a value (owner's idea): body = data, header = column label at its level, row label = row label at its level, title row = its title, empty rows and columns none. The function runs on every cell with a value; NaN skipped by default, `na_action=None` includes it (as pandas' `map`). Changes `Selection.values` for header, label and title cells (today None). OK?
+- [x] Owner (2026-12-18): every cell has a value: body its data, header the column label at its level, row label the row label at its level, title row its title, empty rows and columns none (`Selection.values` changes for header, label and title cells). A function in `set` runs on one kind of cell per call: data cells in a selection with data cells, label cells in a selection of only header or label cells; NaN skipped by default, `na_action=None` includes it (pandas' `map`); whole-cell mode gives `cell.value`, `cell.text`, `cell.region`.
 
 #### Under the hood docs page
 done when: a docs page shows the five levels (engine, drawn table, bridge, base layers, verbs) as a diagram with one paragraph each, and how an own verb fits in; after base-layer step C, so it shows the final return types
