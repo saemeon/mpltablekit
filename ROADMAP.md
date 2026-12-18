@@ -2,9 +2,9 @@
 Styled overlay layers (span cells, shading, multi-level headers) for matplotlib, blume and plottable tables.
 
 ## In progress
+- [ ] [Fewer gallery examples](#fewer-gallery-examples)
 ## Todo
 - [ ] [Explicit row structure](#explicit-row-structure)
-- [ ] [Fewer gallery examples](#fewer-gallery-examples)
 - [ ] [Under the hood docs page](#under-the-hood-docs-page)
 - [ ] [Own-verb gallery example](#own-verb-gallery-example)
 ## Review
@@ -83,7 +83,7 @@ done when: on a plain index, `t.rows[...].indent(steps=1)` indents labels and `t
 done when: the gallery shows the same features in about 35 examples instead of 68, each section opens with one rich example; owner approved the plan first
 - [x] Owner (2026-12-18): too many examples; show as much with fewer. Plan approved 2026-12-18.
 - [ ] Plan (68 -> about 35; each section opens with one rich example; no feature loses its example): Tables 6->3 (first table; formats + mathtext + number formats; sizes and small multiples); Selections 8->3 (selectors and keys; `set` with functions and shortcuts; conditions and levels); Headers 5->3 (presets + options; periods + column types; coloured groups); Rows 5->3 (presets + zebra + custom style; row MultiIndex; title rows); Layers 15->6 (basics; heat + highlights; bars/icons/ratings/status; footnotes + brackets; images; own layers; matrices and calendars move to showcases); Charts in cells 4->2 (sparklines + bars; axes over span + win/loss); Alignment + chart links 8->4; Back ends + Styler 3->2; Showcases 14->9 (best design, creative and matrix tables).
-- [ ] After the report theme and explicit row structure, which still change the examples.
+- [ ] Owner (2026-12-18): start now; the rows section is updated again once row structure is decided.
 
 #### Under the hood docs page
 done when: a docs page shows the five levels (engine, drawn table, bridge, base layers, verbs) as a diagram with one paragraph each, and how an own verb fits in; after base-layer step C, so it shows the final return types
