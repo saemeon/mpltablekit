@@ -114,7 +114,7 @@ def test_data_bars_sit_above_the_fill_and_below_the_text(drawn):
 def test_data_bars_with_negative_values_start_at_a_zero_line(signed):
     t, fig = signed
     group = mtl.data_bars(t.loc[:, :], color="blue", negative_color="red")
-    bars = [layer.artist for layer in group.layers if layer in group.bars]
+    bars = [layer.artist for layer in group["bars"]]
     zero = 1 / 3
     expected = [
         _bar_px(1, 1, 0, zero),  # -1
@@ -126,7 +126,7 @@ def test_data_bars_with_negative_values_start_at_a_zero_line(signed):
     colors = [to_rgba(b.get_facecolor()) for b in bars]
     assert colors == [to_rgba(c) for c in ("red", "blue", "blue", "red")]
     # one zero line per cell, through the zero of the scale, the cell's full height
-    lines = group.zero_lines
+    lines = list(group["zero_lines"])
     assert len(lines) == 4
     for layer in lines:
         row, col = layer.selection.positions[0]
@@ -138,7 +138,7 @@ def test_data_bars_with_negative_values_start_at_a_zero_line(signed):
 def test_data_bars_without_zero_line(signed):
     t, _ = signed
     group = mtl.data_bars(t.loc[:, :], zero_line=False)
-    assert group.zero_lines == []
+    assert len(group["zero_lines"]) == 0
     assert len(group.layers) == 4
 
 

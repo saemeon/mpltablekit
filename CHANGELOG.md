@@ -31,8 +31,28 @@ Before 1.0, a minor release can break the API.
 - The drawing-order bands are public: `FILL_ZORDER`, `TABLE_ZORDER`,
   `SPAN_ZORDER`, `HEADER_RULE_ZORDER`, `OUTLINE_ZORDER` and `TEXT_ZORDER`.
 
+- `Table.layers`: the layers on a table, in the order added, as a
+  `LayerGroup`. `t.layers[-1]` is the last layer, `t.layers["shade"]` the
+  layers of `shade`. A layer joins it when made and leaves it when removed.
+- `LayerGroup` is a live sequence of layers: `len`, iteration, `g[i]`,
+  `g[i:j]`, `g[label]` (the outermost layers with that label), `labels`,
+  `add(layer)`. Each layer knows its group as `parent`; groups nest.
+- `Layer.label` with `set_label` and `get_label`, and a `label` keyword in
+  `Layer` and `LayerGroup`. Every verb labels its layer with its name; parts
+  get role labels (`span`: "box", "text"; `add_bracket`: "line", "text";
+  `data_bars`: "bars", "zero_lines").
+- `Layer.update_positions()`, called by the table after each layout: a layer
+  whose artists do not follow `selection.transform` places them again there.
+
 ### Changed
 
+- `data_bars` returns a plain `LayerGroup`: `group["bars"]` and
+  `group["zero_lines"]` replace the attributes `bars` and `zero_lines`.
+- `LayerGroup.artists` and `LayerGroup.layers` are computed on each access, so
+  a layer removed from a group leaves it.
+- Round and region outlines, notes below the table and the axes of
+  `add_row_axes` and `add_column_axes` are refit by `update_positions`; a
+  removed layer is no longer refit.
 - `Layer(selection, artists)` adds an artist that is in no figure yet to the
   table's axes, unclipped, as the other layers do. Before, it took only
   artists already added.

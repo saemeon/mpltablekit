@@ -185,7 +185,7 @@ def add_bracket(
     props.setdefault("color", "black")
     props.setdefault("linewidth", 0.8)
     props["transform"] = _SideTransform(side, selection.transform, edge, dpi, curl)
-    layers = [Layer(selection, [line])]
+    layers = [Layer(selection, [line], label="line")]
     line.set(**props)
 
     if text is not None:
@@ -198,9 +198,9 @@ def add_bracket(
         label_props = {"ha": ha, "va": va, **(textprops or {})}
         label_props["transform"] = _SideTransform(side, selection.transform, edge, dpi)
         label = Text(0.5, pad + depth + labelpad, text)
-        layers.append(Layer(selection, [label]))
+        layers.append(Layer(selection, [label], label="text"))
         label.set(**label_props)
-    group = LayerGroup(selection, layers)
+    group = LayerGroup(selection, layers, label="add_bracket")
     return group
 
 
@@ -261,7 +261,7 @@ def add_badge(
             add_badge(part, text, side=side, offset=offset, per="box", **props)
             for part in parts
         ]
-        return LayerGroup(selection, layers)
+        return LayerGroup(selection, layers, label="add_badge")
     xy, (nx, ny) = _BADGE_ANCHORS[side]
     inside = offset < 0
     ha, va = _ALIGN_AWAY[(-nx, -ny) if inside else (nx, ny)]
@@ -284,4 +284,5 @@ def add_badge(
         nx * distance / 72, ny * distance / 72, selection.get_figure().dpi_scale_trans
     )
     label.set_transform(selection.transform + shift)
+    layer.set_label("add_badge")
     return layer

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import weakref
 from collections.abc import Callable, Hashable, Mapping, Sequence
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import matplotlib.pyplot as plt
 import pandas as pd
@@ -21,6 +21,9 @@ from ._select.keys import Indexer
 from ._select.rows import RowLayout, RowStyle
 from ._select.spec import Region, TableSpec
 from .styler import is_styler
+
+if TYPE_CHECKING:
+    from .layers import LayerGroup
 
 __all__ = ["Table", "table"]
 
@@ -59,7 +62,9 @@ class Table:
         self._anchors: weakref.WeakValueDictionary[tuple, Bbox] = (
             weakref.WeakValueDictionary()
         )
-        self._added: list[Artist] = []
+        # artists of the header and row styles; the layers are in `layers`
+        self._style_artists: list[Artist] = []
+        self._layers: LayerGroup | None = None
         # span texts by each drawn cell they cover, for Selection.set
         self._span_texts: dict[tuple[int, int], list[Any]] = {}
         # drawn row -> least height set by Selection.set, in base row heights;
@@ -69,7 +74,7 @@ class Table:
         # the one size record of the table, for an export; None on plottable
         self._sizes = sizes
         self._fontsize_warned = False
-        backend.on_layout(self._update_anchors)
+        backend.on_layout(self._update_layout)
 
     @classmethod
     def wrap(cls, table: Any) -> Table:
@@ -163,18 +168,25 @@ class Table:
         order added within one ``zorder``: matplotlib's drawing order within the
         table's axes. Removed artists are left out. A new list on each access.
         """
-        live = [a for a in self._added if a.get_figure(root=False) is not None]
-        self._added = live
+        found = [*self._style_artists, *self.layers.artists]
+        live = [a for a in dict.fromkeys(found) if a.get_figure(root=False) is not None]
         ordered = sorted(live, key=lambda a: a.get_zorder())
         return ordered
 
-    def _add_artists(self, artists: Sequence[Artist]) -> None:
-        known = {id(a) for a in self._added}
-        self._added += [a for a in artists if id(a) not in known]
+    @property
+    def layers(self) -> LayerGroup:
+        """Layers on the table, in the order added.
 
-    def _remove_artists(self, artists: Sequence[Artist]) -> None:
-        gone = {id(a) for a in artists}
-        self._added = [a for a in self._added if id(a) not in gone]
+        A `LayerGroup`: ``t.layers[-1]`` is the last layer, ``t.layers["shade"]``
+        the layers of `shade`. A layer joins it when it is made, leaves it when
+        removed, and moves into a group that takes it. The table calls
+        ``update_positions`` on each layer after each layout.
+        """
+        if self._layers is None:
+            from .layers import LayerGroup
+
+            self._layers = LayerGroup._root(self)
+        return self._layers
 
     @property
     def header(self) -> Indexer:
@@ -224,6 +236,12 @@ class Table:
 
     def _layout(self, renderer) -> None:
         self.backend.layout(renderer)
+
+    def _update_layout(self) -> None:
+        # anchors first: the layers read the cells through them
+        self._update_anchors()
+        if self._layers is not None:
+            self._layers.update_positions()
 
     def _update_anchors(self) -> None:
         for key, bbox in list(self._anchors.items()):
@@ -382,7 +400,7 @@ def table(
     drawer = backends[backend]()
     drawer.build(parts.spec, parts.texts, ax, **kwargs)
     drawn = Table(parts.body, parts.spec, drawer)
-    drawn._add_artists(_styles.draw(drawn, parts))
+    drawn._style_artists += _styles.draw(drawn, parts)
     if label_width is not None and parts.spec.n_label_cols:
         drawn.cells[:, 0 : parts.spec.n_label_cols].set(width=label_width)
     if styled is not None:

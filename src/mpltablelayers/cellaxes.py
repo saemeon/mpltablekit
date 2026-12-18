@@ -65,6 +65,7 @@ def add_axes(
         The new axes.
     """
     layer = AxesLayer(selection, pad=pad, **kwargs)
+    layer.set_label("add_axes")
     ax = layer.ax
     if axis_off:
         ax.set_axis_off()

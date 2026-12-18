@@ -8,7 +8,7 @@ the cells of another table.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any, cast
 
@@ -110,10 +110,21 @@ def _interp(values: Any, xp: np.ndarray, fp: np.ndarray) -> np.ndarray:
     return y
 
 
+class _TrackAxesLayer(AxesLayer):
+    """An axes whose scale maps rows or columns to the cells, refit at layout."""
+
+    _refit: Callable[[], None] | None = None
+
+    def update_positions(self) -> None:
+        if self._refit is not None:
+            self._refit()
+
+
 def _track_axes(
     selection: Selection, pad: Pad, axis: int, axis_off: bool, kwargs: dict
 ) -> Axes:
-    layer = AxesLayer(selection, pad=pad, **kwargs)
+    layer = _TrackAxesLayer(selection, pad=pad, **kwargs)
+    layer.set_label("add_row_axes" if axis == 0 else "add_column_axes")
     ax = layer.ax
     if axis_off:
         ax.set_axis_off()
@@ -149,7 +160,7 @@ def _track_axes(
             scale_transform.invalidate()
             set_limits()
 
-    selection.get_table().backend.on_layout(refit)
+    layer._refit = refit
     return ax
 
 
@@ -292,7 +303,7 @@ def add_color_key(
     for position, item in zip(selection.positions, items, strict=True):
         cell = replace(selection, positions=(position,))
         layers.append(_swatch(cell, item, kind, x, dx, size, dict(props)))
-    group = LayerGroup(selection, layers)
+    group = LayerGroup(selection, layers, label="add_color_key")
     return group
 
 
@@ -421,4 +432,5 @@ def add_connection(
     kwargs.setdefault("color", "0.4")
     kwargs.setdefault("linewidth", 0.8)
     layer = LinkLayer(selection, xy, to=end, to_coords=coords, **kwargs)
+    layer.set_label("add_connection")
     return layer

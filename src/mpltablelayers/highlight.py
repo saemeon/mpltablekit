@@ -135,6 +135,7 @@ def highlight_max(
         One `PatchLayer` per highlighted cell.
     """
     group = _extreme(selection, axis, "max", facecolor, pad, props)
+    group.set_label("highlight_max")
     return group
 
 
@@ -177,6 +178,7 @@ def highlight_min(
         One `PatchLayer` per highlighted cell.
     """
     group = _extreme(selection, axis, "min", facecolor, pad, props)
+    group.set_label("highlight_min")
     return group
 
 
@@ -262,6 +264,7 @@ def highlight_between(
         return inside
 
     group = _shade(selection, cond, facecolor, pad, props)
+    group.set_label("highlight_between")
     return group
 
 
@@ -299,4 +302,5 @@ def highlight_null(
         One `PatchLayer` per highlighted cell.
     """
     group = _shade(selection, lambda frame: frame.isna(), facecolor, pad, props)
+    group.set_label("highlight_null")
     return group

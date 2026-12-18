@@ -192,8 +192,8 @@ def _attach(
         _refresh_auto_widths(t, cols_px)
         rows, cols = place(list(sizes.rows_px), cols_px)
         _set_cells(t, rows, cols)
-        # this hook runs after the table's own anchor update, so redo it
-        t._update_anchors()
+        # this hook runs after the table's own layout update, so redo it
+        t._update_layout()
 
     t._alignment = hook
     t.backend.on_layout(hook)

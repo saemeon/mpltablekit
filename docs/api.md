@@ -120,13 +120,16 @@ The presets `indented_rows`, `title_rows` and `label_columns` are `RowStyle` val
 
 ```{eval-rst}
 .. autoproperty:: Table.artists
+.. autoproperty:: Table.layers
 .. autoclass:: Layer
+   :members: set, set_label, get_label, update_positions, remove
 .. autoclass:: PatchLayer
 .. autoclass:: PathLayer
 .. autoclass:: TextLayer
 .. autoclass:: AxesLayer
 .. autoclass:: LinkLayer
 .. autoclass:: LayerGroup
+   :members: layers, labels, add
 .. autofunction:: map_cells
 .. autofunction:: shade
 .. autofunction:: span

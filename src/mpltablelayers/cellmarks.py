@@ -15,28 +15,12 @@ import numpy as np
 import pandas as pd
 from matplotlib.patches import Rectangle
 
-from .layers import Layer, LayerGroup, PatchLayer, PathLayer, TextLayer
+from .layers import LayerGroup, PatchLayer, PathLayer, TextLayer
 
 if TYPE_CHECKING:
     from .grid import Selection
 
 __all__ = ["data_bars", "delta_arrows", "icons"]
-
-
-class _DataBars(LayerGroup):
-    """Data bars and their zero lines; `layers` holds both, bars first."""
-
-    def __init__(
-        self, selection: Selection, bars: Sequence[Layer], zero_lines: Sequence[Layer]
-    ) -> None:
-        super().__init__(selection, [*bars, *zero_lines])
-        self.bars = list(bars)
-        self.zero_lines = list(zero_lines)
-
-    def remove(self) -> None:
-        """Remove the bars and the zero lines from the figure."""
-        super().remove()
-        self.bars, self.zero_lines = [], []
 
 
 def _numbers(selection: Selection) -> list[float]:
@@ -97,8 +81,9 @@ def data_bars(
     Returns
     -------
     LayerGroup
-        One `PatchLayer` per bar, then one `PathLayer` per zero line. The
-        attributes ``bars`` and ``zero_lines`` hold the two kinds apart.
+        One `PatchLayer` per bar, labelled ``"bars"``, then one `PathLayer` per
+        zero line, labelled ``"zero_lines"``: ``group["bars"]`` and
+        ``group["zero_lines"]`` hold the two kinds apart.
 
     Raises
     ------
@@ -128,13 +113,15 @@ def data_bars(
         x0, x1 = sorted((zero, frac(value)))
         patch = Rectangle((x0, bottom), x1 - x0, height)
         fill = negative_color if value < 0 else color
-        bars.append(PatchLayer(cell, patch, pad=(-pad, 0), facecolor=fill, **props))
+        bar = PatchLayer(cell, patch, pad=(-pad, 0), facecolor=fill, **props)
+        bar.set_label("bars")
+        bars.append(bar)
         if zero_line and low < 0 < high:
             xy = [(zero, 0.0), (zero, 1.0)]
-            lines.append(
-                PathLayer(cell, xy, pad=(-pad, 0), color="0.35", linewidth=0.8)
-            )
-    group = _DataBars(selection, bars, lines)
+            line = PathLayer(cell, xy, pad=(-pad, 0), color="0.35", linewidth=0.8)
+            line.set_label("zero_lines")
+            lines.append(line)
+    group = LayerGroup(selection, [*bars, *lines], label="data_bars")
     return group
 
 
@@ -221,6 +208,7 @@ def icons(
         return glyphs[k], None if colors is None else colors[k]
 
     group = _icon_layers(selection, pick, loc, offset, props)
+    group.set_label("icons")
     return group
 
 
@@ -270,4 +258,5 @@ def delta_arrows(
         return None
 
     group = _icon_layers(selection, pick, loc, offset, props)
+    group.set_label("delta_arrows")
     return group

@@ -28,10 +28,6 @@ VERB_MODULES = [
 
 # (module, name): private names a verb module may still use, with the reason.
 EXCEPTIONS = {
-    # The base layers register their artists with the table, so that `remove`
-    # and `Table.artists` work; a user's verb goes through a base layer instead.
-    ("layers", "_add_artists"),
-    ("layers", "_remove_artists"),
     # A region outline needs the adjacency grid of the engine, which `blocks`
     # uses too; it is a detail of the built-in outline, not of a verb's toolkit.
     ("layers", "_grid"),

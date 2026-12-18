@@ -9,9 +9,9 @@ from __future__ import annotations
 
 import math
 import weakref
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import replace
-from typing import TYPE_CHECKING, Any, Literal, cast
+from typing import TYPE_CHECKING, Any, Literal, cast, overload
 
 import numpy as np
 import pandas as pd
@@ -145,9 +145,13 @@ class Layer:
     The base of every layer, and the layer a verb returns for artists it makes
     itself. An artist that is in no figure yet is added to the axes of the
     table, unclipped (``clip_on=False``), as layers often sit outside the axes;
-    set its properties after, e.g. ``layer.set(clip_on=True)``. The layer
-    registers its artists with the table, so `remove` and ``Table.artists``
-    work.
+    set its properties after, e.g. ``layer.set(clip_on=True)``. A layer on a
+    drawn table joins the table's layers (``Table.layers``), so `remove` and
+    ``Table.artists`` work.
+
+    A layer whose artists do not follow the cells by their transform (e.g.
+    artists in display coordinates) places them again in `update_positions`,
+    which the table calls after each layout.
 
     Parameters
     ----------
@@ -155,6 +159,8 @@ class Layer:
         Cells the layer is placed on.
     artists : sequence of matplotlib.artist.Artist
         Artists of the layer, e.g. placed on ``selection.transform``.
+    label : str or None
+        Name of the layer, e.g. the verb that made it; see `set_label`.
 
     Attributes
     ----------
@@ -162,39 +168,84 @@ class Layer:
         Cells the layer is placed on.
     artists : list of matplotlib.artist.Artist
         Artists of the layer, added to the figure.
+    parent : LayerGroup or None
+        Group that holds the layer: another group, the table's layers, or None
+        for a layer removed or on no drawn table.
 
     Examples
     --------
     >>> line = Line2D([0, 1], [0, 1], transform=sel.transform)
-    >>> layer = mtl.Layer(sel, [line])
+    >>> layer = mtl.Layer(sel, [line], label="diagonal")
     """
 
-    def __init__(self, selection: Selection, artists: Sequence[Artist]) -> None:
+    parent: LayerGroup | None
+
+    def __init__(
+        self,
+        selection: Selection,
+        artists: Sequence[Artist],
+        *,
+        label: str | None = None,
+    ) -> None:
         self.selection = selection
         self.artists = list(artists)
+        self.parent = None
+        self.set_label(label)
         for artist in self.artists:
             if artist.get_figure(root=False) is None:
                 _place(artist, selection.get_axes(), {})
         if selection.table is not None:
-            selection.table._add_artists(self.artists)
+            selection.table.layers._adopt(self)
 
     @property
     def artist(self) -> Artist:
         """The first artist of the layer."""
         return self.artists[0]
 
+    @property
+    def label(self) -> str:
+        """Name of the layer; see `set_label`."""
+        return self._label
+
+    def get_label(self) -> str:
+        """Return the name of the layer, as ``Artist.get_label``."""
+        return self._label
+
+    def set_label(self, label: str | None) -> None:
+        """Set the name of the layer.
+
+        A verb names its layer after itself (``"shade"``), and the parts of a
+        layer after their role (``"bars"``, ``"zero_lines"``); a group selects
+        layers by name, e.g. ``t.layers["shade"]``. This is not the label of the
+        artists, which ``set(label=...)`` sets for a legend.
+
+        Parameters
+        ----------
+        label : str or None
+            Name; None for no name (``""``).
+        """
+        self._label = "" if label is None else str(label)
+
     def set(self, **props: Any) -> None:
         """Set properties on every artist of the layer, as ``Artist.set``."""
         for artist in self.artists:
             artist.set(**props)
 
+    def update_positions(self) -> None:
+        """Place the artists again after the table's layout.
+
+        The table calls it on each of its layers after each layout (each draw,
+        resize or tight layout). It does nothing here; a layer whose artists do
+        not follow ``selection.transform`` overrides it.
+        """
+
     def remove(self) -> None:
-        """Remove the artists of the layer from the figure."""
+        """Remove the artists of the layer from the figure and from its group."""
         for artist in self.artists:
             artist.remove()
-        if self.selection.table is not None:
-            self.selection.table._remove_artists(self.artists)
         self.artists = []
+        if self.parent is not None:
+            self.parent._release(self)
 
 
 class PatchLayer(Layer):
@@ -392,29 +443,163 @@ class LinkLayer(Layer):
 
 
 class LayerGroup(Layer):
-    """Several layers made together, as by `map_cells`.
+    """Layers combined into one, as a list of layers that is itself a layer.
+
+    A group holds its layers: each knows it as its ``parent``, and a group
+    taken into another group nests. A group is a sequence of its layers:
+    ``len(g)``, ``for layer in g``, ``g[i]`` and ``g[i:j]``. ``g[label]`` gives
+    a group of the outermost layers inside it with that label. Its artists are
+    those of its layers at the time asked, so a layer removed from a group
+    leaves it. `set` and `remove` go to every layer.
+
+    Parameters
+    ----------
+    selection : Selection
+        Cells the group covers.
+    layers : sequence of Layer
+        Layers to combine; each leaves the group that held it before.
+    label : str or None
+        Name of the group, e.g. the verb that made it; see `Layer.set_label`.
 
     Attributes
     ----------
-    layers : list of Layer
-        Layers of the group, one per cell.
     mappable : matplotlib.cm.ScalarMappable or None
         Colour scale of the group, for ``Figure.colorbar``; set by `heat`.
+
+    Examples
+    --------
+    >>> group = t.loc[:, "a"].data_bars()
+    >>> group["bars"].set(alpha=0.5)
+    >>> fig.colorbar(t.layers["heat"][-1].mappable)
     """
 
-    def __init__(self, selection: Selection, layers: Sequence[Layer]) -> None:
-        self.layers = list(layers)
+    def __init__(
+        self,
+        selection: Selection,
+        layers: Sequence[Layer],
+        *,
+        label: str | None = None,
+    ) -> None:
+        self.selection = selection
+        self.parent = None
+        self.set_label(label)
         self.mappable: ScalarMappable | None = None
-        artists = [artist for layer in self.layers for artist in layer.artists]
-        super().__init__(selection, artists)
+        self._layers: list[Layer] = []
+        # a view (a slice or a label lookup) refers to layers it does not hold
+        self._view = False
+        for layer in layers:
+            self._adopt(layer)
+        if selection.table is not None:
+            selection.table.layers._adopt(self)
+
+    @classmethod
+    def _of(cls, selection: Selection, layers: Sequence[Layer]) -> LayerGroup:
+        """Return a view: a group of layers that keep their own groups."""
+        group = cls.__new__(cls)
+        group.selection = selection
+        group.parent = None
+        group.set_label(None)
+        group.mappable = None
+        group._layers = list(layers)
+        group._view = True
+        return group
+
+    @classmethod
+    def _root(cls, table: Table) -> LayerGroup:
+        """Return the group of a table's layers, which no group holds."""
+        group = cls._of(table.cells[:, :], [])
+        group._view = False
+        return group
+
+    def _adopt(self, layer: Layer) -> None:
+        if layer.parent is not None:
+            layer.parent._release(layer)
+        self._layers.append(layer)
+        layer.parent = self
+
+    def _release(self, layer: Layer) -> None:
+        self._layers.remove(layer)
+        layer.parent = None
+
+    @property
+    def layers(self) -> list[Layer]:
+        """Layers of the group, in the order added; a new list on each access."""
+        return list(self._layers)
+
+    @property
+    def artists(self) -> list[Artist]:
+        """Artists of the layers of the group, in the order of the layers."""
+        return [artist for layer in self._layers for artist in layer.artists]
+
+    @property
+    def labels(self) -> list[str]:
+        """Labels of the layers inside the group, each once, in order."""
+        found: dict[str, None] = {}
+        for layer in self._layers:
+            if layer.label:
+                found[layer.label] = None
+            if isinstance(layer, LayerGroup):
+                found |= dict.fromkeys(layer.labels)
+        return list(found)
+
+    def __len__(self) -> int:
+        return len(self._layers)
+
+    def __iter__(self) -> Iterator[Layer]:
+        return iter(list(self._layers))
+
+    @overload
+    def __getitem__(self, key: int) -> Layer: ...
+    @overload
+    def __getitem__(self, key: slice | str) -> LayerGroup: ...
+    def __getitem__(self, key: int | slice | str) -> Layer | LayerGroup:
+        """Return a layer by position, or a group by slice or label."""
+        if isinstance(key, str):
+            return LayerGroup._of(self.selection, self._find(key))
+        if isinstance(key, slice):
+            return LayerGroup._of(self.selection, self._layers[key])
+        return self._layers[key]
+
+    def _find(self, label: str) -> list[Layer]:
+        found: list[Layer] = []
+        for layer in self._layers:
+            if layer.label == label:
+                found.append(layer)
+            elif isinstance(layer, LayerGroup):
+                found += layer._find(label)
+        return found
+
+    def add(self, layer: Layer) -> None:
+        """Add a layer to the group; it leaves the group that held it.
+
+        Raises
+        ------
+        TypeError
+            If the group is a view (a slice or a label lookup), which holds no
+            layers.
+        """
+        if self._view:
+            raise TypeError("a slice or label lookup of a group holds no layers")
+        self._adopt(layer)
+
+    def set(self, **props: Any) -> None:
+        """Set properties on every artist of every layer, as ``Artist.set``."""
+        for layer in self._layers:
+            layer.set(**props)
+
+    def update_positions(self) -> None:
+        """Place the artists of every layer again, in the order added."""
+        for layer in list(self._layers):
+            layer.update_positions()
 
     def remove(self) -> None:
-        """Remove the artists of every layer from the figure."""
-        for layer in self.layers:
+        """Remove every layer from the figure, and the group from its group."""
+        for layer in list(self._layers):
             layer.remove()
-        if self.selection.table is not None:
-            self.selection.table._remove_artists(self.artists)
-        self.layers, self.artists = [], []
+        # a view does not hold its layers, so they do not leave it on their own
+        self._layers = []
+        if self.parent is not None:
+            self.parent._release(self)
 
 
 def map_cells(
@@ -459,7 +644,7 @@ def map_cells(
         cell_args = [_resolve(a, value) for a in args]
         cell_params = {k: _resolve(v, value) for k, v in params.items()}
         layers.append(layer(cell, *cell_args, **cell_params))
-    group = LayerGroup(selection, layers)
+    group = LayerGroup(selection, layers, label="map_cells")
     return group
 
 
@@ -553,10 +738,11 @@ def shade(
     parts = selection.split(per)
     if len(parts) > 1:
         layers = [shade(p, facecolor, per="box", pad=pad, **props) for p in parts]
-        return LayerGroup(selection, layers)
+        return LayerGroup(selection, layers, label="shade")
     props.setdefault("edgecolor", "none")
     props.setdefault("linewidth", 0)
     layer = PatchLayer(selection, pad=pad, facecolor=facecolor, **props)
+    layer.set_label("shade")
     return layer
 
 
@@ -631,8 +817,10 @@ def span(selection: Selection, text: str | None = None, **props: Any) -> LayerGr
     # matplotlib's cell pads its text by a fraction of the cell width; points here
     x, dx = {"left": (0, 2), "center": (0.5, 0), "right": (1, -2)}[ha]
     rect = PatchLayer(selection, **rect_props)
+    rect.set_label("box")
     label = TextLayer(selection, text, (x, 0.5), offset=(dx, 0), **props)
-    group = LayerGroup(selection, [rect, label])
+    label.set_label("text")
+    group = LayerGroup(selection, [rect, label], label="span")
     return group
 
 
@@ -695,16 +883,35 @@ def outline(
             outline(p, kind, per="box", pad=pad, rounding=rounding, **props)
             for p in parts
         ]
-        return LayerGroup(selection, layers)
+        return LayerGroup(selection, layers, label="outline")
     if "facecolor" not in props and "color" not in props:
         props.setdefault("fill", False)
     if per == "region" and len(selection.blocks()) > 1:
-        return _region_outline(selection, pad, props)
+        layer = _region_outline(selection, pad, props)
+        layer.set_label("outline")
+        return layer
     if kind == "round":
-        return _round_box(selection, pad, rounding, props)
+        layer = _round_box(selection, pad, rounding, props)
+        layer.set_label("outline")
+        return layer
     patch = Rectangle((0, 0), 1, 1) if kind == "box" else Ellipse((0.5, 0.5), 1, 1)
     layer = PatchLayer(selection, patch, pad=pad, square=kind == "circle", **props)
+    layer.set_label("outline")
     return layer
+
+
+class _RefitPatchLayer(PatchLayer):
+    """A patch in display coordinates, placed again by `refit` after each layout."""
+
+    def __init__(
+        self, selection: Selection, patch: Patch, refit: Callable[[], None], **props
+    ) -> None:
+        self._refit = refit
+        super().__init__(selection, patch, **props)
+        patch.set_transform(IdentityTransform())
+
+    def update_positions(self) -> None:
+        self._refit()
 
 
 def _round_box(
@@ -723,9 +930,7 @@ def _round_box(
         patch.set_boxstyle("round", pad=0, rounding_size=radius)
 
     refit()
-    selection.get_table().backend.on_layout(refit)
-    layer = PatchLayer(selection, patch, **props)
-    patch.set_transform(IdentityTransform())
+    layer = _RefitPatchLayer(selection, patch, refit, **props)
     return layer
 
 
@@ -842,9 +1047,7 @@ def _region_outline(selection: Selection, pad: Pad, props: dict) -> PatchLayer:
         patch.set_path(Path(vertices, codes))
 
     refit()
-    table.backend.on_layout(refit)
-    layer = PatchLayer(selection, patch, **props)
-    patch.set_transform(IdentityTransform())
+    layer = _RefitPatchLayer(selection, patch, refit, **props)
     return layer
 
 
@@ -895,13 +1098,14 @@ def rule(
     parts = selection.split(per)
     if len(parts) > 1:
         layers = [rule(p, where, per="box", trim=trim, **props) for p in parts]
-        return LayerGroup(selection, layers)
+        return LayerGroup(selection, layers, label="rule")
     xy, axis = _EDGES[where]
     pad = (-trim, 0) if axis == 0 else (0, -trim)
     props.setdefault("color", "black")
     props.setdefault("linewidth", 0.8)
     props.setdefault("zorder", OUTLINE_ZORDER)
     layer = PathLayer(selection, xy, pad=pad, **props)
+    layer.set_label("rule")
     return layer
 
 
@@ -962,7 +1166,7 @@ def heat(
         cell = replace(selection, positions=(position,))
         color = cmap(norms[key](value))
         layers.append(PatchLayer(cell, facecolor=color, **props))
-    group = LayerGroup(selection, layers)
+    group = LayerGroup(selection, layers, label="heat")
     if by == "all":
         group.mappable = ScalarMappable(norm=norms.get(0, norm), cmap=cmap)
     return group
@@ -1009,9 +1213,11 @@ def add_note(
     props.setdefault("ha", loc)
     props.setdefault("va", va)
     props.setdefault("fontsize", "small")
-    layer = TextLayer(table.cells[:, :], text, (x, y), offset=(0, dy), **props)
+    kind = _NoteLayer if side == "below" else TextLayer
+    layer = kind(table.cells[:, :], text, (x, y), offset=(0, dy), **props)
+    layer.set_label("add_note")
     if side == "below":
-        _stack_below(table, layer.artist, pad)
+        _BELOW.setdefault(table, []).append((layer.artist, pad))
     return layer
 
 
@@ -1021,12 +1227,15 @@ _BELOW: weakref.WeakKeyDictionary[Table, list[tuple[Artist, float]]] = (
 )
 
 
-def _stack_below(table: Table, text: Artist, pad: float) -> None:
-    """Keep `text` `pad` points below the text added below `table` before it."""
-    if table not in _BELOW:
-        _BELOW[table] = []
-        table.backend.on_layout(lambda: _restack(table))
-    _BELOW[table].append((text, pad))
+class _NoteLayer(TextLayer):
+    """A text below the table, stacked below the texts added there before it."""
+
+    def update_positions(self) -> None:
+        # the first text of the stack places all of them, from the top down
+        table = self.selection.get_table()
+        live = [t for t, _ in _BELOW.get(table, []) if t.get_figure(root=False)]
+        if live and live[0] is self.artist:
+            _restack(table)
 
 
 def _restack(table: Table) -> None:
@@ -1102,7 +1311,7 @@ def annotate(
             )
             for part in parts
         ]
-        return LayerGroup(selection, layers)
+        return LayerGroup(selection, layers, label="annotate")
     layer = LinkLayer(
         selection,
         xy,
@@ -1112,4 +1321,5 @@ def annotate(
         arrowprops=arrowprops,
         **kwargs,
     )
+    layer.set_label("annotate")
     return layer

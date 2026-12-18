@@ -78,6 +78,7 @@ class _Notes:
         self.layers: dict[str, list[_FootnoteLayer]] = {}
         # below the table, stacked with the notes of add_note in the order added
         self.list_layer: TextLayer = add_note(table, "", pad=_PAD)
+        self.list_layer.set_label("footnotes")
         self.artist = cast("Text", self.list_layer.artist)
 
     def add(self, text: str, layer: _FootnoteLayer) -> None:
@@ -225,4 +226,5 @@ def add_footnote(
         made.append(mark)
     layer = _FootnoteLayer(selection, made, notes)
     notes.add(text, layer)
+    layer.set_label("add_footnote")
     return layer
