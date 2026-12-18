@@ -5,7 +5,8 @@ Styled overlay layers (span cells, shading, multi-level headers) for matplotlib,
 - [ ] [Base layers complete and composable](#base-layers-complete-and-composable)
 ## Todo
 - [ ] [Set draws through layers](#set-draws-through-layers)
-- [ ] [Narwhals input](#narwhals-input)
+- [ ] [Generic alignment](#generic-alignment)
+- [ ] [Image layer](#image-layer)
 - [ ] [Under the hood docs page](#under-the-hood-docs-page)
 - [ ] [Verb pattern decided](#verb-pattern-decided)
 - [ ] [Set takes a function of the value](#set-takes-a-function-of-the-value)
@@ -13,11 +14,9 @@ Styled overlay layers (span cells, shading, multi-level headers) for matplotlib,
 - [ ] [Engine import without matplotlib](#engine-import-without-matplotlib)
 ## Review
 ## Ideas
-- Alignment: generic form, "align table columns (rows) to values in a transform". Today `align_below`/`align_beside` take edges and centres in data units of an axis; dates work (checked 2026-12-18 with `col_edges` as dates), but the default edges assume categories at 0..n-1, which is silently wrong on a date axis. Owner idea.
 - Layout: content-aware widths for data columns (header and body texts); today label columns fit their texts and the other columns share the rest equally. From a second outside review (Gemini, 2026-12-18).
 - Layout: split a long table into side-by-side panels or several figures, repeating the header. From the same review.
 - Cells: two lines in one cell (a value over a muted delta), and mixed bold and regular text. From the same review.
-- Cells: images in cells work today with `add_axes` plus `imshow` (checked 2026-12-18); a gallery example would show it. From the same review.
 - Layers: `span` covers the texts below it; in PDF and SVG the covered texts stay in the file. Hide them instead. From the same review.
 - Styler: read `Styler.bar` as `data_bars`, and `font-size` and borders through `set`; today they are left out with a warning. From the same review.
 - Core: make the `Selection` methods from the verb functions by one mechanism, with real signatures (IDE completion, `help`), which a user verb can use too; replaces the 27 hand-written `(*args, **kwargs)` delegates in `grid.py`. Form open: direct method, or an accessor as pandas' `register_dataframe_accessor`. Owner (2026-12-18): maybe.
@@ -65,6 +64,14 @@ done when: the owner approved a design for the base-layer level, and it is built
 - [ ] Q: `Selection.layers` (the layers on these cells) in scope, besides `Table.layers`?
 - [ ] Q: the colorbar of `heat` becomes `t.layers["heat"][-1].mappable`: accept, or a helper?
 
+#### Generic alignment
+done when: one function aligns table column edges (or row centres) to values in any coordinate system (an axis' data with numbers, dates or categories; another table's columns; the figure), `align_below` and `align_beside` are shorthands of it, and the default edges come from the axis instead of assuming categories at 0..n-1
+- [ ] Owner (2026-12-18): yes, generic alignment. Today: `col_edges` as dates work on a date axis (checked 2026-12-18); without them the default is silently wrong on a date axis.
+
+#### Image layer
+done when: an `ImageLayer` single layer draws an image on the cells' box, follows resizes, and a gallery example shows images in cells
+- [ ] Tried (coordinator, 2026-12-18): an `AxesImage` with `transform=selection.transform`, extent (0, 1, 0, 1), `clip_on=False`, added with `ax.add_image` and set above `FILL_ZORDER`, wrapped in `Layer`: works and follows resizes; 60 cells in 0.08 s against 0.20 s with `add_axes` plus `imshow`. Two traps the layer must hide: `Layer` does not add an `AxesImage(ax)` (it already has a figure), and an image's default z-order 0 lies under the cell fills (0.5), so it is invisible.
+
 #### Under the hood docs page
 done when: a docs page shows the five levels (engine, drawn table, bridge, base layers, verbs) as a diagram with one paragraph each, and how an own verb fits in; after base-layer step C, so it shows the final return types
 - [ ] Owner (2026-12-18): the level diagram belongs in the docs.
@@ -80,14 +87,6 @@ Raised by the owner (2026-12-18) while reviewing the layer stack.
 done when: the owner decided whether `Selection.set` keeps changing the drawn table's own cells or draws everything as layers, with the drawn table as layout engine only
 - [ ] Q: Should `Selection.set` draw fills, edges and texts as layers, so the drawn table (matplotlib, blume, plottable) only lays out cells? For: one model for everything; two-line cells, mixed text and images become ordinary layers; back ends differ less. Against (to check in a proposal): the layout measures cell texts for row heights and label widths, so text in layers must feed the layout; the Styler reader and future exports read cell properties; one artist per cell instead of the table's one artist (speed, file size).
   - proposed: a design proposal by a worker first (effort, speed on a 50x20 table, what breaks), then decide
-
-#### Narwhals input
-done when: the owner decided how far Narwhals replaces pandas
-- [ ] Q: Narwhals has a Polars-style column interface (`nw.col(...)`) and imports in 0.05 s against pandas' 0.63 s (matplotlib.pyplot 0.56 s; `import mpltablelayers` 1.05 s), measured 2026-12-18. But Narwhals has no row index, and the engine's keys are pandas' `.loc` keys on `Index`/`MultiIndex` plus `pd.col`. Options: (a) keep pandas as the core and accept Narwhals frames (Polars, PyArrow, DuckDB) at `table()` by converting; small. (b) an engine on Narwhals with its own row keys; large, rewrites the selection model, and pandas stays needed for pandas users anyway. Reverses the earlier owner decision "pandas only".
-  - proposed: (a)
-
-### Public selection engine
-Owner (2026-12-18): go for the engine items; the house package's table builder will use the engine (mpltablelayers>=0.2.0, pandas 3) and imports from `_select` behind a guard test until a release has public names.
 
 #### Engine import without matplotlib
 done when: importing the engine's public names does not load matplotlib (a test in a fresh interpreter checks `sys.modules`); owner to decide the approach before work starts

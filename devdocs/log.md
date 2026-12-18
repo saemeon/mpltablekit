@@ -355,3 +355,6 @@ New public: `Layer(selection, artists, *, label=None)`, `Layer.label`, `get_labe
 
 ## [2026-12-18] finding | Alignment on dates, images in cells, import times
 `align_below` with `col_edges` as dates works on a date axis; the default edges assume categories. `add_axes` plus `imshow` puts an image in each cell. Import times: pandas 0.63 s, matplotlib.pyplot 0.56 s, mpltablelayers 1.05 s, narwhals 0.05 s. New owner questions on the roadmap: set through layers, Narwhals input; Todo: an "under the hood" docs page.
+
+## [2026-12-18] decision | Generic alignment, image layer, pandas stays
+Owner: generic alignment is the way (Todo); try an image layer (works: AxesImage on the selection transform, above FILL_ZORDER, added with add_image; 60 cells 0.08 s vs 0.20 s with add_axes); stay with pandas, no Narwhals engine (Narwhals has `nw.col` but no row index). Content layers (option b) still a question.
