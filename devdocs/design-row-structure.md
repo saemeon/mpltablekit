@@ -318,3 +318,11 @@ CHANGELOG: "Added" only; no breaking change.
 6. **Title look without a row style.** Bold, as `title_rows` (recommended), or plain?
 7. **Subtotals.** Leave them to the user's data plus `bold` and `rule` (recommended), or plan a verb as great_tables' `summary_rows` later?
 8. **Two examples.** Move both design examples to the verbs (recommended), or only the income statement?
+
+## 6. Owner answers (2026-12-18)
+
+1. Model: not decided; to discuss later.
+2. Inserts after styling: only before styling (S2), else RuntimeError.
+3. `insert_*` returns the new title row, as `add_*` verbs do (not the selection).
+4. `indent`: relative steps.
+5. to 8.: not asked yet; they depend on the model.
