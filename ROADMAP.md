@@ -3,7 +3,6 @@ Styled overlay layers (span cells, shading, multi-level headers) for matplotlib,
 
 ## In progress
 - [ ] [Column widths from content](#column-widths-from-content)
-- [ ] [Number formatters](#number-formatters)
 - [ ] [Table frame](#table-frame)
 - [ ] [Short text verbs](#short-text-verbs)
 - [ ] [Ratings and status verbs](#ratings-and-status-verbs)
@@ -75,9 +74,6 @@ Owner (2026-12-18): one short path from a plain DataFrame to a finished-looking 
 
 #### Column widths from content
 done when: data columns get at least the width their texts need, the rest of the box is shared, a warning says when the table does not fit; default output of existing examples unchanged where texts fit
-
-#### Number formatters
-done when: public `mtl.fmt` (e.g. `fmt.number(decimals, sign, thousands)`, `fmt.percent`) with a true minus (`rcParams["axes.unicode_minus"]`) and a missing-value symbol; usable in `formats=` and in `set(text=...)`, so formats per row work
 
 #### Table frame
 done when: `t.frame` holds what surrounds the grid, as LaTeX's table environment does: `set_title`, `add_note`, `set_source`; today's `add_note(side="above")` and footnote list are reachable through it; the design examples use it

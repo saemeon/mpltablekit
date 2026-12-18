@@ -63,7 +63,7 @@ for term in terms:
             se_row.append("")
             continue
         mark = stars(est, se)
-        est_text = f"{est:.3f}".replace("-", "\N{MINUS SIGN}")
+        est_text = mtl.fmt_number(3)(est)
         est_row.append(est_text + mark + (3 - len(mark)) * STAR + PAREN)
         se_row.append(f"({se:.3f})" + 3 * STAR)
     rows[(term, "estimate")] = est_row

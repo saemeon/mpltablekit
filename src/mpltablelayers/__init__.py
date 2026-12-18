@@ -44,6 +44,7 @@ from .cellaxes import (
 )
 from .cellmarks import data_bars, delta_arrows, icons, images
 from .footnotes import add_footnote
+from .formatters import fmt_number, fmt_percent
 from .grid import Selection
 from .highlight import (
     highlight_between,
@@ -143,6 +144,8 @@ __all__ = [
     "expand_intervals",
     "expand_periods",
     "expand_split",
+    "fmt_number",
+    "fmt_percent",
     "grouped",
     "heat",
     "highlight_between",

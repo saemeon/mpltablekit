@@ -18,6 +18,15 @@ Selections take conditions as pandas' `.loc` does: a boolean mask, a function of
 
 Index levels count as names, where pandas has no answer. In the row position, `pd.col` names a data column or a row-index level, as `DataFrame.query` resolves names, e.g. `t.loc[pd.col("region") == "North"]`; a name that is both raises an error. In the column position of `t.loc` and in `t.header`, `pd.col` names a column level, e.g. `t.header[:, pd.col("year") == "2026"]`. Unnamed levels are `0`, `1`, .... `t.header` also takes a column level name for its header row (`t.header["year", :]`), and `t.labels` a row level, by int or name, for its label cells (`t.labels[:, "shop"]`).
 
+## Number formats
+
+Functions that write a cell value as text, for `formats` of `table` and for `Selection.set(text=...)`.
+
+```{eval-rst}
+.. autofunction:: fmt_number
+.. autofunction:: fmt_percent
+```
+
 ## Placement
 
 ```{eval-rst}

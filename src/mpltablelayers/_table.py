@@ -20,6 +20,7 @@ from ._select.headers import breaks as _rules
 from ._select.keys import Indexer
 from ._select.rows import RowLayout, RowStyle
 from ._select.spec import Region, TableSpec
+from .formatters import _Formatter
 from .styler import is_styler
 
 if TYPE_CHECKING:
@@ -303,6 +304,7 @@ def table(
     rows: RowStyle | None = None,
     empty_cols: Sequence[int] = (),
     formats: Mapping[Hashable, str | Callable[[Any], str]] | None = None,
+    na_rep: str = "",
     label_width: float | None = None,
     backend: str = "matplotlib",
     **kwargs,
@@ -344,9 +346,13 @@ def table(
     formats : mapping, optional
         Display text of the body cells by data column label: a format string, as
         ``"{:.1f}"``, or a callable that returns the text of a value. An empty
-        string draws no text, e.g. under the charts of `Table.plot`. Missing values
-        stay empty. For the columns it names, `formats` wins over the formats of a
-        Styler.
+        string draws no text, e.g. under the charts of `Table.plot`. A missing
+        value gets `na_rep`, or the ``na_rep`` of a formatter such as
+        `fmt_number` if it has one. For the columns it names, `formats` wins over
+        the formats of a Styler.
+    na_rep : str
+        Text of a missing value (NaN, None, NA) in a body cell, as in
+        ``Styler.format``.
     label_width : float, optional
         Width of each row-label column, in em of the table's font size, as
         ``t.cells[:, 0].set(width=...)`` sets it. If None, the label columns fit
@@ -405,7 +411,9 @@ def table(
     parts = _styles.prepare(
         data, header, header_layout, rows, empty_cols=empty_cols, breaks=breaks
     )
-    formatted = _format(parts.spec, parts.body, parts.texts, formats or {})
+    if na_rep:
+        _fill_missing(parts.spec, parts.body, parts.texts, na_rep)
+    formatted = _format(parts.spec, parts.body, parts.texts, formats or {}, na_rep)
     backends = {"matplotlib": MatplotlibBackend, "blume": BlumeBackend}
     if backend not in backends:
         raise ValueError(f"backend {backend!r}: use 'matplotlib' or 'blume'")
@@ -431,18 +439,32 @@ def _format(
     body: pd.DataFrame,
     texts: list[list[str]],
     formats: Mapping[Hashable, str | Callable[[Any], str]],
+    na_rep: str = "",
 ) -> set[int]:
     """Set the texts of the formatted body cells; return their data columns."""
     cols: set[int] = set()
     for label, fmt in formats.items():
         fn = fmt.format if isinstance(fmt, str) else fmt
+        missing = na_rep
+        if isinstance(fn, _Formatter) and fn.na_rep is not None:
+            missing = fn.na_rep
         for c in keys._label_positions(spec.columns, label, "column"):
             for r in range(len(body)):
                 value = body.iat[r, c]
-                text = "" if _is_missing(value) else str(fn(value))
+                text = missing if _is_missing(value) else str(fn(value))
                 texts[spec.drawn_row(r)][spec.drawn_col(c)] = text
             cols.add(c)
     return cols
+
+
+def _fill_missing(
+    spec: TableSpec, body: pd.DataFrame, texts: list[list[str]], na_rep: str
+) -> None:
+    """Set the texts of the body cells without a value to `na_rep`."""
+    for r in range(len(body)):
+        for c in range(body.shape[1]):
+            if _is_missing(body.iat[r, c]):
+                texts[spec.drawn_row(r)][spec.drawn_col(c)] = na_rep
 
 
 def _texts(

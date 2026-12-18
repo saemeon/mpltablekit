@@ -39,30 +39,12 @@ better = (kpis["Actual"] - kpis["Target"]) / kpis["Target"] * 100
 kpis["Variance\n(%)"] = better.where(~kpis["lower is better"], -better)
 
 
-def amount(row, column):
-    """Return a value with the row's own precision and a thousand separator."""
-    return f"{row[column]:,.{row['decimals']}f}"
-
-
-table = pd.DataFrame(
-    {
-        "Actual": [amount(row, "Actual") for _, row in kpis.iterrows()],
-        "Target": [amount(row, "Target") for _, row in kpis.iterrows()],
-        "Variance\n(%)": kpis["Variance\n(%)"].to_numpy(),
-    },
-    index=[
-        f"{name} ({unit})" if unit else name
-        for name, unit in zip(kpis.index, kpis["unit"], strict=True)
-    ],
+table = kpis[["Actual", "Target", "Variance\n(%)"]].set_axis(
+    [f"{name} ({unit})" if unit else name for name, unit in kpis["unit"].items()]
 )
 # A second column of the variance holds the bars, without text.
 table["Bar"] = table["Variance\n(%)"]
 missed = table.index[kpis["Variance\n(%)"].to_numpy() < -5]
-
-
-def variance(value):
-    """Return the variance with its sign, a plus or a true minus."""
-    return f"{value:+.1f}".replace("-", "\N{MINUS SIGN}")
 
 
 fig, ax = plt.subplots(figsize=(6, 4.2))
@@ -71,13 +53,16 @@ t = mtl.table(
     table,
     ax=ax,
     header=mtl.booktabs,
-    formats={"Variance\n(%)": variance, "Bar": ""},
+    formats={"Variance\n(%)": mtl.fmt_number(1, sign=True), "Bar": ""},
     bbox=(0, 0, 1, 1),
     fontsize=11,
 )
 t.labels[:].set(ha="left")
 t.header[0, :].set(ha="right", va="bottom")
 t.header[0, ["Bar"]].set(text="")
+# Each row its own precision.
+for name, decimals in zip(table.index, kpis["decimals"], strict=True):
+    t.loc[[name], ["Actual", "Target"]].set(text=mtl.fmt_number(decimals))
 
 # Light bars on one scale around zero: blue for better, red for worse.
 t.loc[:, ["Bar"]].set(width=6).data_bars(

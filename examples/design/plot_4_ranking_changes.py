@@ -40,9 +40,7 @@ stores["Change"] = stores["Rank 2024"] - stores.index
 
 def change(value):
     """Return the change of rank with a plus or a true minus; 0 as a dash."""
-    if value == 0:
-        return "\N{EN DASH}"
-    return f"{value:+d}".replace("-", "\N{MINUS SIGN}")
+    return "\N{EN DASH}" if value == 0 else mtl.fmt_number(0, sign=True)(value)
 
 
 fig, ax = plt.subplots(figsize=(6, 4.4))

@@ -10,6 +10,14 @@ Before 1.0, a minor release can break the API.
 
 ### Added
 
+- `fmt_number` and `fmt_percent` return functions that write a value with
+  fixed decimals, a thousands separator, an optional plus sign and a true
+  minus sign (from `rcParams["axes.unicode_minus"]`). A value that rounds to
+  zero has no sign. Use them in `formats` of `table`, or with
+  `Selection.set(text=...)` for a format per row. Their `na_rep` gives
+  missing values a symbol.
+- `table(na_rep=)` gives the text of missing body values, as in
+  `Styler.format`.
 - `Cells`, the selection engine's set of drawn cells, is public;
   `Selection` is a `Cells` bound to a drawn table. `TableSpec` is documented
   with its members.

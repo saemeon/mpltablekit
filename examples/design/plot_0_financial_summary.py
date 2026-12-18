@@ -39,15 +39,8 @@ income = pd.DataFrame(
 income["Change (%)"] = (income["2025"] / income["2024"] - 1) * 100
 
 
-def amount(value):
-    """Return the value with a thousand separator and a true minus sign."""
-    return f"{value:,.1f}".replace("-", "\N{MINUS SIGN}")
-
-
-def change(value):
-    """Return the change with its sign, a plus or a true minus."""
-    return f"{value:+.1f}".replace("-", "\N{MINUS SIGN}")
-
+amount = mtl.fmt_number(1)
+change = mtl.fmt_number(1, sign=True)
 
 fig, ax = plt.subplots(figsize=(6, 4.4))
 ax.axis("off")
@@ -56,7 +49,11 @@ t = mtl.table(
     ax=ax,
     header=mtl.booktabs,
     rows=mtl.title_rows,
-    formats={"2024": amount, "2025": amount, "Change (%)": change},
+    formats={
+        "2024": amount,
+        "2025": amount,
+        "Change (%)": mtl.fmt_number(1, sign=True),
+    },
     bbox=(0, 0, 1, 1),
     fontsize=11,
 )

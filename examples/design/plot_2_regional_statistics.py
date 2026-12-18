@@ -51,11 +51,6 @@ regions["Density\n(per km²)"] = (
 )
 
 
-def unemployment(value):
-    """Return the rate with one decimal."""
-    return f"{value:.1f}"
-
-
 fig, ax = plt.subplots(figsize=(6.4, 4.4))
 ax.axis("off")
 t = mtl.table(
@@ -64,10 +59,11 @@ t = mtl.table(
     header=mtl.booktabs,
     rows=mtl.indented_rows,
     formats={
-        "Population\n(thousand)": "{:,.1f}",
-        "Area\n(km²)": "{:,.0f}",
-        "Unemployment\n(%)": unemployment,
-        "Density\n(per km²)": "{:,.0f}",
+        "Population\n(thousand)": mtl.fmt_number(1),
+        "Area\n(km²)": mtl.fmt_number(0),
+        # A value not collected: a defined symbol in the cell, not a blank.
+        "Unemployment\n(%)": mtl.fmt_number(1, na_rep="[x]"),
+        "Density\n(per km²)": mtl.fmt_number(0),
     },
     bbox=(0, 0, 1, 1),
     fontsize=11,
@@ -77,8 +73,6 @@ t.header[0, :].set(ha="right")
 # Region totals: bold, so the districts read as their parts.
 t.rows[[("North", None), ("South", None)]].set(fontweight="bold")
 
-# A value not collected: a defined symbol in the cell, not a blank.
-t.loc[[("South", "Elmbridge")], ["Unemployment\n(%)"]].set(text="[x]")
 t.loc[[("South", "Elmbridge")], ["Unemployment\n(%)"]].add_footnote(
     "[x] Not collected: the district survey was not held in 2025."
 )
