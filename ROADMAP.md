@@ -5,12 +5,12 @@ Styled overlay layers (span cells, shading, multi-level headers) for matplotlib,
 ## Todo
 - [ ] [Explicit row structure](#explicit-row-structure)
 - [ ] [Fewer gallery examples](#fewer-gallery-examples)
-- [ ] [Report theme](#report-theme)
 - [ ] [Under the hood docs page](#under-the-hood-docs-page)
 - [ ] [Own-verb gallery example](#own-verb-gallery-example)
 ## Review
 - [ ] [Set draws through layers](#set-draws-through-layers)
 ## Ideas
+- Themes: public `Theme` and `register_theme` once a second theme exists (owner-approved wait). The report theme writes integer years as "2,024"; a year rule or `formats=` (theme worker, known limit).
 - Frame (frame worker): subtitle (great_tables `tab_header(subtitle=)`); table number ("Table 1:"); caption below; hanging indent for wrapped footnotes; wrapped frame texts need two `tight_layout` passes (one pass measures the pre-layout width), so `set_title` wraps only with `wrap=True`.
 - Column widths with auto font size still share equally (the font shrinks); applying the content rule there changes every auto-font table whose texts do not fit at the base size (widths worker).
 - Gallery `selections/plot_7_text_shortcuts` shows "-7.5" with a hyphen; use `fmt_number(1, sign=True)` there. Later: `icons` with a category mapping once content layers exist (ratings worker).
@@ -81,10 +81,6 @@ done when: the gallery shows the same features in about 35 examples instead of 6
 - [x] Owner (2026-12-18): too many examples; show as much with fewer. Plan approved 2026-12-18.
 - [ ] Plan (68 -> about 35; each section opens with one rich example; no feature loses its example): Tables 6->3 (first table; formats + mathtext + number formats; sizes and small multiples); Selections 8->3 (selectors and keys; `set` with functions and shortcuts; conditions and levels); Headers 5->3 (presets + options; periods + column types; coloured groups); Rows 5->3 (presets + zebra + custom style; row MultiIndex; title rows); Layers 15->6 (basics; heat + highlights; bars/icons/ratings/status; footnotes + brackets; images; own layers; matrices and calendars move to showcases); Charts in cells 4->2 (sparklines + bars; axes over span + win/loss); Alignment + chart links 8->4; Back ends + Styler 3->2; Showcases 14->9 (best design, creative and matrix tables).
 - [ ] After the report theme and explicit row structure, which still change the examples.
-
-#### Report theme
-done when: `mtl.table(df, theme="report")` gives a finished table: formats by data type, alignment by data type, booktabs rules, index name in the corner; default output unchanged; two or three design examples redone and their line counts compared
-- [ ] Inputs merged 2026-12-18: widths, `fmt_number`/`fmt_percent`, `t.frame`, `bold`/`italic`/`color`, `ratings`/`status`.
 
 #### Under the hood docs page
 done when: a docs page shows the five levels (engine, drawn table, bridge, base layers, verbs) as a diagram with one paragraph each, and how an own verb fits in; after base-layer step C, so it shows the final return types

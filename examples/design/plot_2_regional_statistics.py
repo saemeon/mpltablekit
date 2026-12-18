@@ -56,19 +56,13 @@ ax.axis("off")
 t = mtl.table(
     regions,
     ax=ax,
-    header=mtl.booktabs,
+    theme="report",
     rows=mtl.indented_rows,
-    formats={
-        "Population\n(thousand)": mtl.fmt_number(1),
-        "Area\n(km²)": mtl.fmt_number(0),
-        # A value not collected: a defined symbol in the cell, not a blank.
-        "Unemployment\n(%)": mtl.fmt_number(1, na_rep="[x]"),
-        "Density\n(per km²)": mtl.fmt_number(0),
-    },
+    # A value not collected: a defined symbol in the cell, not a blank.
+    na_rep="[x]",
     bbox=(0, 0, 1, 1),
     fontsize=11,
 )
-t.header[0, :].set(ha="right")
 
 # Region totals: bold, so the districts read as their parts.
 t.rows[[("North", None), ("South", None)]].bold()

@@ -23,6 +23,13 @@ Before 1.0, a minor release can break the API.
   `in_layout=` too, so an image replaces the cell text without
   `formats={col: ""}`. A wrapped plottable table refuses content layers.
 
+- `table(theme="report")`: a named set of defaults for a finished report
+  table. Booktabs rules; `fmt_number` on number columns (integers with 0
+  decimals, floats with the fewest decimals up to 2 that show every value);
+  an en dash for missing values; numbers right-aligned and text left-aligned
+  in the body, the label columns and the header cells over one column; the
+  index names in the corner cells. Arguments passed to `table` win over the
+  theme for what they set. Without `theme`, the output is unchanged.
 - `fmt_number` and `fmt_percent` return functions that write a value with
   fixed decimals, a thousands separator, an optional plus sign and a true
   minus sign (from `rcParams["axes.unicode_minus"]`). A value that rounds to

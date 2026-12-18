@@ -47,19 +47,10 @@ ax.axis("off")
 t = mtl.table(
     projects,
     ax=ax,
-    header=mtl.booktabs,
-    formats={
-        "Budget\n(EUR k)": "{:,}",
-        "Spent\n(%)": "{:d}",
-    },
+    theme="report",
     bbox=(0, 0, 1, 1),
     fontsize=11,
 )
-t.labels[:].set(ha="left")
-text_columns = ["Lead", "Status"]
-t.loc[:, text_columns].set(ha="left")
-t.header[0, text_columns].set(ha="left")
-t.header[0, ["Budget\n(EUR k)", "Spent\n(%)", "Due"]].set(ha="right")
 t.header[0, :].set(va="bottom")
 
 # Spent: a light bar under the number, on one scale from 0 to 100 %.

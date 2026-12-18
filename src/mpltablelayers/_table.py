@@ -328,9 +328,10 @@ def table(
     rows: RowStyle | None = None,
     empty_cols: Sequence[int] = (),
     formats: Mapping[Hashable, str | Callable[[Any], str]] | None = None,
-    na_rep: str = "",
+    na_rep: str | None = None,
     label_width: float | None = None,
     backend: str = "matplotlib",
+    theme: str | None = None,
     **kwargs,
 ) -> Table:
     """Draw a DataFrame or a pandas Styler as a table.
@@ -374,9 +375,9 @@ def table(
         value gets `na_rep`, or the ``na_rep`` of a formatter such as
         `fmt_number` if it has one. For the columns it names, `formats` wins over
         the formats of a Styler.
-    na_rep : str
+    na_rep : str, optional
         Text of a missing value (NaN, None, NA) in a body cell, as in
-        ``Styler.format``.
+        ``Styler.format``. If None, the theme's text, else an empty string.
     label_width : float, optional
         Width of each row-label column, in em of the table's font size, as
         ``t.cells[:, 0].set(width=...)`` sets it. If None, the label columns fit
@@ -384,6 +385,17 @@ def table(
     backend : {"matplotlib", "blume"}
         Table class that draws: matplotlib's or blume's (a fork of it with its own
         auto font size and text padding; needs the blume package).
+    theme : {"report"}, optional
+        Named set of defaults. "report": `booktabs` rules; `fmt_number` on the
+        number columns (integers with 0 decimals, floats with the fewest decimals,
+        at most 2, that show every value, else 3 significant digits of the median);
+        an en dash for missing values (give ``na_rep="[x]"`` for another
+        symbol); numbers right-aligned and other values
+        left-aligned, in the body, the label columns and the header cells over one
+        column; the index names in the corner cells. An argument given here wins
+        over the theme for what it sets: `header` (and its alignment), `rows`
+        (and the label alignment), each column of `formats`, `na_rep`, and
+        ``cellLoc`` (the body alignment). If None, no theme.
     **kwargs
         Forwarded to the back end: ``loc``, ``bbox``, ``edges``, ``cellLoc``,
         ``fontsize`` (which turns the auto font size off) and any keyword of
@@ -402,7 +414,7 @@ def table(
     Raises
     ------
     ValueError
-        If both `breaks` and `header_layout` are given.
+        If both `breaks` and `header_layout` are given, or `theme` is unknown.
 
     Notes
     -----
@@ -415,8 +427,15 @@ def table(
     size, placed by ``loc``; with ``bbox``, the rows stretch to fill the box.
     """
     # _styles imports this module, so it is imported here
-    from . import _styles
+    from . import _styles, _themes
 
+    applied = _themes.get(theme) if theme is not None else _themes.Theme()
+    user_header, user_rows = header is not None, rows is not None
+    user_align = "cellLoc" in kwargs
+    if header is None:
+        header = applied.header
+    if na_rep is None:
+        na_rep = applied.na_rep if applied.na_rep is not None else ""
     if breaks is not None and header_layout is not None:
         msg = "give breaks or header_layout, not both: the layout holds its breaks"
         raise ValueError(msg)
@@ -437,6 +456,11 @@ def table(
     )
     if na_rep:
         _fill_missing(parts.spec, parts.body, parts.texts, na_rep)
+    if applied.formats:
+        defaults = _themes.formats(parts.body)
+        _format(parts.spec, parts.body, parts.texts, defaults, na_rep)
+    if applied.index_names:
+        _themes.write_index_names(parts)
     formatted = _format(parts.spec, parts.body, parts.texts, formats or {}, na_rep)
     backends = {"matplotlib": MatplotlibBackend, "blume": BlumeBackend}
     if backend not in backends:
@@ -445,6 +469,14 @@ def table(
     drawer.build(parts.spec, parts.texts, ax, **kwargs)
     drawn = Table(parts.body, parts.spec, drawer)
     drawn._style_artists += _styles.draw(drawn, parts)
+    if applied.align:
+        _themes.align(
+            drawn,
+            parts,
+            body=not user_align,
+            header=not user_header,
+            labels=not user_rows,
+        )
     if label_width is not None and parts.spec.n_label_cols:
         drawn.cells[:, 0 : parts.spec.n_label_cols].set(width=label_width)
     if styled is not None:

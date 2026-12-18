@@ -48,16 +48,11 @@ ax.axis("off")
 t = mtl.table(
     stores,
     ax=ax,
-    header=mtl.booktabs,
-    formats={"Score": "{:.1f}", "Change": change},
+    theme="report",
+    formats={"Change": change},
     bbox=(0, 0, 1, 1),
     fontsize=11,
 )
-t.loc[:, ["Store"]].set(ha="left")
-t.header[0, ["Store"]].set(ha="left")
-t.header[0, ["Score", "Rank 2024", "Change"]].set(ha="right")
-# The index name is not drawn; the corner cell gets it as its text.
-t.cells[0, 0].set(text="Rank", ha="right")
 # A narrow change column keeps the arrow near its number.
 t.loc[:, ["Change"]].set(width=5)
 
