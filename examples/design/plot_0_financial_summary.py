@@ -62,10 +62,10 @@ t.header[0, :].set(ha="right")
 # Subtotals: a rule above the numbers only, as in accounts.
 subtotals = [("Revenue", "Total revenue"), ("Costs", "Total costs")]
 t.loc[subtotals, :].rule("above", linewidth=0.6, color="0.4")
-t.rows[subtotals].set(fontweight="bold")
+t.rows[subtotals].bold()
 
 # The result: bold, with a rule across the whole row.
-t.rows[[("Operating result", None)]].set(fontweight="bold").rule("above")
+t.rows[[("Operating result", None)]].bold().rule("above")
 
 t.add_note(
     "Income statement, 2024 and 2025 (EUR thousand)",

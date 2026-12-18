@@ -373,6 +373,26 @@ class Selection(Cells):
             raise ValueError("a set operation needs two selections of the same table")
         return super()._same(other)
 
+    # Text shortcuts for one `set` property each, imported late.
+
+    def bold(self, *args: Any, **kwargs: Any) -> Selection:
+        """Set the texts bold; see `mpltablelayers.bold`."""
+        from . import textstyle
+
+        return textstyle.bold(self, *args, **kwargs)
+
+    def italic(self, *args: Any, **kwargs: Any) -> Selection:
+        """Set the texts italic; see `mpltablelayers.italic`."""
+        from . import textstyle
+
+        return textstyle.italic(self, *args, **kwargs)
+
+    def color(self, *args: Any, **kwargs: Any) -> Selection:
+        """Set the text colour; see `mpltablelayers.color`."""
+        from . import textstyle
+
+        return textstyle.color(self, *args, **kwargs)
+
     # Layers: one-line delegates to `layers`, imported late (matplotlib).
 
     def shade(self, *args: Any, **kwargs: Any) -> Selection:
@@ -434,6 +454,18 @@ class Selection(Cells):
         from . import cellmarks
 
         return cellmarks.delta_arrows(self, *args, **kwargs)
+
+    def ratings(self, *args: Any, **kwargs: Any) -> Selection:
+        """Show each cell's value as rating symbols; see `mpltablelayers.ratings`."""
+        from . import cellsymbols
+
+        return cellsymbols.ratings(self, *args, **kwargs)
+
+    def status(self, *args: Any, **kwargs: Any) -> Selection:
+        """Mark each cell by its category; see `mpltablelayers.status`."""
+        from . import cellsymbols
+
+        return cellsymbols.status(self, *args, **kwargs)
 
     def highlight_max(self, *args: Any, **kwargs: Any) -> Selection:
         """Shade the largest values; see `mpltablelayers.highlight_max`."""

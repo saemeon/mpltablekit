@@ -34,8 +34,13 @@ projects = pd.DataFrame(
     ],
 )
 
-symbols = {"Done": "✓", "On track": "●", "At risk": "▲", "Late": "■"}
-colors = {"Done": "0.45", "On track": "0.45", "At risk": "#4a7ab5", "Late": "#c0504d"}
+# Each status: a symbol and a colour; the word stays.
+marks = {
+    "Done": ("✓", "0.45"),
+    "On track": ("●", "0.45"),
+    "At risk": ("▲", "#4a7ab5"),
+    "Late": ("■", "#c0504d"),
+}
 
 fig, ax = plt.subplots(figsize=(6.6, 4.4))
 ax.axis("off")
@@ -46,7 +51,6 @@ t = mtl.table(
     formats={
         "Budget\n(EUR k)": "{:,}",
         "Spent\n(%)": "{:d}",
-        "Status": lambda s: f"{symbols[s]}  {s}",
     },
     bbox=(0, 0, 1, 1),
     fontsize=11,
@@ -65,9 +69,8 @@ t.header[0, :].set(va="bottom")
 t.loc[:, ["Spent\n(%)"]].data_bars(vmin=0, vmax=100, color="#e3eef8")
 
 # Status colour repeats the word and the symbol.
-for status, color in colors.items():
-    t.loc[projects["Status"] == status, ["Status"]].set(color=color)
-t.rows[["Server move"]].set(fontweight="bold")
+t.loc[:, ["Status"]].status(marks)
+t.rows[["Server move"]].bold()
 
 t.add_note(
     "Programme status, end of February",

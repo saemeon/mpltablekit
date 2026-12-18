@@ -71,7 +71,7 @@ t = mtl.table(
 t.header[0, :].set(ha="right")
 
 # Region totals: bold, so the districts read as their parts.
-t.rows[[("North", None), ("South", None)]].set(fontweight="bold")
+t.rows[[("North", None), ("South", None)]].bold()
 
 t.loc[[("South", "Elmbridge")], ["Unemployment\n(%)"]].add_footnote(
     "[x] Not collected: the district survey was not held in 2025."

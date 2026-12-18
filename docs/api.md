@@ -57,6 +57,14 @@ Functions that write a cell value as text, for `formats` of `table` and for `Sel
 .. autoproperty:: Selection.text
 ```
 
+`bold`, `italic` and `color` are shortcuts for one property of `set` each: `fontweight`, `fontstyle` and `color`. Each takes a value, a mapping of cell values or a function of the cell value. A value that is no key of the mapping leaves the cell unchanged; a mapping works only in these shortcuts, not in `set`. `bold(False)` and `italic(False)` set the text back to normal. `t.rows[["Total"]].bold()`, `t.loc[:, "Status"].color({"Late": "red", "Done": "grey"})`.
+
+```{eval-rst}
+.. autofunction:: bold
+.. autofunction:: italic
+.. autofunction:: color
+```
+
 A plain verb returns the selection, so verbs chain: `t.loc[...].shade().outline()`. `Selection.layers` gives the layers drawn on the selection's cells.
 
 ```{eval-rst}
@@ -164,6 +172,8 @@ The presets `indented_rows`, `title_rows` and `label_columns` are `RowStyle` val
 .. autofunction:: icons
 .. autofunction:: images
 .. autofunction:: delta_arrows
+.. autofunction:: ratings
+.. autofunction:: status
 .. autofunction:: highlight_max
 .. autofunction:: highlight_min
 .. autofunction:: highlight_between

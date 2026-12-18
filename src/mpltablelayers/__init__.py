@@ -43,6 +43,7 @@ from .cellaxes import (
     plot_column,
 )
 from .cellmarks import data_bars, delta_arrows, icons, images
+from .cellsymbols import ratings, status
 from .footnotes import add_footnote
 from .formatters import fmt_number, fmt_percent
 from .grid import Selection
@@ -74,6 +75,7 @@ from .layers import (
 )
 from .links import add_color_key, add_column_axes, add_connection, add_row_axes
 from .styler import CellStyle, StyledTable, read_styler
+from .textstyle import bold, color, italic
 
 # Flat names for the namespaced helpers (owner, 2026-12-18: flat interface).
 expand_periods = expand.periods
@@ -127,6 +129,7 @@ __all__ = [
     "align_columns",
     "align_rows",
     "annotate",
+    "bold",
     "booktabs",
     "boxed",
     "breaks_empty_labels",
@@ -137,6 +140,7 @@ __all__ = [
     "cell_range",
     "cell_sparkline",
     "cell_winloss",
+    "color",
     "data_bars",
     "delta_arrows",
     "expand_auto",
@@ -155,18 +159,21 @@ __all__ = [
     "icons",
     "images",
     "indented_rows",
+    "italic",
     "label_columns",
     "map_cells",
     "outline",
     "parse_period",
     "plain_header",
     "plot_column",
+    "ratings",
     "read_styler",
     "refuse_per",
     "rule",
     "selection_transform",
     "shade",
     "span",
+    "status",
     "table",
     "title_rows",
 ]

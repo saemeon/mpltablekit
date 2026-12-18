@@ -57,7 +57,7 @@ t.labels[:].set(ha="left")
 t.header[1, :].set(ha="right")
 
 # The one statement whose agreement fell: bold, with the drop in the text.
-t.loc[["Pay is fair"], [("Agree (%)", "2025")]].set(fontweight="bold")
+t.loc[["Pay is fair"], [("Agree (%)", "2025")]].bold()
 t.loc[["Pay is fair"], [("Agree (%)", "2025")]].add_footnote(
     "Down 8 points: the only statement with less agreement than in 2024."
 )

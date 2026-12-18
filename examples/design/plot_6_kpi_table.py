@@ -68,7 +68,7 @@ for name, decimals in zip(table.index, kpis["decimals"], strict=True):
 t.loc[:, ["Bar"]].set(width=6).data_bars(
     vmin=-25, vmax=25, color="#c9d9ec", negative_color="#f0cfce", zero_line=True
 )
-t.rows[missed].set(fontweight="bold")
+t.rows[missed].bold()
 t.header[0, ["Variance\n(%)"]].add_footnote(
     "Variance: actual against target, in % of target. Positive is better,\n"
     "also where a lower value is better."

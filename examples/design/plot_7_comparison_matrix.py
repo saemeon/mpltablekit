@@ -31,17 +31,16 @@ scores = pd.DataFrame(
 )
 total = scores.mul(weights, axis=0).sum() / 100
 
-# Ratings show as symbols, the total as a number: one text column per supplier.
-symbols = {1: "○", 2: "◐", 3: "●"}
-texts = scores.apply(lambda column: column.map(symbols))
-texts.loc["Weighted score"] = [f"{value:.2f}" for value in total]
+# One numeric frame: the weights, the ratings and the weighted score as the
+# total row. The ratings show as symbols, the total as a number.
 ratings = pd.concat(
     {
-        "": pd.DataFrame({"Weight (%)": [*weights, 100]}, index=texts.index),
-        "Supplier": texts,
+        "": weights.rename("Weight (%)").to_frame(),
+        "Supplier": scores.astype(float),
     },
     axis=1,
 )
+ratings.loc["Weighted score"] = [100, *total]
 suppliers = [("Supplier", name) for name in scores.columns]
 
 
@@ -51,15 +50,18 @@ t = mtl.table(
     ratings,
     ax=ax,
     header=mtl.booktabs,
+    formats={("", "Weight (%)"): "{:.0f}", **dict.fromkeys(suppliers, "{:.2f}")},
     bbox=(0, 0, 1, 1),
     fontsize=11,
 )
+# Ratings 1 to 3 as one symbol each: weak, adequate, strong.
+t.loc[weights.index, suppliers].ratings(scale=1, symbols="○◐●", vmin=1, vmax=3)
 t.labels[:].set(ha="left")
 t.header[1, [("", "Weight (%)")]].set(ha="right")
 t.loc[:, suppliers].set(ha="center")
 t.loc[["Weighted score"], [("", "Weight (%)")]].set(ha="right")
 
-t.rows[["Weighted score"]].set(fontweight="bold").rule("above", linewidth=0.6)
+t.rows[["Weighted score"]].bold().rule("above", linewidth=0.6)
 t.cells[:, :].set(height=1.15)
 
 # One quiet highlight: the recommended supplier, its letter to its total.

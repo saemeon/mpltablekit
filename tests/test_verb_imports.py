@@ -20,10 +20,12 @@ VERB_MODULES = [
     "brackets",
     "cellaxes",
     "cellmarks",
+    "cellsymbols",
     "footnotes",
     "highlight",
     "layers",
     "links",
+    "textstyle",
 ]
 
 # (module, name): private names a verb module may still use, with the reason.

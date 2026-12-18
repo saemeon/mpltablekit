@@ -18,6 +18,16 @@ Before 1.0, a minor release can break the API.
   missing values a symbol.
 - `table(na_rep=)` gives the text of missing body values, as in
   `Styler.format`.
+- Short text verbs `bold`, `italic` and `color`, as functions and `Selection`
+  methods: shortcuts for `set(fontweight=)`, `set(fontstyle=)` and
+  `set(color=)`. Each takes a value, a mapping of cell values (a missing key
+  leaves the cell unchanged) or a function of the cell value, and returns the
+  selection. `bold(False)` and `italic(False)` undo.
+- `mtl.ratings` (and `Selection.ratings`) shows each cell's number as a row
+  of symbols, e.g. ★★★☆☆, with whole, half or finer steps; with `scale=1`, one
+  symbol per level (○◐●). `mtl.status` (and `Selection.status`) marks each
+  cell by its category with a symbol and a colour before its word, or the
+  symbol alone. Both write the cell text, so the column fits the symbols.
 - `Cells`, the selection engine's set of drawn cells, is public;
   `Selection` is a `Cells` bound to a drawn table. `TableSpec` is documented
   with its members.

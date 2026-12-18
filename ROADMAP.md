@@ -4,8 +4,6 @@ Styled overlay layers (span cells, shading, multi-level headers) for matplotlib,
 ## In progress
 - [ ] [Column widths from content](#column-widths-from-content)
 - [ ] [Table frame](#table-frame)
-- [ ] [Short text verbs](#short-text-verbs)
-- [ ] [Ratings and status verbs](#ratings-and-status-verbs)
 ## Todo
 - [ ] [Report theme](#report-theme)
 - [ ] [Content layers B1](#content-layers-b1)
@@ -14,6 +12,7 @@ Styled overlay layers (span cells, shading, multi-level headers) for matplotlib,
 ## Review
 - [ ] [Set draws through layers](#set-draws-through-layers)
 ## Ideas
+- Gallery `selections/plot_7_text_shortcuts` shows "-7.5" with a hyphen; use `fmt_number(1, sign=True)` there. Later: `icons` with a category mapping once content layers exist (ratings worker).
 - Design tables (`examples/design/`, rules in `devdocs/table-design-guidelines.md`, 2026-12-18): column widths: a column whose text needs more than its equal share widens the table past its box, matplotlib then shrinks every column and texts overlap with no warning; give each column what it needs, share the rest, warn when it does not fit. Same as the survey's data-column widths idea.
 - Design tables: decimal alignment, `ha="decimal"` or a verb that offsets each text by its measured width after the decimal point; the regression example pads with font-tuned thin spaces today. Same as the survey's idea.
 - Design tables: `na_rep=` on `mtl.table` (pandas Styler's name) for one defined missing-value symbol.
@@ -77,12 +76,6 @@ done when: data columns get at least the width their texts need, the rest of the
 
 #### Table frame
 done when: `t.frame` holds what surrounds the grid, as LaTeX's table environment does: `set_title`, `add_note`, `set_source`; today's `add_note(side="above")` and footnote list are reachable through it; the design examples use it
-
-#### Short text verbs
-done when: `Selection.bold()`, `italic()`, `color(value)` are thin shortcuts for one `set` property each, return the selection, and take a value, a mapping or a function of the value
-
-#### Ratings and status verbs
-done when: `ratings` (moons, stars from a number) and `status` (symbol plus colour per category) exist as verbs, and the design examples use them
 
 #### Report theme
 done when: `mtl.table(df, theme="report")` gives a finished table: formats by data type, alignment by data type, booktabs rules, index name in the corner; default output unchanged; two or three design examples redone and their line counts compared

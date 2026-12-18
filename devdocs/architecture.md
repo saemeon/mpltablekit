@@ -17,7 +17,7 @@ Names form families by their first word, so they sort together in autocompletion
 - Other families: `align_*`, `cell_*` (chart functions for `plot_column`), `expand_*` and `breaks_*` (header expanders). A new name joins a family where it fits.
 
 Each verb has a natural mode, stated in one sentence ("Natural mode: ...") at the top of its docstring (owner, 2026-12-18: `per=` is the one switch; no `sel.each` proxy):
-- Per cell, no `per=`: `set`, `heat`, `map_cells`, `data_bars`, `icons`, `delta_arrows`, `highlight_*`, `plot_column`, `add_footnote`, `add_color_key`.
+- Per cell, no `per=`: `set`, `bold`, `italic`, `color`, `heat`, `map_cells`, `data_bars`, `icons`, `delta_arrows`, `highlight_*`, `plot_column`, `add_footnote`, `add_color_key`.
 - Per group, no `per=`: `span`, `add_bracket`, `add_axes`, `add_row_axes`, `add_column_axes`, `add_connection`. `span` and `add_bracket` raise a `TypeError` on `per=`, since their `**props` would take it; `span` also raises on a selection with gaps, while `add_bracket` spans the gaps.
 - Switchable with `per=` (default `"block"`): `shade`, `outline`, `rule`, `annotate`, `add_badge`. On a rectangle every value but `"cell"` draws the one shape it drew before `per=`.
 
@@ -39,6 +39,7 @@ One pattern under every verb, built in or written by a user.
 - **Combines with `LayerGroup`.** A group holds its layers (each knows its `parent`), nests, is a sequence (`len`, iteration, `g[i]`, `g[i:j]`), and its `artists` are live. Parts made by `per=` go into one group under the verb's label.
 - **Stacks by the public bands.** `FILL_ZORDER` (0.5), `TABLE_ZORDER` (2.5, cell edges and texts), `SPAN_ZORDER` (2.55), `HEADER_RULE_ZORDER` (2.6), `OUTLINE_ZORDER` (2.7), `TEXT_ZORDER` (3), defined in `_backend.py`; never a literal z-order.
 - **Returns the selection** (owner, 2026-12-18), so verbs chain: `t.loc[...].shade().outline()`. The layer stays reachable through the table: `t.layers["shade"][-1]`, or `sel.layers`, the layers whose selection shares at least one cell with `sel` (overlap, not containment, so a layer over the whole table is found from any of its cells). An `add_*` verb returns what it adds: `add_axes`, `add_row_axes`, `add_column_axes` their `Axes`, `add_bracket`, `add_badge`, `add_footnote`, `add_color_key`, `add_connection` (and `Table.add_note`) their layer.
+- **Shortcuts for `set`.** `bold`, `italic` and `color` set one `set` property each and take a value, a mapping of cell values (missing key: cell unchanged) or a function; a mapping only here, not in `set`, where some properties take a dict.
 - **Is a method too.** Each built-in verb is a `Selection` method of the same name (function = method rule). A user verb stays a function; one mechanism for both is an idea (owner: maybe).
 Not verbs: cell painters `cell_*(ax, value, ...)` draw into an axes from `add_axes`; table operations (`add_note`, `align_*`) take a `Table`; input adapters (`read_styler`, `expand_*`, `breaks_*`) produce keys or calls to public verbs.
 
