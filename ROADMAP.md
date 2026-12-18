@@ -2,7 +2,14 @@
 Styled overlay layers (span cells, shading, multi-level headers) for matplotlib, blume and plottable tables.
 
 ## In progress
+- [ ] [Column widths from content](#column-widths-from-content)
+- [ ] [Number formatters](#number-formatters)
+- [ ] [Table frame](#table-frame)
+- [ ] [Short text verbs](#short-text-verbs)
+- [ ] [Ratings and status verbs](#ratings-and-status-verbs)
 ## Todo
+- [ ] [Report theme](#report-theme)
+- [ ] [Content layers B1](#content-layers-b1)
 - [ ] [Under the hood docs page](#under-the-hood-docs-page)
 - [ ] [Own-verb gallery example](#own-verb-gallery-example)
 ## Review
@@ -63,6 +70,33 @@ Styled overlay layers (span cells, shading, multi-level headers) for matplotlib,
 
 ## Topics
 
+### From DataFrame to polished table
+Owner (2026-12-18): one short path from a plain DataFrame to a finished-looking table. Based on the gaps of the design tables and the survey; the steps below are the owner's "do 1-6".
+
+#### Column widths from content
+done when: data columns get at least the width their texts need, the rest of the box is shared, a warning says when the table does not fit; default output of existing examples unchanged where texts fit
+
+#### Number formatters
+done when: public `mtl.fmt` (e.g. `fmt.number(decimals, sign, thousands)`, `fmt.percent`) with a true minus (`rcParams["axes.unicode_minus"]`) and a missing-value symbol; usable in `formats=` and in `set(text=...)`, so formats per row work
+
+#### Table frame
+done when: `t.frame` holds what surrounds the grid, as LaTeX's table environment does: `set_title`, `add_note`, `set_source`; today's `add_note(side="above")` and footnote list are reachable through it; the design examples use it
+
+#### Short text verbs
+done when: `Selection.bold()`, `italic()`, `color(value)` are thin shortcuts for one `set` property each, return the selection, and take a value, a mapping or a function of the value
+
+#### Ratings and status verbs
+done when: `ratings` (moons, stars from a number) and `status` (symbol plus colour per category) exist as verbs, and the design examples use them
+
+#### Report theme
+done when: `mtl.table(df, theme="report")` gives a finished table: formats by data type, alignment by data type, booktabs rules, index name in the corner; default output unchanged; two or three design examples redone and their line counts compared
+- [ ] After the five items above.
+
+#### Content layers B1
+done when: the B1 contract of `devdocs/design-content-layers.md` is built (`Layer.set_in_layout`, required width and height, `CONTENT_ZORDER`), a content layer sizes its row and column and hides the cell text
+- [ ] After "Column widths from content" (both change the size pass).
+
+
 ### Uses of the core
 Owner (2026-12-18): expand the gallery and build what the ideas need, while 0.2 finishes; the owner reviews the docs later. Names decided by the coordinator (pandas and matplotlib vocabulary), logged.
 
@@ -118,3 +152,6 @@ done when: a design note in `devdocs/` names the targets, what each export cover
 Goal (owner, 2026-12-18): a first release as fast as possible; minor releases may still break the API. The general-purpose table pieces live here. Decided: a table object built in steps, with `make_table` as a thin wrapper; keep the matplotlib, blume and plottable back ends; 0.1 holds all modules below. The gallery gets one section per module, each showing several configurations and use cases. Interface (owner, 2026-12-18): flat, everything public at the top level with clean names (e.g. `mtl.booktabs`, `mtl.expand_periods`), for discoverability; modules stay internal; the end goal, refactoring towards it is allowed. Design: `devdocs/design-table-object.md` (approved 2026-12-18); layers: `devdocs/brainstorm-layers.md` (accepted 2026-12-18). Name kept: mpltablelayers, tagline "Tables for matplotlib, built from layers".
 
 ### Release
+- [ ] Q: Rename the package before 0.3.0? "Layers" describes its start (overlays on existing tables); it is now a table library (selection engine, verbs, formatters, frame, themes). A rename is cheapest while alpha and before chartir depends on it.
+  - options: keep `mpltablelayers` | `mpltables` | `mpllayertable` | `mpltablekit` | `tablefig` | other
+  - proposed: decide before 0.3.0; free on PyPI (2026-12-18): mpltables, tablefig, figtable, mpltab. Taken or near-taken: mpl-table, matplotlib-table (PyPI may refuse names too close to them, e.g. mpltable).
