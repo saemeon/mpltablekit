@@ -6,7 +6,7 @@ Styled overlay layers (span cells, shading, multi-level headers) for matplotlib,
 - [ ] [Engine import without matplotlib](#engine-import-without-matplotlib)
 ## Review
 ## Ideas
-- Core: per-cell properties from the cell's value, as `DataFrame.map` / `Styler.map`: e.g. `Selection.map(func)` with `func(value) -> dict` of `set` properties, `na_action` as `map_cells`. Today `set(color=lambda v: ...)` raises ValueError; the ways are `where` per condition, `iter_cells` or a Styler. From an outside review (Gemini, 2026-12-18).
+- Core: `Selection.set` takes a callable for any property, called once per cell with the cell's value, as `map_cells` does for layer parameters (owner, 2026-12-18: generic, no new `Selection.map` name). Open: cells without a value (header, label, NaN): skip them as `na_action="ignore"`, or call with None. Today `set(color=lambda v: ...)` raises ValueError. From an outside review (Gemini, 2026-12-18).
 - Core: wrap or shorten long text in a fixed-width column (`wrap=True`, or an ellipsis at a maximum width); matplotlib's own `Text(wrap=True)` wraps at the figure edge, not at the cell. From the same review.
 - Docs: the method forms of the verbs (`Selection.shade`, `outline`, `heat`, `add_axes`, `add_connection`, ...) have `(*args, **kwargs)` signatures and are not listed under `Selection`; give them the function's signature (IDE completion, `help`) and list them. From the same review.
 - Docs: list the values of the presets (`booktabs`, `boxed`, `grouped`, `plain_header`, `indented_rows`, `title_rows`, `label_columns`) in the API reference. From the same review.
