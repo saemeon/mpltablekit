@@ -33,9 +33,12 @@ Owner (2026-12-18): expand the gallery and build what the ideas need, while 0.2 
 Goal (owner, 2026-12-18): one simple pattern under the whole package, clearly defined, so a user's own verb is equal to a built-in one. Pattern draft: `devdocs/architecture.md`, "Verb pattern".
 
 #### Verb pattern decided
-done when: the owner approved the draft in `devdocs/architecture.md` and it is marked load-bearing
+done when: the return rule is decided, the draft in `devdocs/architecture.md` is marked load-bearing
+- [x] Owner (2026-12-18): likes the pattern.
+- [ ] Q: What does a verb return? (a) the selection, so verbs chain (`t.loc[...].shade().outline()`); the layer stays reachable through the table; (b) the layer, as now (matplotlib's habit); (c) the layer, with the verbs also on the layer, forwarded to its selection (clash: `Layer.set` sets artist properties, `Selection.set` cell properties). Evidence: 124 of about 130 verb calls in the gallery discard the result with `_ =`.
+  - proposed: (a), with `Table.layers` (or the layers of a selection) for the rare handle; decides the `add_*axes` question with it
 - [ ] Q: Should `add_axes`, `add_row_axes` and `add_column_axes` return an `AxesLayer` (with `.ax`) instead of an `Axes`, so every verb returns a layer? Breaking; alpha allows a hard cut.
-  - proposed: yes, hard cut in 0.3
+  - proposed: settle together with the return rule; axes are the one case where the handle is always needed
 
 #### Verb toolkit public
 done when: the verbs need no private name from another module, a test checks the imports of every verb module, and the drawing-order bands are public
@@ -44,7 +47,7 @@ done when: the verbs need no private name from another module, a test checks the
 
 #### Own-verb gallery example
 done when: a gallery example writes a verb with `per=`, a callable property and a drawing-order band, using only public names
-- [ ] After "Verb toolkit public".
+- [ ] After "Verb toolkit public". Owner (2026-12-18): yes, a gallery example on how to extend the package.
 
 ### Public selection engine
 Owner (2026-12-18): go for the engine items; the house package's table builder will use the engine (mpltablelayers>=0.2.0, pandas 3) and imports from `_select` behind a guard test until a release has public names.

@@ -331,3 +331,6 @@ Every public verb takes a `Selection` first and returns a layer, except `add_axe
 
 ## [2026-12-18] decision | Pluggable verbs scope
 Owner: yes to the public drawing-order bands, the public verb toolkit with an import test, and the own-verb gallery example; verbs as methods by one mechanism is "maybe" and moves to Ideas. The own-verb example therefore keeps the verb a function.
+
+## [2026-12-18] decision | Verb pattern liked; return rule open
+Owner likes the verb pattern draft and wants the gallery example on extending. Owner raised chaining: verbs could return the selection. Open question on the roadmap (options: selection, layer, layer with forwarded verbs). 124 of about 130 verb calls in the gallery discard the result.
