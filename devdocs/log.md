@@ -337,3 +337,6 @@ Owner likes the verb pattern draft and wants the gallery example on extending. O
 
 ## [2026-12-18] decision | Base layers complete and composable
 Owner: the base-layer level must be complete, with atomic elements and collections that combine again, so the package stands on a powerful core. Design proposal first (from the verb toolkit worker), then the owner's go.
+
+## [2026-12-18] decision | Verbs return the selection
+Owner: yes to chaining; verbs return the selection, layers stay reachable through a table registry. Open: whether `add_*` verbs return what they add (proposed yes).

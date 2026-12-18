@@ -36,10 +36,9 @@ Goal (owner, 2026-12-18): one simple pattern under the whole package, clearly de
 #### Verb pattern decided
 done when: the return rule is decided, the draft in `devdocs/architecture.md` is marked load-bearing
 - [x] Owner (2026-12-18): likes the pattern.
-- [ ] Q: What does a verb return? (a) the selection, so verbs chain (`t.loc[...].shade().outline()`); the layer stays reachable through the table; (b) the layer, as now (matplotlib's habit); (c) the layer, with the verbs also on the layer, forwarded to its selection (clash: `Layer.set` sets artist properties, `Selection.set` cell properties). Evidence: 124 of about 130 verb calls in the gallery discard the result with `_ =`.
-  - proposed: (a), with `Table.layers` (or the layers of a selection) for the rare handle; decides the `add_*axes` question with it
-- [ ] Q: Should `add_axes`, `add_row_axes` and `add_column_axes` return an `AxesLayer` (with `.ax`) instead of an `Axes`, so every verb returns a layer? Breaking; alpha allows a hard cut.
-  - proposed: settle together with the return rule; axes are the one case where the handle is always needed
+- [x] Owner (2026-12-18): verbs return the selection, so they chain (`t.loc[...].shade().outline()`); the layers stay reachable through the table (registry, see "Base layers complete and composable").
+- [ ] Q: Do the `add_*` verbs (they add a separate object: `add_axes`, `add_row_axes`, `add_column_axes`, `add_bracket`, `add_badge`, `add_connection`, `add_color_key`, `add_footnote`) return what they add instead of the selection? Axes are the one case where the result is always needed.
+  - proposed: yes; the family rule then reads "a plain verb returns the selection, an `add_*` verb returns what it adds"
 
 #### Verb toolkit public
 done when: the verbs need no private name from another module, a test checks the imports of every verb module, and the drawing-order bands are public
