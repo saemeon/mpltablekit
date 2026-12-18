@@ -316,3 +316,6 @@ Owner: verbs differ in acting per cell or per group. `per=` stays the one switch
 
 ## [2026-12-18] decision | Python 3.11 and pandas 3 floors; 0.2.0 dated
 Owner: Python 3.11 minimum. The coordinator also set `pandas>=3.0`, so `pd.col` (README quick start, two examples) works for every user; pandas 3 itself needs Python 3.11. Classifiers, CI matrix and ruff `target-version` follow; ruff's UP042 made `Region` an `enum.StrEnum`. CHANGELOG dated as 0.2.0 (2026-12-18), owner releases as `v0.2.0`. Checks: pytest 1114 passed on Python 3.14 and on 3.11; ty and prek pass; strict build 48 of 48; 107 images identical.
+
+## [2026-12-18] done | Release 0.2.0
+Owner pushed `cd05a31` and created the GitHub release `v0.2.0`; CI (Test, Docs, Checks) and Publish Package passed; PyPI serves 0.2.0 (`requires_python >=3.11`, `pandas>=3.0`).
