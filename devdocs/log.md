@@ -319,3 +319,6 @@ Owner: Python 3.11 minimum. The coordinator also set `pandas>=3.0`, so `pd.col` 
 
 ## [2026-12-18] done | Release 0.2.0
 Owner pushed `cd05a31` and created the GitHub release `v0.2.0`; CI (Test, Docs, Checks) and Publish Package passed; PyPI serves 0.2.0 (`requires_python >=3.11`, `pandas>=3.0`).
+
+## [2026-12-18] decision | Public selection engine
+Owner (in chat, after a request via the chart IR session): make `Cells` and `TableSpec` public, add `Cells.rects()` (the block contract agreed with chartbridge) and the `GridLike` protocol. Consumer: the house package's table builder. No push or release without the owner.

@@ -2,12 +2,11 @@
 Styled overlay layers (span cells, shading, multi-level headers) for matplotlib, blume and plottable tables.
 
 ## In progress
+- [ ] [Engine public API](#engine-public-api)
 ## Todo
 ## Review
 ## Ideas
 - Layers: an outline on the outer edge of the table lies half outside it and looks thinner there (e.g. `layers/plot_6_highlights`); an inward offset of half the line width on outer edges would even it out. From the coordinator, merging the outlines worker.
-- Engine: a structural `GridLike` protocol in `_select/` (proposal to chartbridge, 2026-12-18, pending owner review): `index`, `columns`, `drawn_rows`, `drawn_cols` (tracks with `region: str`, `pos: int`), `title_labels`. The engine derives shape, region, data key and the level lookups from these with free functions; TableSpec gains `title_labels`. Lets chartbridge feed the engine without importing mpltablelayers.
-- Engine: `Cells.rects()` for the shared block format with chartbridge (proposal, 2026-12-18, pending owner review): (row_start, row_stop, col_start, col_stop) on the drawn grid, 0-based, half-open, exact and disjoint, row-major; unlike `blocks()` it never covers unselected title or empty rows. A host mixin reads only `host.table_spec()` and `host.table_data()`.
 - Engine: a second `TableSpec` constructor from a row index, a column index and plain title-row and empty-row lists, for hosts without a DataFrame (e.g. chartbridge). A thin classmethod; the dataclass constructor already takes no DataFrame. Waiting on the owner.
 - Backends: blume's label pad is `fontsize * 0.7` used as pixels, so it changes with dpi (about 0.5 em at 100 dpi). From the label-pad worker.
 - Layers: `square=True` (selection transform, `PatchLayer`) uses the longer side; an option for the shorter side would keep a circle inside a wide cell. From the gallery worker.
@@ -19,6 +18,14 @@ Styled overlay layers (span cells, shading, multi-level headers) for matplotlib,
 
 ### Uses of the core
 Owner (2026-12-18): expand the gallery and build what the ideas need, while 0.2 finishes; the owner reviews the docs later. Names decided by the coordinator (pandas and matplotlib vocabulary), logged.
+
+### Public selection engine
+Owner (2026-12-18): go for the engine items; the house package's table builder will use the engine (mpltablelayers>=0.2.0, pandas 3) and imports from `_select` behind a guard test until a release has public names.
+
+#### Engine public API
+done when: `Cells` and `TableSpec` are public (`__all__`, docstrings, smoke test); `Cells.rects()` gives the agreed block contract; the `GridLike` protocol and free functions work; no push or release without the owner
+- [ ] `Cells.rects()`: (row_start, row_stop, col_start, col_stop), 0-based, half-open, on the drawn grid with spans expanded; exact, disjoint, row-major. Tests by hand and a property test over random selections (union equals the selection, no overlap).
+- [ ] `GridLike` protocol in `_select/`: `index`, `columns`, `drawn_rows`, `drawn_cols` (tracks with `region: str`, `pos: int`), `title_labels`; the engine reads the grid through free functions; `TableSpec` gains `title_labels`.
 
 ### Other table outputs
 After 0.2 (owner, 2026-12-18). Besides the matplotlib figure, export a table to other tools; the house-package exporter comes first.
