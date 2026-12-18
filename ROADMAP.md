@@ -2,11 +2,11 @@
 Styled overlay layers (span cells, shading, multi-level headers) for matplotlib, blume and plottable tables.
 
 ## In progress
-- [ ] [Base layers complete and composable](#base-layers-complete-and-composable)
-## Todo
 - [ ] [Set draws through layers](#set-draws-through-layers)
 - [ ] [Generic alignment](#generic-alignment)
 - [ ] [Image layer](#image-layer)
+- [ ] [Base layers complete and composable](#base-layers-complete-and-composable)
+## Todo
 - [ ] [Under the hood docs page](#under-the-hood-docs-page)
 - [ ] [Verb pattern decided](#verb-pattern-decided)
 - [ ] [Set takes a function of the value](#set-takes-a-function-of-the-value)
@@ -14,6 +14,7 @@ Styled overlay layers (span cells, shading, multi-level headers) for matplotlib,
 - [ ] [Engine import without matplotlib](#engine-import-without-matplotlib)
 ## Review
 ## Ideas
+- Styles: style sheets, a named set of defaults (cell look, header style, row style, layers such as rules) applied on top of the default cells, as matplotlib's style sheets; today `HeaderStyle`, `RowStyle`, `CellStyle` and presets such as `booktabs` cover parts of it. Later, after content layers: defaults could themselves become layers. Owner (2026-12-18): think about later.
 - Layout: content-aware widths for data columns (header and body texts); today label columns fit their texts and the other columns share the rest equally. From a second outside review (Gemini, 2026-12-18).
 - Layout: split a long table into side-by-side panels or several figures, repeating the header. From the same review.
 - Cells: two lines in one cell (a value over a muted delta), and mixed bold and regular text. From the same review.
@@ -84,7 +85,7 @@ done when: a gallery example writes a verb with `per=`, a callable property and 
 Raised by the owner (2026-12-18) while reviewing the layer stack.
 
 #### Set draws through layers
-done when: the owner decided whether `Selection.set` keeps changing the drawn table's own cells or draws everything as layers, with the drawn table as layout engine only
+done when: a design proposal for content layers (option b: a layer in a cell tells the layout its size) is written and the owner decided whether `Selection.set` keeps changing the drawn table's own cells or draws everything as layers, with the drawn table as layout engine only
 - [ ] Q: Should `Selection.set` draw fills, edges and texts as layers, so the drawn table (matplotlib, blume, plottable) only lays out cells? For: one model for everything; two-line cells, mixed text and images become ordinary layers; back ends differ less. Against (to check in a proposal): the layout measures cell texts for row heights and label widths, so text in layers must feed the layout; the Styler reader and future exports read cell properties; one artist per cell instead of the table's one artist (speed, file size).
   - proposed: a design proposal by a worker first (effort, speed on a 50x20 table, what breaks), then decide
 

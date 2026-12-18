@@ -358,3 +358,6 @@ New public: `Layer(selection, artists, *, label=None)`, `Layer.label`, `get_labe
 
 ## [2026-12-18] decision | Generic alignment, image layer, pandas stays
 Owner: generic alignment is the way (Todo); try an image layer (works: AxesImage on the selection transform, above FILL_ZORDER, added with add_image; 60 cells 0.08 s vs 0.20 s with add_axes); stay with pandas, no Narwhals engine (Narwhals has `nw.col` but no row index). Content layers (option b) still a question.
+
+## [2026-12-18] decision | Content-layer proposal, alignment and image layer started
+Owner: start a design proposal for content layers (option b), build generic alignment and the image layer; style sheets are an idea for later.
