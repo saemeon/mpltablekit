@@ -34,11 +34,11 @@ Owner (2026-12-18): expand the gallery and build what the ideas need, while 0.2 
 Goal (owner, 2026-12-18): one simple pattern under the whole package, clearly defined, so a user's own verb is equal to a built-in one. Pattern draft: `devdocs/architecture.md`, "Verb pattern".
 
 #### Verb pattern decided
-done when: the return rule is decided, the draft in `devdocs/architecture.md` is marked load-bearing
+done when: the return rule is decided (done), the draft in `devdocs/architecture.md` is marked load-bearing
 - [x] Owner (2026-12-18): likes the pattern.
 - [x] Owner (2026-12-18): verbs return the selection, so they chain (`t.loc[...].shade().outline()`); the layers stay reachable through the table (registry, see "Base layers complete and composable").
-- [ ] Q: Do the `add_*` verbs (they add a separate object: `add_axes`, `add_row_axes`, `add_column_axes`, `add_bracket`, `add_badge`, `add_connection`, `add_color_key`, `add_footnote`) return what they add instead of the selection? Axes are the one case where the result is always needed.
-  - proposed: yes; the family rule then reads "a plain verb returns the selection, an `add_*` verb returns what it adds"
+- [x] Owner (2026-12-18): a plain verb returns the selection; an `add_*` verb returns what it adds (e.g. `add_axes` its Axes, `add_bracket` its layer).
+- [ ] Mark the "Verb pattern" section in `devdocs/architecture.md` load-bearing once the base-layer design is approved (it fixes the registry).
 
 #### Verb toolkit public
 done when: the verbs need no private name from another module, a test checks the imports of every verb module, and the drawing-order bands are public

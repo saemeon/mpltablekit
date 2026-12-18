@@ -340,3 +340,6 @@ Owner: the base-layer level must be complete, with atomic elements and collectio
 
 ## [2026-12-18] decision | Verbs return the selection
 Owner: yes to chaining; verbs return the selection, layers stay reachable through a table registry. Open: whether `add_*` verbs return what they add (proposed yes).
+
+## [2026-12-18] decision | add_* verbs return what they add
+Owner: yes. Family rule: a plain verb returns the selection; an `add_*` verb returns what it adds.
