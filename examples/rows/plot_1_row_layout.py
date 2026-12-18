@@ -59,9 +59,9 @@ print("empty rows:", layout.empty_rows)
 # in bold and leaves the empty row blank.
 
 
-def draw(data, height):
+def draw(data, figsize):
     """Draw a frame with indented row labels."""
-    fig, ax = plt.subplots(figsize=(6, height))
+    fig, ax = plt.subplots(figsize=figsize)
     ax.axis("off")
     _ = mtl.table(
         data,
@@ -73,7 +73,9 @@ def draw(data, height):
     )
 
 
-draw(data, 4.2)
+draw(data, (6, 4.2))
+
+_ = plt.tight_layout()
 
 # %%
 # Repeated keys with ``"_"`` markers
@@ -95,6 +97,6 @@ data = pd.DataFrame(
     {"2024": [161, 29, None, 140, 25], "2025": [154, 31, None, 133, 27]},
     index=index,
 )
-draw(data, 3)
+draw(data, (4.5, 3.2))
 
 _ = plt.tight_layout()

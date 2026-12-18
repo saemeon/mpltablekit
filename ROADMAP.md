@@ -2,7 +2,6 @@
 Styled overlay layers (span cells, shading, multi-level headers) for matplotlib, blume and plottable tables.
 
 ## In progress
-- [ ] [Fewer gallery examples](#fewer-gallery-examples)
 ## Todo
 - [ ] [Explicit row structure](#explicit-row-structure)
 - [ ] [Under the hood docs page](#under-the-hood-docs-page)
@@ -10,6 +9,7 @@ Styled overlay layers (span cells, shading, multi-level headers) for matplotlib,
 ## Review
 - [ ] [Set draws through layers](#set-draws-through-layers)
 ## Ideas
+- Gallery: 26 public names have no example (lists in the consolidation handover); the header-presets and row-styles grids of four small tables have small text.
 - Bug (gallery worker, 2026-12-18, on main): a `span` over a header cell draws its label in black, normal weight, losing the header's text style; the span text should take the covered header cell's text properties. Needs a regression test.
 - Themes: public `Theme` and `register_theme` once a second theme exists (owner-approved wait). The report theme writes integer years as "2,024"; a year rule or `formats=` (theme worker, known limit).
 - Frame (frame worker): subtitle (great_tables `tab_header(subtitle=)`); table number ("Table 1:"); caption below; hanging indent for wrapped footnotes; wrapped frame texts need two `tight_layout` passes (one pass measures the pre-layout width), so `set_title` wraps only with `wrap=True`.
@@ -79,12 +79,6 @@ done when: on a plain index, `t.rows[...].indent(steps=1)` indents labels and `t
 - [x] Plan written (`devdocs/design-row-structure.md`, recommends verbs). Owner answered: inserts only before styling; `insert_*` returns the new title row; `indent` counts relative steps.
 - [ ] Q: model (verbs, verbs now + group column later, row spec in `table()`, MultiIndex builder)? Owner: discuss later. Then questions 5-8 of the plan.
 - [ ] Before the gallery cleanup.
-
-#### Fewer gallery examples
-done when: the gallery shows the same features in about 35 examples instead of 68, each section opens with one rich example; owner approved the plan first
-- [x] Owner (2026-12-18): too many examples; show as much with fewer. Plan approved 2026-12-18.
-- [ ] Plan (68 -> about 35; each section opens with one rich example; no feature loses its example): Tables 6->3 (first table; formats + mathtext + number formats; sizes and small multiples); Selections 8->3 (selectors and keys; `set` with functions and shortcuts; conditions and levels); Headers 5->3 (presets + options; periods + column types; coloured groups); Rows 5->3 (presets + zebra + custom style; row MultiIndex; title rows); Layers 15->6 (basics; heat + highlights; bars/icons/ratings/status; footnotes + brackets; images; own layers; matrices and calendars move to showcases); Charts in cells 4->2 (sparklines + bars; axes over span + win/loss); Alignment + chart links 8->4; Back ends + Styler 3->2; Showcases 14->9 (best design, creative and matrix tables).
-- [ ] Owner (2026-12-18): start now; the rows section is updated again once row structure is decided.
 
 #### Under the hood docs page
 done when: a docs page shows the five levels (engine, drawn table, bridge, base layers, verbs) as a diagram with one paragraph each, and how an own verb fits in; after base-layer step C, so it shows the final return types

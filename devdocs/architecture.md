@@ -67,7 +67,7 @@ For agents, the build also writes `llms.txt` (an index, llmstxt.org), `llms-full
 
 ## Gallery
 
-sphinx-gallery (`docs/conf.py` → `sphinx_gallery_conf`) runs every `plot_*.py` under `examples/` recursively and writes the pages to `docs/auto_examples/` (generated, gitignored). One subfolder is one section. Sections follow `subsection_order` in `docs/conf.py`, a tour from a first table to other back ends, then the import from a pandas Styler (owner, 2026-12-18: the docs lead with selections; the Styler is an import route, not a main way in); a new folder must be added there. Examples within a section sort by file name (`FileNameSortKey`). The scraper `docs/_scraper.py` saves each figure with `bbox_inches="tight"`, so the cards show little empty space.
+sphinx-gallery (`docs/conf.py` → `sphinx_gallery_conf`) runs every `plot_*.py` under `examples/` recursively and writes the pages to `docs/auto_examples/` (generated, gitignored). One subfolder is one section. Each section opens with one rich example and keeps few pages: a page shows several features in `# %%` cells rather than one feature per page (owner, 2026-12-18: 70 examples cut to 36). Sections follow `subsection_order` in `docs/conf.py`, a tour from a first table to other back ends, then the import from a pandas Styler (owner, 2026-12-18: the docs lead with selections; the Styler is an import route, not a main way in); a new folder must be added there. Examples within a section sort by file name (`FileNameSortKey`). The scraper `docs/_scraper.py` saves each figure with `bbox_inches="tight"`, so the cards show little empty space.
 
 ### Where files go
 
@@ -82,7 +82,8 @@ sphinx-gallery (`docs/conf.py` → `sphinx_gallery_conf`) runs every `plot_*.py`
 | Charts in cells | `examples/charts_in_cells/` |
 | Table aligned to an axes | `examples/alignment/` |
 | Links to charts (axes on cell centres, colour keys, connectors) | `examples/chart_links/` |
-| Creative showcases, mostly with a verb of the example's own (hand-drawn marks, marker pen, ribbon headers) | `examples/creative/` |
+| Report tables built to the design guidelines G1-G15 | `examples/design/` |
+| Showcases: matrices, calendars, and creative layers with a verb of the example's own (hand-drawn marks, marker pen, ribbon headers) | `examples/creative/` |
 | Integration with a table back end (blume, plottable) | `examples/integrations/` |
 | Known limitation or caveat | `examples/known_limitations/` (add it to `subsection_order`) |
 

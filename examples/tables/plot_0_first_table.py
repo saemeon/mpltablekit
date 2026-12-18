@@ -5,10 +5,11 @@ A table from a DataFrame
 ``mtl.table`` draws a DataFrame on an axes: the index becomes the row labels and the
 columns the header.
 
-The table shows the made-up visitors of five museums by season, in thousands. The
-preset ``booktabs`` draws rules above and below the header and at the bottom,
-``indented_rows`` aligns the row labels left, ``formats`` sets the display text of
-one column, and ``add_note`` writes below the table.
+The table shows the made-up visitors of five museums by season, in thousands.
+``theme="report"`` draws rules above and below the header and at the bottom, aligns
+text left and numbers right, and formats the numbers. ``formats`` sets the display
+text of one column, here with ``mtl.fmt_percent``. ``t.frame`` adds a title and a
+source line, and ``bold`` marks the busiest museum.
 """
 
 # %%
@@ -25,7 +26,7 @@ visitors = pd.DataFrame(
         "Winter": [29.3, 19.1, 15.0, 10.3, 6.7],
         "Change": [0.042, -0.013, 0.087, 0.021, -0.035],
     },
-    index=["Art", "Science", "History", "Design", "Toys"],
+    index=pd.Index(["Art", "Science", "History", "Design", "Toys"], name="Museum"),
 )
 
 fig, ax = plt.subplots(figsize=(6, 4.2))
@@ -33,25 +34,26 @@ ax.axis("off")
 t = mtl.table(
     visitors,
     ax=ax,
-    header=mtl.booktabs,
-    rows=mtl.indented_rows,
-    formats={"Change": "{:+.1%}"},
-    bbox=(0, 0.08, 1, 0.92),
+    theme="report",
+    formats={"Change": mtl.fmt_percent(1, sign=True)},
+    bbox=(0, 0, 1, 1),
     fontsize=11,
 )
-t.add_note("Visitors in thousands; change on last year.", pad=6)
+t.rows["Art"].bold()
+t.loc[:, "Change"].color(lambda v: "#c0504d" if v < 0 else None)
+t.frame.set_title("Museum visitors by season, in thousands")
+t.frame.set_source("Change on last year. Made-up data.")
 
 _ = plt.tight_layout()
 
 # %%
 # The defaults
 # ------------
-# Without ``header=``, the table has matplotlib's look: a box around each cell.
+# Without ``theme=`` or ``header=``, the table has matplotlib's look: a box around
+# each cell, every value as ``str(value)``.
 
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
-_ = mtl.table(
-    visitors, ax=ax, formats={"Change": "{:+.1%}"}, bbox=(0, 0, 1, 1), fontsize=11
-)
+_ = mtl.table(visitors, ax=ax, bbox=(0, 0, 1, 1), fontsize=11)
 
 _ = plt.tight_layout()

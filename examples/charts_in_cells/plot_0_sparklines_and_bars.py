@@ -1,0 +1,81 @@
+"""
+Sparklines, bars and ranges in a column
+=======================================
+
+``t.plot`` draws one small chart in each cell of a column: ``cell_sparkline`` for
+a sequence, ``cell_bar`` for a number and ``cell_range`` for a low, a high and a
+mean. The axes share their scale, so the charts compare across rows;
+``sharey=False`` gives each chart its own scale.
+"""
+
+# %%
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+
+import mpltablelayers as mtl
+
+rng = np.random.default_rng(7)
+cities = ["Northvale", "Bayside", "Sunford", "Highmoor", "Southport"]
+base = np.array([9.0, 11.5, 15.0, 5.5, 17.0])
+season = 8 * np.sin(np.linspace(-np.pi / 2, 3 * np.pi / 2, 12))
+monthly = base[:, None] + season + rng.normal(0, 1, (5, 12))
+weather = pd.DataFrame(
+    {
+        "Mean (°C)": monthly.mean(axis=1).round(1),
+        "Max (°C)": monthly.max(axis=1).round(1),
+        "Year": list(monthly),
+    },
+    index=cities,
+)
+
+fig, ax = plt.subplots(figsize=(6, 4.2))
+ax.axis("off")
+t = mtl.table(weather, ax=ax, bbox=(0, 0, 1, 1), fontsize=11)
+_ = t.plot("Year", mtl.cell_sparkline, pad=(-6, -4), color="#c0504d")
+
+_ = plt.tight_layout()
+
+# %%
+# Each line on its own scale
+# --------------------------
+# With ``sharey=False`` each line fills its cell: the shape of the year shows,
+# the level does not.
+
+fig, ax = plt.subplots(figsize=(6, 4.2))
+ax.axis("off")
+u = mtl.table(weather, ax=ax, bbox=(0, 0, 1, 1), fontsize=11)
+_ = u.plot("Year", mtl.cell_sparkline, sharey=False, pad=(-6, -4), color="#c0504d")
+
+_ = plt.tight_layout()
+
+# %%
+# Bars and ranges
+# ---------------
+# ``cell_bar`` draws one bar per row. The bars share one scale, so their lengths
+# compare across rows. The last column shows the range of the daily sales with
+# ``cell_range``: from the lowest to the highest day, with a dot at the mean.
+
+sales = pd.DataFrame(
+    {
+        "Sales (k)": [42.0, 35.5, 28.1, 19.4, 12.8, 7.3],
+        "Share": [42.0, 35.5, 28.1, 19.4, 12.8, 7.3],
+        "Daily (k)": [
+            (0.9, 2.1, 1.4),
+            (0.6, 1.9, 1.2),
+            (0.5, 1.4, 0.9),
+            (0.3, 1.1, 0.6),
+            (0.2, 0.7, 0.4),
+            (0.1, 0.5, 0.2),
+        ],
+    },
+    index=["Bakery", "Produce", "Dairy", "Drinks", "Snacks", "Household"],
+)
+
+fig, ax = plt.subplots(figsize=(6, 4.2))
+ax.axis("off")
+t = mtl.table(sales, ax=ax, bbox=(0, 0, 1, 1), fontsize=11)
+_ = t.plot("Share", mtl.cell_bar, pad=(-4, 0), color="#4a7ab5")
+_ = t.plot("Daily (k)", mtl.cell_range, pad=(-8, 0), color="#6a6a6a")
+
+_ = plt.tight_layout()

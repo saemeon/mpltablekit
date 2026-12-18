@@ -39,11 +39,11 @@ The only way to fill it is `RowLayout.from_frame(data)`, which reads the row ind
 
 | Form | Examples |
 |---|---|
-| MultiIndex with title levels (`title_rows`) | `design/plot_0_financial_summary`, `rows/plot_3_title_rows`, `tables/plot_1_formats_and_artists`, `selections/plot_3_set_properties`, README (`from_product`) |
-| MultiIndex with `None` parents (`indented_rows`) | `design/plot_2_regional_statistics`, `rows/plot_0_row_presets`, `rows/plot_1_row_layout`, `rows/plot_2_custom_row_style` |
-| `("_", None)` or `"_chart"` empty rows | `rows/plot_1_row_layout`, `rows/plot_2_custom_row_style`, `selections/plot_0_three_selectors`, `chart_links/plot_2_chart_row` |
-| `label_columns` (pivot look) | `selections/plot_5_levels_and_set_operations` |
-| `indented_rows` on a simple index | `tables/plot_0`, `plot_2`, `plot_3`, `headers/plot_0`, `plot_1` |
+| MultiIndex with title levels (`title_rows`) | `design/plot_0_financial_summary`, `rows/plot_2_title_rows`, `tables/plot_1_formats`, `selections/plot_1_set`, README (`from_product`) |
+| MultiIndex with `None` parents (`indented_rows`) | `rows/plot_0_row_styles`, `rows/plot_1_row_layout` |
+| `("_", None)` or `"_chart"` empty rows | `rows/plot_1_row_layout`, `rows/plot_0_row_styles`, `selections/plot_0_selectors_and_keys`, `chart_links/plot_0_cell_centres` |
+| `label_columns` (pivot look) | `selections/plot_2_conditions_and_levels`, `rows/plot_0_row_styles` |
+| `indented_rows` on a simple index | `tables/plot_1`, `plot_2`, `headers/plot_0`, `plot_1` |
 
 No example builds structure without the index.
 
@@ -300,11 +300,11 @@ t.titles["Revenue"]                         # unchanged: select a title row by i
 | Example | Change |
 |---|---|
 | `design/plot_0_financial_summary` | flat index, `insert_title` twice; plain-label selections (the ROADMAP done-when) |
-| `design/plot_2_regional_statistics` | flat index, `indent` on the districts |
-| `rows/plot_0`, `plot_1`, `plot_2`, `plot_3` | keep: they document the MultiIndex route. In the planned Rows 5 -> 3 merge, the title-rows page shows `insert_title` next to the MultiIndex form |
+| `design/plot_2_regional_statistics` | removed in the gallery consolidation (2026-12-18); show `indent` on districts in the rows section instead |
+| `rows/plot_0`, `plot_1`, `plot_2` | keep: they document the MultiIndex route. The title-rows page (`rows/plot_2_title_rows`) shows `insert_title` next to the MultiIndex form |
 | README | keep `from_product`: it is the shortest form |
 | `tables/*`, `headers/*`, `selections/*` | no change |
-| `chart_links/plot_2_chart_row` | keep `"_chart"`, or `t.iloc[-1].insert_space(where="below")` (open question 5) |
+| `chart_links/plot_0_cell_centres` (the chart row) | keep `"_chart"`, or `t.iloc[-1].insert_space(where="below")` (open question 5) |
 
 CHANGELOG: "Added" only; no breaking change.
 

@@ -12,30 +12,30 @@ mpltablelayers is heading for its first release, 0.1. This page lists each featu
 | Feature | Functions | Example |
 |---|---|---|
 | A table object from a DataFrame | `table`, `Table` | [A table from a DataFrame](auto_examples/tables/plot_0_first_table.rst) |
-| Cells selected by pandas keys (labels, tuples, slices, masks) and by drawn position, also with inserted rows and columns | `.loc`, `.iloc`, `.cells`, `Selection`, `empty_cols` | [Three selectors](auto_examples/selections/plot_0_three_selectors.rst) |
-| Cells selected by condition, as pandas: functions of the data, `pd.col` expressions, `where`; layers draw one shape per block, cell, box or region | `.loc`, `.rows`, `.header`, `Selection.where`, `per=` | [Selections by condition](auto_examples/selections/plot_4_conditions.rst) |
-| Each selection as a matplotlib transform: any artist, `annotate` or `ConnectionPatch` on cells | `Selection.transform` | [Cells as coordinates](auto_examples/selections/plot_2_cells_as_coordinates.rst) |
-| Header styles: presets and your own | `HeaderStyle`, `plain_header`, `booktabs`, `boxed`, `grouped` | [Header presets](auto_examples/headers/plot_0_header_presets.rst) |
-| Row styles: indent in em, title rows, one column per level | `RowStyle`, `indented_rows`, `title_rows`, `label_columns` | [Row presets](auto_examples/rows/plot_0_row_presets.rst) |
+| Cells selected by pandas keys (labels, tuples, slices, masks) and by drawn position, also with inserted rows and columns | `.loc`, `.iloc`, `.cells`, `Selection`, `empty_cols` | [Selectors and keys](auto_examples/selections/plot_0_selectors_and_keys.rst) |
+| Cells selected by condition, as pandas: functions of the data, `pd.col` expressions, `where`; layers draw one shape per block, cell, box or region | `.loc`, `.rows`, `.header`, `Selection.where`, `per=` | [Conditions and levels](auto_examples/selections/plot_2_conditions_and_levels.rst) |
+| Each selection as a matplotlib transform: any artist, `annotate` or `ConnectionPatch` on cells | `Selection.transform` | [Selectors and keys](auto_examples/selections/plot_0_selectors_and_keys.rst) |
+| Header styles: presets and your own | `HeaderStyle`, `plain_header`, `booktabs`, `boxed`, `grouped` | [Header presets and options](auto_examples/headers/plot_0_presets_and_options.rst) |
+| Row styles: indent in em, title rows, one column per level | `RowStyle`, `indented_rows`, `title_rows`, `label_columns` | [Row styles](auto_examples/rows/plot_0_row_styles.rst) |
 | Import from a pandas Styler: fills, bold, italic, colours, alignment, formats, hidden rows ([what it reads](styler.md)) | `table(styler)`, `read_styler` | [Draw a Styler](auto_examples/styler/plot_0_draw_styler.rst) |
-| Charts in cells: an axes over a cell or a span; sparklines, bars with a shared scale | `add_axes`, `plot_column`, `cell_bar`, `cell_sparkline`, `cell_dot`, `cell_range` | [Sparklines](auto_examples/charts_in_cells/plot_0_sparklines.rst) |
+| Charts in cells: an axes over a cell or a span; sparklines, bars with a shared scale | `add_axes`, `plot_column`, `cell_bar`, `cell_sparkline`, `cell_dot`, `cell_range` | [Sparklines, bars and ranges](auto_examples/charts_in_cells/plot_0_sparklines_and_bars.rst) |
 | A frame around the grid: title, notes, footnote list, source, wrapped at the table width | `Table.frame`, `Frame` | [Financial summary](auto_examples/design/plot_0_financial_summary.rst) |
-| Layers on a selection: shade, span, outlines (box, round, ellipse, circle), rules, heat colouring, notes, annotations | `shade`, `span`, `outline`, `rule`, `heat`, `add_note`, `annotate` | [Layers on a table](auto_examples/layers/plot_0_configurations.rst), [Heat](auto_examples/layers/plot_1_heat.rst), [Life calendar](auto_examples/layers/plot_life_calendar.rst) |
-| Base layers and own layers, one per cell with `map_cells` | `PatchLayer`, `PathLayer`, `TextLayer`, `AxesLayer`, `LinkLayer`, `map_cells`, `selection_transform` | [Base layers](auto_examples/layers/plot_2_base_layers.rst), [Own layer](auto_examples/layers/plot_3_own_layer.rst) |
-| Display text per column, whole rows, the artists a table added | `formats=`, `Table.rows`, `Table.artists` | [Formats and artists](auto_examples/tables/plot_1_formats_and_artists.rst) |
-| Mathtext in cells (`$...$`) | matplotlib text | [Mathtext in cells](auto_examples/tables/plot_2_mathtext.rst) |
-| Colours per header group: a span with its own fill over each top-level group | `Table.header`, `span` | [Coloured header groups](auto_examples/headers/plot_3_coloured_groups.rst) |
-| blume tables, with styles and every layer | `table(..., backend="blume")` | [blume](auto_examples/integrations/plot_1_blume_layers.rst) |
-| plottable tables: selections and every layer but `span` | `Table.wrap` | [plottable](auto_examples/integrations/plot_2_plottable_layers.rst) |
-| Table aligned to an axes, another table or the figure: column edges below an x axis (dates too), rows beside horizontal bars | `align_columns`, `align_rows`, `align_below`, `align_beside` | [Below a time series](auto_examples/alignment/plot_0_table_below_time_series.rst), [Beside bars](auto_examples/alignment/plot_1_labels_beside_bars.rst), [Under monthly bars](auto_examples/alignment/plot_2_tables_under_monthly_bars.rst) |
+| Layers on a selection: shade, span, outlines (box, round, ellipse, circle), rules, heat colouring, notes, annotations | `shade`, `span`, `outline`, `rule`, `heat`, `add_note`, `annotate` | [Shade, span, outlines, rules and notes](auto_examples/layers/plot_0_basics.rst), [Heat and highlights](auto_examples/layers/plot_1_heat_and_highlights.rst), [Calendars](auto_examples/creative/plot_calendars.rst) |
+| Base layers and own layers, one per cell with `map_cells` | `PatchLayer`, `PathLayer`, `TextLayer`, `AxesLayer`, `LinkLayer`, `map_cells`, `selection_transform` | [Base layers and layers of your own](auto_examples/layers/plot_5_own_layers.rst) |
+| Display text per column, whole rows, the artists a table added | `formats=`, `Table.rows`, `Table.artists` | [Formats, themes and the added artists](auto_examples/tables/plot_1_formats.rst) |
+| Mathtext in cells (`$...$`) | matplotlib text | [Formats, themes and the added artists](auto_examples/tables/plot_1_formats.rst) |
+| Colours per header group: a span with its own fill over each top-level group | `Table.header`, `span` | [Coloured header groups](auto_examples/headers/plot_2_coloured_groups.rst) |
+| blume tables, with styles and every layer | `table(..., backend="blume")` | [Other back ends](auto_examples/integrations/plot_0_back_ends.rst) |
+| plottable tables: selections and every layer but `span` | `Table.wrap` | [Other back ends](auto_examples/integrations/plot_0_back_ends.rst) |
+| Table aligned to an axes, another table or the figure: column edges below an x axis (dates too), rows beside horizontal bars | `align_columns`, `align_rows`, `align_below`, `align_beside` | [Tables aligned to charts](auto_examples/alignment/plot_0_tables_aligned_to_charts.rst) |
 
 ## Header and row layouts
 
 | Feature | Functions | Example |
 |---|---|---|
-| Header levels from `Period` columns (the year above) | `HeaderLayout.from_columns`, `expand_periods` | [Period columns](auto_examples/headers/plot_1_period_columns.rst) |
-| Break rules for header spans | `breaks_frequency`, `breaks_empty_labels` | [Period columns](auto_examples/headers/plot_1_period_columns.rst) |
-| Header levels from timestamp, interval and text columns | `expand_datetimes`, `expand_intervals`, `expand_split`, `expand_auto` | [Column types](auto_examples/headers/plot_2_column_types.rst) |
+| Header levels from `Period` columns (the year above) | `HeaderLayout.from_columns`, `expand_periods` | [Header levels from column types](auto_examples/headers/plot_1_column_types.rst) |
+| Break rules for header spans | `breaks_frequency`, `breaks_empty_labels` | [Header levels from column types](auto_examples/headers/plot_1_column_types.rst) |
+| Header levels from timestamp, interval and text columns | `expand_datetimes`, `expand_intervals`, `expand_split`, `expand_auto` | [Header levels from column types](auto_examples/headers/plot_1_column_types.rst) |
 | Row labels from a row MultiIndex: indent, parents, titles, empty rows, `"_"` markers | `RowLayout.from_frame` | [Row labels](auto_examples/rows/plot_1_row_layout.rst) |
 
 ## Later
