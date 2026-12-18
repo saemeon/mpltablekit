@@ -3,9 +3,10 @@ Styled overlay layers (span cells, shading, multi-level headers) for matplotlib,
 
 ## In progress
 - [ ] [Table frame](#table-frame)
-## Todo
-- [ ] [Report theme](#report-theme)
 - [ ] [Content layers B1](#content-layers-b1)
+## Todo
+- [ ] [Fewer gallery examples](#fewer-gallery-examples)
+- [ ] [Report theme](#report-theme)
 - [ ] [Under the hood docs page](#under-the-hood-docs-page)
 - [ ] [Own-verb gallery example](#own-verb-gallery-example)
 ## Review
@@ -73,6 +74,11 @@ Owner (2026-12-18): one short path from a plain DataFrame to a finished-looking 
 
 #### Table frame
 done when: `t.frame` holds what surrounds the grid, as LaTeX's table environment does: `set_title`, `add_note`, `set_source`; today's `add_note(side="above")` and footnote list are reachable through it; the design examples use it
+
+#### Fewer gallery examples
+done when: the gallery shows the same features in about 35 examples instead of 68, each section opens with one rich example; owner approved the plan first
+- [ ] Owner (2026-12-18): too many examples; show as much with fewer.
+- [ ] After the table frame and the report theme, which still change the examples.
 
 #### Report theme
 done when: `mtl.table(df, theme="report")` gives a finished table: formats by data type, alignment by data type, booktabs rules, index name in the corner; default output unchanged; two or three design examples redone and their line counts compared
