@@ -9,10 +9,14 @@ Styled overlay layers (span cells, shading, multi-level headers) for matplotlib,
 - [ ] [Verb pattern decided](#verb-pattern-decided)
 - [ ] [Set takes a function of the value](#set-takes-a-function-of-the-value)
 - [ ] [Own-verb gallery example](#own-verb-gallery-example)
-- [ ] [Engine import without matplotlib](#engine-import-without-matplotlib)
 ## Review
 - [ ] [Set draws through layers](#set-draws-through-layers)
 ## Ideas
+- Core: shared scales: one `Normalize` plus colormap object shared by `heat`, `data_bars`, `icons`, `cell_bar` and across tables, with one legend or colorbar. Coordinator idea (2026-12-18), owner sees the direction as right.
+- Core: placement inside a cell: a sub-box of a selection (`loc`, `size`, `pad`) that every layer can use, e.g. `sel.subbox("right", width=12)`, for badges in a corner, icon beside text, image plus text. Coordinator idea (2026-12-18).
+- Core: tables that share a layout (column widths or row heights) and stay in sync, e.g. a summary table above a detail table. Coordinator idea (2026-12-18).
+- Outputs: chartir's M14 (log of applied verbs) deferred to the table outputs design; `Table.layers` with labels may cover most of it. Owner (2026-12-18).
+- Engine: importing `Cells` and `TableSpec` without matplotlib (lazy `__init__` or a separate package). Owner (2026-12-18): later.
 - Layers: `ImageLayer` and `images` always centre the image; a `loc=` option as `icons` has would put a flag beside a text in the same cell. Cell texts draw over images (the example hides a column's text with `formats`). From the image-layer worker.
 - Layout: the table layout runs twice per draw (the layout trigger, then matplotlib's `Table.draw`); it is 0.08 s of a 0.36 s draw on 50x20. Run it once per draw. From the content-layer proposal (2026-12-18).
 - Styles: style sheets, a named set of defaults (cell look, header style, row style, layers such as rules) applied on top of the default cells, as matplotlib's style sheets; today `HeaderStyle`, `RowStyle`, `CellStyle` and presets such as `booktabs` cover parts of it. Later, after content layers: defaults could themselves become layers. Owner (2026-12-18): think about later.
@@ -52,7 +56,8 @@ done when: the return rule is decided (done), the draft in `devdocs/architecture
 
 #### Set takes a function of the value
 done when: every property of `Selection.set` takes a callable, called once per cell with the cell's value; cells without a value follow one documented rule; tests and a gallery example
-- [ ] Owner (2026-12-18): yes, generic in `set`, no new name. Today `set(color=lambda v: ...)` raises ValueError. Open: cells without a value (header, label, NaN): skip them as `map_cells`' `na_action="ignore"` (proposed), or call with None.
+- [x] Owner (2026-12-18): yes, generic in `set`, no new name. The function gets the value, as pandas' `map`; the whole cell (a one-cell selection with value, keys, region, layers) on request.
+- [ ] Q: Every cell has a value (owner's idea): body = data, header = column label at its level, row label = row label at its level, title row = its title, empty rows and columns none. The function runs on every cell with a value; NaN skipped by default, `na_action=None` includes it (as pandas' `map`). Changes `Selection.values` for header, label and title cells (today None). OK?
 
 #### Base layers complete and composable
 done when: the owner approved a design for the base-layer level, and it is built: atoms and collections that nest and combine, enough for every built-in verb and the own-verb example
@@ -62,9 +67,9 @@ done when: the owner approved a design for the base-layer level, and it is built
 - [x] Owner (2026-12-18): A+B as one step, then C.
 - [x] A+B built (2026-12-18): live `LayerGroup` as a sequence with labels and `add`, `Layer.label`/`parent`/`update_positions()`, `Table.layers` registry. Not built: `Layer.zorder_band`, `set_zorder`.
 - [ ] C: return types (plain verbs return the selection, `add_*` what they add), after the owner answers the three questions below.
-- [ ] Q: `annotate` draws a separate arrow and text: keep it a plain verb (returns the selection) or rename it `add_annotation` (returns its layer)?
-- [ ] Q: `Selection.layers` (the layers on these cells) in scope, besides `Table.layers`?
-- [ ] Q: the colorbar of `heat` becomes `t.layers["heat"][-1].mappable`: accept, or a helper?
+- [x] Owner (2026-12-18): `annotate` stays, a plain verb returning the selection.
+- [x] Owner (2026-12-18): yes, `Selection.layers`: the layers on these cells (filter of `Table.layers` by position).
+- [x] Owner (2026-12-18): both: `heat(..., colorbar=True)` draws a colorbar (as seaborn's `cbar=True`), and `sel.layers["heat"][-1].mappable` for full control.
 
 #### Generic alignment
 done when: one function aligns table column edges (or row centres) to values in any coordinate system (an axis' data with numbers, dates or categories; another table's columns; the figure), `align_below` and `align_beside` are shorthands of it, and the default edges come from the axis instead of assuming categories at 0..n-1
@@ -84,16 +89,11 @@ Raised by the owner (2026-12-18) while reviewing the layer stack.
 #### Set draws through layers
 done when: a design proposal for content layers (option b: a layer in a cell tells the layout its size) is written and the owner decided whether `Selection.set` keeps changing the drawn table's own cells or draws everything as layers, with the drawn table as layout engine only
 - [x] Proposal: `devdocs/design-content-layers.md` (2026-12-18). Options: A status quo; B1 a contract (`Layer.set_in_layout`, `get_required_width(renderer)`, `get_required_height(renderer, width)`; a content layer sizes its row and column), 2-3 days, default output unchanged; B2 B1 plus a `CellContent` layer on matplotlib's `offsetbox` packers (`HPacker`, `VPacker`) for two-line and icon-plus-text cells, +2 days; C everything as layers, 1.5-2 weeks, high risk. Measured on 50x20: plain draw 0.36 s; cell texts moved into layers 0.33 s, so speed is not the argument against C. Recommended: B1 now, B2 next, C later; `Selection.set` keeps changing the drawn table's own cells; style sheets wait for neither.
-- [ ] Q: B1 now and B2 next, as recommended?
-- [ ] Q: Does a content layer hide the cell text (proposed), or draw beside it with both counted?
-- [ ] Q: `set(text=)` on a cell with a content layer: raise (proposed), or set the hidden text silently?
-- [ ] Q: A new public band `CONTENT_ZORDER` (2.51) under `span`, with `TextLayer(in_layout=True)` there (proposed)?
-- [ ] Q: `CellContent` on matplotlib's `offsetbox` (proposed), or a small packer of our own?
-
-#### Engine import without matplotlib
-done when: importing the engine's public names does not load matplotlib (a test in a fresh interpreter checks `sys.modules`); owner to decide the approach before work starts
-- [ ] Found by the house package's table port (2026-12-18): `import mpltablelayers` loads the drawing modules, so `Cells` and `TableSpec` pull in matplotlib; the house package's core must not import matplotlib and uses a lazy import as an exception for now.
-- [ ] Options: (a) a lazy package `__init__` (PEP 562 `__getattr__`) so `from mpltablelayers import Cells` loads only `_select`; (b) the engine as a package of its own. (a) keeps the flat interface and is small; (b) is the later extraction.
+- [x] Owner (2026-12-18): B1 now, B2 next; C (everything as layers) later.
+- [x] Owner: a content layer hides the cell text.
+- [x] Owner: `set(text=)` on a cell with a content layer raises.
+- [x] Owner: new public band `CONTENT_ZORDER` (2.51) under `span`.
+- [x] Owner: `CellContent` on matplotlib's `offsetbox` packers.
 
 ### Other table outputs
 After 0.2 (owner, 2026-12-18). Besides the matplotlib figure, export a table to other tools; the house-package exporter comes first.
