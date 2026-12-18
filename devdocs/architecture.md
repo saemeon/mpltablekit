@@ -28,6 +28,18 @@ Each verb has a natural mode, stated in one sentence ("Natural mode: ...") at th
 - Verbs see only positions, never keys; the engine never draws. A new way to select then works with every verb, and a new verb with every selection. The one shared rule for verbs is how they draw on a selection with gaps (`per=`).
 - Input adapters (the Styler) apply through public verbs (`Selection.set`); nothing in the engine or the verbs knows them.
 
+## Verb pattern (draft for owner review, 2026-12-18)
+One pattern under every verb, built in or written by a user. Until the owner approves it, it describes the target, not the code.
+- **Signature.** `verb(selection, *args, per=..., **props) -> Layer`. The first parameter is a `Selection`; `props` are matplotlib properties of the artists.
+- **Reads only public members.** `selection.values`, `positions`, `iter_cells()`, `transform` (the cells' box as (0, 0)-(1, 1)), and what the verb toolkit makes public: the parts by `per=`, the axes, figure and table of a selection, the drawing-order bands.
+- **Splits by `per=` the same way.** A verb that can draw per cell, block or box loops over the parts of `per=`; a group-only verb takes no `per=` and raises `TypeError` on it. Its docstring names its natural mode.
+- **Values may be callables.** A property given as a callable is called once per cell with the cell's value (`map_cells`, and `Selection.set` once it takes callables).
+- **Draws through a base layer.** Artists live in selection coordinates and go into `PatchLayer`, `PathLayer`, `TextLayer`, `AxesLayer`, `LinkLayer` or a `LayerGroup`. The layer registers the artists with the table, so `remove()` and `Table.artists` work for every verb.
+- **Stacks by the public bands.** Fills, cell edges, rules, outlines, texts; never a literal z-order.
+- **Returns a layer.** Always a `Layer` (or `LayerGroup`), never a bare artist or `Axes`.
+- **Is a method too.** Each verb is a `Selection` method of the same name and signature (function = method rule), made by one mechanism that a user verb can use too.
+Not verbs: cell painters `cell_*(ax, value, ...)` draw into an axes from `add_axes`; table operations (`add_note`, `align_*`) take a `Table`; input adapters (`read_styler`, `expand_*`, `breaks_*`) produce keys or calls to public verbs.
+
 ## Modules of the engine
 
 | Module | Holds |

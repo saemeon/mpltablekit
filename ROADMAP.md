@@ -3,6 +3,10 @@ Styled overlay layers (span cells, shading, multi-level headers) for matplotlib,
 
 ## In progress
 ## Todo
+- [ ] [Verb pattern decided](#verb-pattern-decided)
+- [ ] [Verb toolkit public](#verb-toolkit-public)
+- [ ] [Verbs as methods by one mechanism](#verbs-as-methods-by-one-mechanism)
+- [ ] [Own-verb gallery example](#own-verb-gallery-example)
 - [ ] [Engine import without matplotlib](#engine-import-without-matplotlib)
 ## Review
 ## Ideas
@@ -24,6 +28,27 @@ Styled overlay layers (span cells, shading, multi-level headers) for matplotlib,
 
 ### Uses of the core
 Owner (2026-12-18): expand the gallery and build what the ideas need, while 0.2 finishes; the owner reviews the docs later. Names decided by the coordinator (pandas and matplotlib vocabulary), logged.
+
+### Pluggable verbs
+Goal (owner, 2026-12-18): one simple pattern under the whole package, clearly defined, so a user's own verb is equal to a built-in one. Pattern draft: `devdocs/architecture.md`, "Verb pattern".
+
+#### Verb pattern decided
+done when: the owner approved the draft in `devdocs/architecture.md` and it is marked load-bearing
+- [ ] Q: Should `add_axes`, `add_row_axes` and `add_column_axes` return an `AxesLayer` (with `.ax`) instead of an `Axes`, so every verb returns a layer? Breaking; alpha allows a hard cut.
+  - proposed: yes, hard cut in 0.3
+
+#### Verb toolkit public
+done when: the verbs need no private name from another module, a test checks the imports of every verb module, and the drawing-order bands are public
+- [ ] Audit (coordinator, 2026-12-18): `brackets` uses `layers._axes`, `_figure`, `_place`, `_table`, `_refuse_per`, `_split`; `links` uses `_axes`, `_figure`, `_place`, `_table`; `footnotes` uses `layers._stack_below` and `_backend.get_axes`; `span` and `rule` use `TABLE_ZORDER` and `OUTLINE_ZORDER`. Own-module helpers (`_extreme`, `_icon_layers`, `_shade`) are fine.
+- [ ] Public: the parts of a selection by `per=` (now `_split`), its axes, figure and table (now `_axes`, `_figure`, `_table`), the drawing-order bands (now constants in `_backend.py` and `_styles.py`). Names by the coordinator, logged.
+
+#### Verbs as methods by one mechanism
+done when: the `Selection` methods are made from the functions with their signatures (IDE completion, `help`), and a user can register a verb of their own as a method
+- [ ] Replaces the 27 hand-written `(*args, **kwargs)` delegates in `grid.py`. Form to decide with the owner: a direct method, or an accessor as pandas' `register_dataframe_accessor` (`sel.mine.verb()`).
+
+#### Own-verb gallery example
+done when: a gallery example writes a verb with `per=`, a callable property and a drawing-order band, and registers it as a method; only public names
+- [ ] After the three items above.
 
 ### Public selection engine
 Owner (2026-12-18): go for the engine items; the house package's table builder will use the engine (mpltablelayers>=0.2.0, pandas 3) and imports from `_select` behind a guard test until a release has public names.
