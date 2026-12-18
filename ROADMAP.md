@@ -4,6 +4,7 @@ Styled overlay layers (span cells, shading, multi-level headers) for matplotlib,
 ## In progress
 - [ ] [Engine public API](#engine-public-api)
 ## Todo
+- [ ] [Engine import without matplotlib](#engine-import-without-matplotlib)
 ## Review
 ## Ideas
 - Layers: an outline on the outer edge of the table lies half outside it and looks thinner there (e.g. `layers/plot_6_highlights`); an inward offset of half the line width on outer edges would even it out. From the coordinator, merging the outlines worker.
@@ -26,6 +27,11 @@ Owner (2026-12-18): go for the engine items; the house package's table builder w
 done when: `Cells` and `TableSpec` are public (`__all__`, docstrings, smoke test); `Cells.rects()` gives the agreed block contract; the `GridLike` protocol and free functions work; no push or release without the owner
 - [ ] `Cells.rects()`: (row_start, row_stop, col_start, col_stop), 0-based, half-open, on the drawn grid with spans expanded; exact, disjoint, row-major. Tests by hand and a property test over random selections (union equals the selection, no overlap).
 - [ ] `GridLike` protocol in `_select/`: `index`, `columns`, `drawn_rows`, `drawn_cols` (tracks with `region: str`, `pos: int`), `title_labels`; the engine reads the grid through free functions; `TableSpec` gains `title_labels`.
+
+#### Engine import without matplotlib
+done when: importing the engine's public names does not load matplotlib (a test in a fresh interpreter checks `sys.modules`); owner to decide the approach before work starts
+- [ ] Found by the house package's table port (2026-12-18): `import mpltablelayers` loads the drawing modules, so `Cells` and `TableSpec` pull in matplotlib; the house package's core must not import matplotlib and uses a lazy import as an exception for now.
+- [ ] Options: (a) a lazy package `__init__` (PEP 562 `__getattr__`) so `from mpltablelayers import Cells` loads only `_select`; (b) the engine as a package of its own. (a) keeps the flat interface and is small; (b) is the later extraction.
 
 ### Other table outputs
 After 0.2 (owner, 2026-12-18). Besides the matplotlib figure, export a table to other tools; the house-package exporter comes first.
