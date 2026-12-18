@@ -74,7 +74,8 @@ Owner (2026-12-18): one short path from a plain DataFrame to a finished-looking 
 #### Explicit row structure
 done when: on a plain index, `t.rows[...].indent(steps=1)` indents labels and `t.rows[...].insert_title("Revenue")` adds a title row above the first selected row; both write the same row layout as the MultiIndex route, which stays; the row presets are renamed so `mtl.indent` can be the verb (`mtl.indent` -> `mtl.indented_rows`, `mtl.titles` -> `mtl.title_rows`, hard cut, alpha); the income statement example uses a plain index
 - [ ] Owner (2026-12-18): structure encoded in the data (None parents, "_" markers, title levels) is hard; a plain row label plus verbs should do. `insert_title` is the main verb, since a group name is usually not a row of its own; `as_title()` for an already empty row only, or dropped.
-- [ ] After content layers B1 (both touch the size pass); before the gallery cleanup.
+- [ ] Owner (2026-12-18): plan first, not sure yet how to model it. Planning session writes `devdocs/design-row-structure.md` (options, worked examples, recommendation, questions).
+- [ ] Before the gallery cleanup.
 
 #### Fewer gallery examples
 done when: the gallery shows the same features in about 35 examples instead of 68, each section opens with one rich example; owner approved the plan first
