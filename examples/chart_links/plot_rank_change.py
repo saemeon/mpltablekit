@@ -34,7 +34,7 @@ for ax, year in zip((ax_left, ax_right), sales, strict=True):
     ax.axis("off")
     frame = ranked[year].to_frame("Sold (kg)")
     tables[year] = mtl.table(frame, ax=ax, bbox=boxes[year], fontsize=11, edges="open")
-    _ = tables[year].header[0].rule("below")
+    tables[year].header[0].rule("below")
     ax.set_title(year, fontsize=11, fontweight="bold")
 left, right = tables["2025"], tables["2026"]
 _ = right.labels[:].set(ha="left")

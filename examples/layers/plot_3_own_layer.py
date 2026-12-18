@@ -44,6 +44,6 @@ def out_of_range(value):
     return "C3" if abs(value - 7.0) > 0.5 else "none"
 
 
-_ = mtl.map_cells(corner_mark, t.loc[:, :], color=out_of_range)
+mtl.map_cells(corner_mark, t.loc[:, :], color=out_of_range)
 
 _ = plt.tight_layout()

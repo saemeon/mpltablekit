@@ -50,7 +50,7 @@ def data_bars(
     pad: float = 2,
     zero_line: bool = True,
     **props: Any,
-) -> LayerGroup:
+) -> Selection:
     """Draw a bar inside each cell, its length by the cell's value.
 
     Natural mode: per cell; one bar in each cell, no ``per=``.
@@ -86,10 +86,11 @@ def data_bars(
 
     Returns
     -------
-    LayerGroup
-        One `PatchLayer` per bar, labelled ``"bars"``, then one `PathLayer` per
-        zero line, labelled ``"zero_lines"``: ``group["bars"]`` and
-        ``group["zero_lines"]`` hold the two kinds apart.
+    Selection
+        `selection`, so verbs chain. ``selection.layers["data_bars"]`` holds a
+        `LayerGroup` of one `PatchLayer` per bar, labelled ``"bars"``, then one
+        `PathLayer` per zero line, labelled ``"zero_lines"``; ``group["bars"]``
+        and ``group["zero_lines"]`` hold the two kinds apart.
 
     Raises
     ------
@@ -127,8 +128,8 @@ def data_bars(
             line = PathLayer(cell, xy, pad=(-pad, 0), color="0.35", linewidth=0.8)
             line.set_label("zero_lines")
             lines.append(line)
-    group = LayerGroup(selection, [*bars, *lines], label="data_bars")
-    return group
+    LayerGroup(selection, [*bars, *lines], label="data_bars")
+    return selection
 
 
 def _icon_layers(
@@ -166,7 +167,7 @@ def icons(
     loc: str = "left",
     offset: float = 3,
     **props: Any,
-) -> LayerGroup:
+) -> Selection:
     """Draw an icon in each cell, chosen by the class of the cell's value.
 
     Natural mode: per cell; one icon in each cell, no ``per=``.
@@ -196,8 +197,9 @@ def icons(
 
     Returns
     -------
-    LayerGroup
-        One `TextLayer` per icon.
+    Selection
+        `selection`, so verbs chain. ``selection.layers["icons"]`` holds a
+        `LayerGroup` of one `TextLayer` per icon.
     """
     if len(glyphs) != len(thresholds) + 1:
         msg = (
@@ -215,7 +217,7 @@ def icons(
 
     group = _icon_layers(selection, pick, loc, offset, props)
     group.set_label("icons")
-    return group
+    return selection
 
 
 def delta_arrows(
@@ -227,7 +229,7 @@ def delta_arrows(
     loc: str = "left",
     offset: float = 3,
     **props: Any,
-) -> LayerGroup:
+) -> Selection:
     """Draw an up or a down arrow in each cell, by the sign of the cell's value.
 
     Natural mode: per cell; one arrow in each cell, no ``per=``.
@@ -252,8 +254,9 @@ def delta_arrows(
 
     Returns
     -------
-    LayerGroup
-        One `TextLayer` per arrow.
+    Selection
+        `selection`, so verbs chain. ``selection.layers["delta_arrows"]`` holds
+        a `LayerGroup` of one `TextLayer` per arrow.
     """
 
     def pick(value: float) -> tuple[str, Any] | None:
@@ -265,7 +268,7 @@ def delta_arrows(
 
     group = _icon_layers(selection, pick, loc, offset, props)
     group.set_label("delta_arrows")
-    return group
+    return selection
 
 
 def images(
@@ -275,7 +278,7 @@ def images(
     pad: Pad = 0,
     aspect: Literal["equal", "auto"] = "equal",
     **props: Any,
-) -> LayerGroup:
+) -> Selection:
     """Draw an image in each cell, chosen by the cell's value.
 
     Natural mode: per cell; one image in each cell, no ``per=``.
@@ -305,8 +308,9 @@ def images(
 
     Returns
     -------
-    LayerGroup
-        One `ImageLayer` per image, each labelled ``"image"``.
+    Selection
+        `selection`, so verbs chain. ``selection.layers["images"]`` holds a
+        `LayerGroup` of one `ImageLayer` per image, each labelled ``"image"``.
     """
 
     def pick(value: Any) -> _Image | None:
@@ -324,5 +328,5 @@ def images(
             continue
         cell = _cell(selection, position)
         layers.append(ImageLayer(cell, image, pad=pad, aspect=aspect, **props))
-    group = LayerGroup(selection, layers, label="images")
-    return group
+    LayerGroup(selection, layers, label="images")
+    return selection

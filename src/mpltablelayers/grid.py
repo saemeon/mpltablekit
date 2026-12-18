@@ -21,6 +21,7 @@ if TYPE_CHECKING:
     from matplotlib.transforms import Bbox, Transform
 
     from ._table import Table
+    from .layers import LayerGroup
 
 __all__ = ["Selection"]
 
@@ -265,6 +266,31 @@ class Selection(Cells):
         selection = Selection(self.spec, found, self.row_key, self.col_key, self.table)
         return selection
 
+    @property
+    def layers(self) -> LayerGroup:
+        """Layers of the table that overlap the selection, in the order added.
+
+        A layer overlaps if its selection shares at least one cell with this
+        selection; a layer over the whole table (e.g. a `heat` of all cells or a
+        note) is in the layers of every selection. The result is a view, as a
+        label lookup of `Table.layers`: ``sel.layers["shade"]`` selects by
+        label and ``sel.layers.remove()`` removes these layers, whole.
+
+        Raises
+        ------
+        ValueError
+            If the selection is not bound to a drawn table.
+        """
+        from .layers import LayerGroup
+
+        cells = set(self.positions)
+        found = [
+            layer
+            for layer in self.get_table().layers
+            if cells.intersection(layer.selection.positions)
+        ]
+        return LayerGroup._of(self, found)
+
     def _with(self, positions: tuple[Cell, ...]) -> Selection:
         # a plain Selection, also from a subclass such as _Titles
         return Selection(self.spec, positions, table=self.table)
@@ -276,85 +302,85 @@ class Selection(Cells):
 
     # Layers: one-line delegates to `layers`, imported late (matplotlib).
 
-    def shade(self, *args: Any, **kwargs: Any) -> Any:
+    def shade(self, *args: Any, **kwargs: Any) -> Selection:
         """Fill the box of the selection; see `mpltablelayers.shade`."""
         from . import layers
 
         return layers.shade(self, *args, **kwargs)
 
-    def span(self, *args: Any, **kwargs: Any) -> Any:
+    def span(self, *args: Any, **kwargs: Any) -> Selection:
         """Draw one cell over the selection; see `mpltablelayers.span`."""
         from . import layers
 
         return layers.span(self, *args, **kwargs)
 
-    def outline(self, *args: Any, **kwargs: Any) -> Any:
+    def outline(self, *args: Any, **kwargs: Any) -> Selection:
         """Outline the selection; see `mpltablelayers.outline`."""
         from . import layers
 
         return layers.outline(self, *args, **kwargs)
 
-    def annotate(self, *args: Any, **kwargs: Any) -> Any:
+    def annotate(self, *args: Any, **kwargs: Any) -> Selection:
         """Annotate a point of the selection; see `mpltablelayers.annotate`."""
         from . import layers
 
         return layers.annotate(self, *args, **kwargs)
 
-    def rule(self, *args: Any, **kwargs: Any) -> Any:
+    def rule(self, *args: Any, **kwargs: Any) -> Selection:
         """Draw a line along one edge; see `mpltablelayers.rule`."""
         from . import layers
 
         return layers.rule(self, *args, **kwargs)
 
-    def heat(self, *args: Any, **kwargs: Any) -> Any:
+    def heat(self, *args: Any, **kwargs: Any) -> Selection:
         """Fill each cell by its value; see `mpltablelayers.heat`."""
         from . import layers
 
         return layers.heat(self, *args, **kwargs)
 
-    def data_bars(self, *args: Any, **kwargs: Any) -> Any:
+    def data_bars(self, *args: Any, **kwargs: Any) -> Selection:
         """Draw a bar in each cell by its value; see `mpltablelayers.data_bars`."""
         from . import cellmarks
 
         return cellmarks.data_bars(self, *args, **kwargs)
 
-    def icons(self, *args: Any, **kwargs: Any) -> Any:
+    def icons(self, *args: Any, **kwargs: Any) -> Selection:
         """Draw an icon in each cell by its value; see `mpltablelayers.icons`."""
         from . import cellmarks
 
         return cellmarks.icons(self, *args, **kwargs)
 
-    def images(self, *args: Any, **kwargs: Any) -> Any:
+    def images(self, *args: Any, **kwargs: Any) -> Selection:
         """Draw an image in each cell by its value; see `mpltablelayers.images`."""
         from . import cellmarks
 
         return cellmarks.images(self, *args, **kwargs)
 
-    def delta_arrows(self, *args: Any, **kwargs: Any) -> Any:
+    def delta_arrows(self, *args: Any, **kwargs: Any) -> Selection:
         """Draw an arrow in each cell by its sign; see `mpltablelayers.delta_arrows`."""
         from . import cellmarks
 
         return cellmarks.delta_arrows(self, *args, **kwargs)
 
-    def highlight_max(self, *args: Any, **kwargs: Any) -> Any:
+    def highlight_max(self, *args: Any, **kwargs: Any) -> Selection:
         """Shade the largest values; see `mpltablelayers.highlight_max`."""
         from . import highlight
 
         return highlight.highlight_max(self, *args, **kwargs)
 
-    def highlight_min(self, *args: Any, **kwargs: Any) -> Any:
+    def highlight_min(self, *args: Any, **kwargs: Any) -> Selection:
         """Shade the smallest values; see `mpltablelayers.highlight_min`."""
         from . import highlight
 
         return highlight.highlight_min(self, *args, **kwargs)
 
-    def highlight_between(self, *args: Any, **kwargs: Any) -> Any:
+    def highlight_between(self, *args: Any, **kwargs: Any) -> Selection:
         """Shade values in a range; see `mpltablelayers.highlight_between`."""
         from . import highlight
 
         return highlight.highlight_between(self, *args, **kwargs)
 
-    def highlight_null(self, *args: Any, **kwargs: Any) -> Any:
+    def highlight_null(self, *args: Any, **kwargs: Any) -> Selection:
         """Shade missing values; see `mpltablelayers.highlight_null`."""
         from . import highlight
 

@@ -45,9 +45,9 @@ t = mtl.table(
     empty_cols=[6],
     formats={col: lambda v: "" if pd.isna(v) else f"{v:.0f}" for col in sales},
 )
-_ = t.cells[0, 7].span("Total")
-_ = t.header[0].rule("below")
-_ = t.rows["Trend"].rule("above", linewidth=0.5, color="0.6")
+t.cells[0, 7].span("Total")
+t.header[0].rule("below")
+t.rows["Trend"].rule("above", linewidth=0.5, color="0.6")
 # the chart row is three rows high, the column of totals 6 em wide
 _ = t.rows["Trend"].set(height=3)
 _ = t.cells[:, 7].set(width=6)

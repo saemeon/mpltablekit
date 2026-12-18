@@ -182,7 +182,7 @@ GREEN = RED[..., [1, 0, 2]]
 
 
 def test_images_picks_from_a_mapping(codes):
-    group = codes.loc[:, "flag"].images({"r": RED, "g": GREEN})
+    group = codes.loc[:, "flag"].images({"r": RED, "g": GREEN}).layers[-1]
     assert isinstance(group, mtl.LayerGroup)
     assert group.label == "images"
     # "c" is missing and "z" is not in the mapping: no image
@@ -202,7 +202,7 @@ def test_images_takes_a_function_of_the_value(codes):
         seen.append(value)
         return None if value == "g" else RED
 
-    group = mtl.images(codes.loc[:, "flag"], pick, aspect="auto", alpha=0.5)
+    group = mtl.images(codes.loc[:, "flag"], pick, aspect="auto", alpha=0.5).layers[-1]
     assert seen == ["r", "g", "z"]
     assert len(group) == 2
     assert all(layer.artist.get_alpha() == 0.5 for layer in group)

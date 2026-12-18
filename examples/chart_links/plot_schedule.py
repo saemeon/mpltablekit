@@ -39,7 +39,7 @@ drawn = tasks[["Lead"]].assign(**dict.fromkeys(months, ""))
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
 t = mtl.table(drawn, ax=ax, bbox=(0, 0, 1, 1), fontsize=11, edges="open")
-_ = t.header[0].rule("below")
+t.header[0].rule("below")
 _ = t.loc[:, months].set(visible_edges="L", edgecolor="0.85")
 _ = t.header[0, months].set(ha="center")
 

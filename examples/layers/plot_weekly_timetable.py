@@ -47,7 +47,7 @@ _ = t.cells[:, :].set(edgecolor="0.85")
 _ = t.labels[:].set(va="top")
 
 for day, first, last, course, kind in courses:
-    _ = t.loc[first:last, day].span(
+    t.loc[first:last, day].span(
         course, edgecolor="white", linewidth=2, fontsize=10, **looks[kind]
     )
 

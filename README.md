@@ -119,6 +119,9 @@ plt.show()
   needs jinja2 for `.style`.
 
 Every function also exists as a method: `mtl.shade(sel)` is `sel.shade()`.
+A plain verb returns the selection, so verbs chain (`sel.shade().outline()`);
+an `add_*` verb returns what it adds. The layers stay in `t.layers` and
+`sel.layers`, e.g. `t.layers["shade"][-1]`.
 
 ## Under the hood
 

@@ -110,6 +110,6 @@ def test_bands_keep_their_order():
 def test_builtin_verbs_draw_on_the_bands(t):
     sel = t.loc["x", "a"]
     assert mtl.span(sel).layers[0].artist.get_zorder() == mtl.SPAN_ZORDER
-    assert mtl.rule(sel).artist.get_zorder() == mtl.OUTLINE_ZORDER
-    assert mtl.outline(sel).artist.get_zorder() == mtl.OUTLINE_ZORDER
+    assert mtl.rule(sel).layers[-1].artist.get_zorder() == mtl.OUTLINE_ZORDER
+    assert mtl.outline(sel).layers[-1].artist.get_zorder() == mtl.OUTLINE_ZORDER
     assert mtl.TextLayer(sel, "a").artist.get_zorder() == mtl.TEXT_ZORDER

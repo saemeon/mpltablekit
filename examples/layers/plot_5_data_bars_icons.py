@@ -28,12 +28,12 @@ league = pd.DataFrame(
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
 t = mtl.table(league, ax=ax, bbox=(0, 0, 1, 1), fontsize=11)
-_ = t.loc[:, "Points"].data_bars(color="#e3eef8")
-_ = t.loc[:, "Goal diff"].data_bars()
-_ = t.loc[:, "Win %"].icons(
+t.loc[:, "Points"].data_bars(color="#e3eef8")
+t.loc[:, "Goal diff"].data_bars()
+t.loc[:, "Win %"].icons(
     [35, 50], ["●", "●", "●"], colors=["#c0504d", "0.75", "#4a7ab5"]
 )
-_ = t.loc[:, "Change"].delta_arrows()
+t.loc[:, "Change"].delta_arrows()
 
 _ = plt.tight_layout()
 
@@ -57,6 +57,6 @@ readings = pd.DataFrame(
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
 u = mtl.table(readings, ax=ax, bbox=(0, 0, 1, 1), fontsize=11)
-_ = u.loc[:, :].data_bars(vmin=-3, vmax=3, color="#a9c0dd")
+u.loc[:, :].data_bars(vmin=-3, vmax=3, color="#a9c0dd")
 
 _ = plt.tight_layout()

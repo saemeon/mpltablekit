@@ -30,9 +30,9 @@ t = mtl.table(
     edges="open",
 )  # fmt: skip
 # a scale up to twice the largest count keeps the fills light under the numbers
-_ = t.loc[:, :].heat("Blues", norm=Normalize(0, 2 * counts.to_numpy().max()))
+t.loc[:, :].heat("Blues", norm=Normalize(0, 2 * counts.to_numpy().max()))
 for kind in kinds:
-    _ = t.loc[kind, kind].outline(edgecolor="0.3", linewidth=1)
+    t.loc[kind, kind].outline(edgecolor="0.3", linewidth=1)
 
 _ = t.header[0, :].add_bracket(
     "above", "Predicted", depth=6, textprops={"fontweight": "bold"}

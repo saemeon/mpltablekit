@@ -44,7 +44,7 @@ t = mtl.table(
     edges="open",
     formats=dict.fromkeys(corr, "{:.2f}"),
 )
-_ = t.header[0].rule("below")
+t.header[0].rule("below")
 
 
 # One circle per cell. ``square=True`` makes the box the square around the cell,
@@ -61,6 +61,6 @@ def sign_color(value):
     return "#4a7ab5" if value > 0 else "#c0504d"
 
 
-_ = mtl.map_cells(circle, t.loc[:, :], value=abs, facecolor=sign_color)
+mtl.map_cells(circle, t.loc[:, :], value=abs, facecolor=sign_color)
 
 _ = plt.tight_layout()

@@ -31,7 +31,7 @@ def _hooks(t):
 
 
 def test_group_is_a_sequence_of_its_layers(t):
-    group = t.loc[:, :].shade(per="cell")
+    group = t.loc[:, :].shade(per="cell").layers[-1]
     assert len(group) == 4
     assert list(group) == group.layers
     assert group[0] is group.layers[0]
@@ -42,14 +42,14 @@ def test_group_is_a_sequence_of_its_layers(t):
 
 
 def test_a_slice_does_not_take_the_layers(t):
-    group = t.loc[:, :].shade(per="cell")
+    group = t.loc[:, :].shade(per="cell").layers[-1]
     part = group[:2]
     assert all(layer.parent is group for layer in part)
     assert len(group) == 4
 
 
 def test_group_artists_are_live(t):
-    group = t.loc[:, :].shade(per="cell")
+    group = t.loc[:, :].shade(per="cell").layers[-1]
     first = group[0]
     first.remove()
     assert len(group) == 3
@@ -59,14 +59,14 @@ def test_group_artists_are_live(t):
 
 
 def test_children_know_their_group(t):
-    group = t.loc[:, :].shade(per="cell")
+    group = t.loc[:, :].shade(per="cell").layers[-1]
     assert all(layer.parent is group for layer in group)
     assert group.parent is t.layers
 
 
 def test_add_moves_a_layer_into_the_group(t):
-    group = t.loc[:, :].shade(per="cell")
-    line = t.loc["x", "a"].rule()
+    group = t.loc[:, :].shade(per="cell").layers[-1]
+    line = t.loc["x", "a"].rule().layers[-1]
     assert line.parent is t.layers
     group.add(line)
     assert line.parent is group
@@ -76,7 +76,7 @@ def test_add_moves_a_layer_into_the_group(t):
 
 
 def test_remove_of_a_group_removes_every_layer(t):
-    group = t.loc[:, :].shade(per="cell")
+    group = t.loc[:, :].shade(per="cell").layers[-1]
     artists = group.artists
     group.remove()
     assert all(a.get_figure(root=False) is None for a in artists)
@@ -103,7 +103,7 @@ def test_verbs_label_their_layers(t):
 
 
 def test_a_label_selects_the_outermost_layers(t):
-    group = t.loc[:, :].shade(per="cell")
+    group = t.loc[:, :].shade(per="cell").layers[-1]
     t.loc["x", "a"].rule()
     shades = t.layers["shade"]
     assert list(shades) == [group]
@@ -112,7 +112,7 @@ def test_a_label_selects_the_outermost_layers(t):
 
 
 def test_data_bars_label_bars_and_zero_lines(t):
-    group = t.loc[:, :].data_bars()
+    group = t.loc[:, :].data_bars().layers[-1]
     assert group.get_label() == "data_bars"
     assert len(group["bars"]) == 4
     assert len(group["zero_lines"]) == 4
@@ -123,8 +123,8 @@ def test_data_bars_label_bars_and_zero_lines(t):
 
 
 def test_table_layers_hold_the_layers_in_the_order_added(t):
-    a = t.loc["x", :].shade()
-    b = t.loc["y", :].outline()
+    a = t.loc["x", :].shade().layers[-1]
+    b = t.loc["y", :].outline().layers[-1]
     assert list(t.layers) == [a, b]
     assert t.layers[-1] is b
     b.remove()
@@ -132,14 +132,14 @@ def test_table_layers_hold_the_layers_in_the_order_added(t):
 
 
 def test_table_artists_hold_each_artist_once(t):
-    group = t.loc[:, :].shade(per="cell")
+    group = t.loc[:, :].shade(per="cell").layers[-1]
     artists = t.artists
     assert len({id(a) for a in artists}) == len(artists)
     assert all(a in artists for a in group.artists)
 
 
 def test_heat_mappable_is_reachable_through_the_table(t):
-    group = t.loc[:, :].heat()
+    group = t.loc[:, :].heat().layers[-1]
     assert t.layers["heat"][-1].mappable is group.mappable
 
 
@@ -184,7 +184,7 @@ def test_layers_register_no_layout_hook_of_their_own(t):
 def test_round_outline_follows_a_resize(t):
     # without pad, the outline's box is the box of the cells, after any resize
     sel = t.loc[:, :]
-    layer = sel.outline("round")
+    layer = sel.outline("round").layers[-1]
     fig = t.artist.figure
     fig.set_size_inches(8, 6)
     fig.canvas.draw()

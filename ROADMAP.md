@@ -2,15 +2,14 @@
 Styled overlay layers (span cells, shading, multi-level headers) for matplotlib, blume and plottable tables.
 
 ## In progress
-- [ ] [Base layers complete and composable](#base-layers-complete-and-composable)
 ## Todo
 - [ ] [Under the hood docs page](#under-the-hood-docs-page)
-- [ ] [Verb pattern decided](#verb-pattern-decided)
 - [ ] [Set takes a function of the value](#set-takes-a-function-of-the-value)
 - [ ] [Own-verb gallery example](#own-verb-gallery-example)
 ## Review
 - [ ] [Set draws through layers](#set-draws-through-layers)
 ## Ideas
+- Gallery: examples still write `_ = sel.set(...)` and `_ = sel.add_*(...)`; `set` returns the selection, so the `_ =` before `set` can go. From the step-C worker.
 - Core: shared scales: one `Normalize` plus colormap object shared by `heat`, `data_bars`, `icons`, `cell_bar` and across tables, with one legend or colorbar. Coordinator idea (2026-12-18), owner sees the direction as right.
 - Core: placement inside a cell: a sub-box of a selection (`loc`, `size`, `pad`) that every layer can use, e.g. `sel.subbox("right", width=12)`, for badges in a corner, icon beside text, image plus text. Coordinator idea (2026-12-18).
 - Core: tables that share a layout (column widths or row heights) and stay in sync, e.g. a summary table above a detail table. Coordinator idea (2026-12-18).
@@ -46,29 +45,10 @@ Owner (2026-12-18): expand the gallery and build what the ideas need, while 0.2 
 ### Pluggable verbs
 Goal (owner, 2026-12-18): one simple pattern under the whole package, clearly defined, so a user's own verb is equal to a built-in one. Pattern draft: `devdocs/architecture.md`, "Verb pattern".
 
-#### Verb pattern decided
-done when: the return rule is decided (done), the draft in `devdocs/architecture.md` is marked load-bearing
-- [x] Owner (2026-12-18): likes the pattern.
-- [x] Owner (2026-12-18): verbs return the selection, so they chain (`t.loc[...].shade().outline()`); the layers stay reachable through the table (registry, see "Base layers complete and composable").
-- [x] Owner (2026-12-18): a plain verb returns the selection; an `add_*` verb returns what it adds (e.g. `add_axes` its Axes, `add_bracket` its layer).
-- [ ] Mark the "Verb pattern" section in `devdocs/architecture.md` load-bearing once the base-layer design is approved (it fixes the registry).
-
 #### Set takes a function of the value
 done when: every property of `Selection.set` takes a callable, called once per cell with the cell's value; cells without a value follow one documented rule; tests and a gallery example
 - [x] Owner (2026-12-18): yes, generic in `set`, no new name. The function gets the value, as pandas' `map`; the whole cell (a one-cell selection with value, keys, region, layers) on request.
 - [ ] Q: Every cell has a value (owner's idea): body = data, header = column label at its level, row label = row label at its level, title row = its title, empty rows and columns none. The function runs on every cell with a value; NaN skipped by default, `na_action=None` includes it (as pandas' `map`). Changes `Selection.values` for header, label and title cells (today None). OK?
-
-#### Base layers complete and composable
-done when: the owner approved a design for the base-layer level, and it is built: atoms and collections that nest and combine, enough for every built-in verb and the own-verb example
-- [ ] Owner (2026-12-18): the base-layer level must be complete, so the whole package stands on a powerful core: atomic elements and collections that can be combined again.
-- [ ] Today (coordinator audit): atoms `PatchLayer`, `PathLayer`, `TextLayer`, `AxesLayer`, `LinkLayer`; collection `LayerGroup`, which takes layers (so it nests) but copies their artists once at construction, has no `len`, iteration, indexing or adding, and no way to combine (`a | b`). Groups get ad hoc roles (`_DataBars.bars`, `.zero_lines`; `heat` sets `.mappable`). No public refit contract for artists that follow a resize. No registry of layers on the table (needed for chaining, see the return question).
-- [x] Design proposal: `devdocs/design-base-layers.md` (verb toolkit worker, 2026-12-18). Options: A live group, labels, `Table.layers` registry (about 1 day, additive); B A plus a refit contract `Layer.update_positions()` called by the table, replacing the `on_layout` closures (+1 day; also closes the gap that a user verb needs the unlisted `table.backend.on_layout`); C B plus the return types (+1 to 1.5 days, hard cut: 15 example files and 7 test files keep a returned layer). Recommended: A+B as one item, then C in the same release.
-- [x] Owner (2026-12-18): A+B as one step, then C.
-- [x] A+B built (2026-12-18): live `LayerGroup` as a sequence with labels and `add`, `Layer.label`/`parent`/`update_positions()`, `Table.layers` registry. Not built: `Layer.zorder_band`, `set_zorder`.
-- [ ] C: return types (plain verbs return the selection, `add_*` what they add), after the owner answers the three questions below.
-- [x] Owner (2026-12-18): `annotate` stays, a plain verb returning the selection.
-- [x] Owner (2026-12-18): yes, `Selection.layers`: the layers on these cells (filter of `Table.layers` by position).
-- [x] Owner (2026-12-18): both: `heat(..., colorbar=True)` draws a colorbar (as seaborn's `cbar=True`), and `sel.layers["heat"][-1].mappable` for full control.
 
 #### Under the hood docs page
 done when: a docs page shows the five levels (engine, drawn table, bridge, base layers, verbs) as a diagram with one paragraph each, and how an own verb fits in; after base-layer step C, so it shows the final return types

@@ -42,6 +42,12 @@ Index levels count as names, where pandas has no answer. In the row position, `p
 .. automethod:: Selection.set
 ```
 
+A plain verb returns the selection, so verbs chain: `t.loc[...].shade().outline()`. `Selection.layers` gives the layers drawn on the selection's cells.
+
+```{eval-rst}
+.. autoproperty:: Selection.layers
+```
+
 `Selection.where` keeps the selected cells that meet a condition, as pandas' `where`. The result may have gaps; layers then draw one shape per cell.
 
 Selections of the same table combine as `pandas.Index` does: `a | b` (cells of either), `a & b` (cells of both) and `a - b` (cells of `a` not in `b`). The result may have gaps.
@@ -157,7 +163,7 @@ The presets `indented_rows`, `title_rows` and `label_columns` are `RowStyle` val
 
 ## Verb toolkit
 
-A verb is a function `verb(selection, *args, per=..., **props) -> Layer`. The names below are what the built-in verbs use, so a verb of your own is equal to a built-in one: it splits the selection by `per=` with `Selection.split` (or refuses `per=` with `refuse_per`), places its artists on `selection.transform` and returns them as a `Layer`, which adds new artists to the table's axes.
+A verb is a function `verb(selection, *args, per=..., **props) -> Selection`. The names below are what the built-in verbs use, so a verb of your own is equal to a built-in one: it splits the selection by `per=` with `Selection.split` (or refuses `per=` with `refuse_per`), places its artists on `selection.transform` in a `Layer`, which adds new artists to the table's axes and joins `Table.layers`, and returns the selection, so it chains.
 
 ```{eval-rst}
 .. automethod:: Selection.get_table

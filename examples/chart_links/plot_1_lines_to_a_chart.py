@@ -63,7 +63,7 @@ t = mtl.table(
     edges="open",
     formats={"Visitors (k)": "{:.1f}"},
 )
-_ = t.header[0].rule("below")
+t.header[0].rule("below")
 t.artist.auto_set_column_width(range(3))
 
 # One line per row: xy=(1, 0.5) is the middle of the right edge of the row's

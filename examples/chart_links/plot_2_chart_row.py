@@ -41,8 +41,8 @@ t = mtl.table(
     cellLoc="center",
     edges="open",
 )
-_ = t.header[0].rule("below")
-_ = t.rows["Campus"].rule("below", linewidth=0.5, color="0.6")
+t.header[0].rule("below")
+t.rows["Campus"].rule("below", linewidth=0.5, color="0.6")
 
 # The chart row keeps its key: ``t.loc["_chart"]`` selects its month cells,
 # without the label column, and ``t.labels["_chart"]`` its label cell.

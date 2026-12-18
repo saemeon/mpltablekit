@@ -33,7 +33,7 @@ for ax, (city, rows) in zip(axes.flat, cities.items(), strict=True):
     t = mtl.table(
         frame, ax=ax, bbox=(0, 0, 1, 1), fontsize=10, cellLoc="center", edges="open"
     )
-    _ = t.loc[:, :].heat("RdBu_r", norm=norm)
+    t.loc[:, :].heat("RdBu_r", norm=norm)
     ax.set_title(city, loc="left", fontsize=10, fontweight="bold")
 
 _ = plt.tight_layout()

@@ -186,7 +186,7 @@ def test_artists_of_styles_and_layers_in_drawing_order(ax):
     assert gids == sorted(
         ["mtl-top-rule", "mtl-header-rule", "mtl-bottom-rule"] + ["mtl-title-text"] * 2
     )
-    shaded = t.rows["Goods"].shade("0.9")
+    shaded = t.rows["Goods"].shade("0.9").layers[-1]
     note = t.add_note("Source: made up.")
     artists = t.artists
     assert shaded.artist in artists
@@ -206,7 +206,7 @@ def test_artists_is_a_copy(ax):
 
 def test_artists_drop_removed_layers(ax):
     t = mtl.table(_frame(), ax=ax)
-    group = t.loc[:, "a"].heat()
+    group = t.loc[:, "a"].heat().layers[-1]
     note = t.add_note("x")
     assert len(t.artists) == 4 + 1
     group.remove()

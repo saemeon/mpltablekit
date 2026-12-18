@@ -489,19 +489,21 @@ def test_layer_per(flat, name, per, expected):
     selection = flat.loc[:, ["Q3", "Q4"]].where(
         np.array([[True, True], [False, False], [True, False], [False, False]])
     )
-    assert _cells_of(getattr(selection, name)(per=per)) == expected
+    assert _cells_of(getattr(selection, name)(per=per).layers[-1]) == expected
 
 
 @pytest.mark.parametrize("name", ["shade", "outline", "rule"])
 def test_layer_default_is_per_block(flat, name):
-    layer = getattr(flat.loc[["a", "c"], "Q4"], name)()
+    layer = getattr(flat.loc[["a", "c"], "Q4"], name)().layers[-1]
     assert _cells_of(layer) == [((1, 2),), ((3, 2),)]
 
 
 @pytest.mark.parametrize("name", ["shade", "outline", "rule"])
 def test_layer_draws_one_shape_without_gaps(flat, multi, name):
-    assert _cells_of(getattr(flat.loc[["a", "b"], "Q4"], name)()) == [((1, 2), (2, 2))]
-    assert len(_cells_of(getattr(multi.loc[:, ("2025", "H1")], name)())) == 1
+    layer = getattr(flat.loc[["a", "b"], "Q4"], name)().layers[-1]
+    assert _cells_of(layer) == [((1, 2), (2, 2))]
+    layer = getattr(multi.loc[:, ("2025", "H1")], name)().layers[-1]
+    assert len(_cells_of(layer)) == 1
 
 
 @pytest.mark.parametrize("name", ["shade", "rule"])
@@ -511,7 +513,7 @@ def test_layer_unknown_per_raises(flat, name):
 
 
 def test_shade_on_gaps_leaves_the_gap_free(flat):
-    group = flat.loc[["a", "c"], "Q4"].shade()
+    group = flat.loc[["a", "c"], "Q4"].shade().layers[-1]
     gap = flat.loc["b", "Q4"].get_window_extent()
     for layer in group.layers:
         box = _extent(layer)
@@ -541,7 +543,7 @@ def test_outline_region_follows_steps(flat):
     selection = flat.loc[:, ["Q3", "Q4"]].where(
         np.array([[True, True], [True, False], [False, False], [False, False]])
     )
-    layer = selection.outline(per="region")
+    layer = selection.outline(per="region").layers[-1]
     loops = _corners(layer)
     ax0, _, ax1, ay1 = _box(flat, 1, 1)
     _, by0, bx1, _ = _box(flat, 1, 2)
@@ -553,7 +555,7 @@ def test_outline_region_follows_steps(flat):
 
 
 def test_outline_region_of_a_rectangle_is_the_box(flat):
-    layer = flat.loc[["a", "b"], ["Q3", "Q4"]].outline(per="region")
+    layer = flat.loc[["a", "b"], ["Q3", "Q4"]].outline(per="region").layers[-1]
     assert type(layer.artist).__name__ == "Rectangle"
 
 
@@ -561,7 +563,7 @@ def test_outline_region_cells_touching_at_a_corner(flat):
     selection = flat.loc[:, ["Q3", "Q4"]].where(
         np.array([[True, False], [False, True], [False, False], [False, False]])
     )
-    loops = _corners(selection.outline(per="region"))
+    loops = _corners(selection.outline(per="region").layers[-1])
     assert [len(loop) for loop in loops] == [4, 4]
 
 
@@ -570,7 +572,7 @@ def test_outline_region_with_a_hole(flat):
     mask = np.ones((3, 3), dtype=bool)
     mask[1, 1] = False
     selection = flat.loc[["a", "b", "c"], :].where(mask)
-    loops = _corners(selection.outline(per="region"))
+    loops = _corners(selection.outline(per="region").layers[-1])
     assert [len(loop) for loop in loops] == [4, 4]
     x0, y0, x1, y1 = _box(flat, 2, 2)
     assert set(loops[1]) == {
@@ -580,7 +582,7 @@ def test_outline_region_with_a_hole(flat):
 
 def test_outline_region_pad(flat):
     selection = flat.loc[["a", "c"], "Q4"]
-    loops = _corners(selection.outline(per="region", pad=3))
+    loops = _corners(selection.outline(per="region", pad=3).layers[-1])
     x0, y0, x1, y1 = _box(flat, 1, 2)
     grow = 3 * flat.artist.figure.dpi / 72
     assert tuple(np.round((x0 - grow, y0 - grow), 3)) in loops[0]
@@ -588,7 +590,7 @@ def test_outline_region_pad(flat):
 
 
 def test_outline_region_follows_a_resize(flat):
-    layer = flat.loc[["a", "c"], "Q4"].outline(per="region")
+    layer = flat.loc[["a", "c"], "Q4"].outline(per="region").layers[-1]
     before = _corners(layer)
     flat.artist.figure.set_size_inches(8, 6)
     after = _corners(layer)
@@ -603,17 +605,17 @@ def test_outline_region_needs_kind_box(flat):
 
 
 def test_outline_round_on_gaps(flat):
-    group = flat.loc[["a", "c"], "Q4"].outline("round")
+    group = flat.loc[["a", "c"], "Q4"].outline("round").layers[-1]
     assert _cells_of(group) == [((1, 2),), ((3, 2),)]
 
 
 def test_heat_on_where_result(flat):
-    group = flat.loc[:, "Q4"].where(lambda d: d["Q4"] > 10).heat()
+    group = flat.loc[:, "Q4"].where(lambda d: d["Q4"] > 10).heat().layers[-1]
     assert _cells_of(group) == [((1, 2),), ((3, 2),)]
 
 
 def test_data_bars_on_where_result(flat):
-    group = flat.loc[:, "Q4"].where(lambda d: d["Q4"] > 10).data_bars()
+    group = flat.loc[:, "Q4"].where(lambda d: d["Q4"] > 10).data_bars().layers[-1]
     cells = {p for part in group.layers for p in part.selection.positions}
     assert cells == {(1, 2), (3, 2)}
 
@@ -625,7 +627,7 @@ def test_span_on_gaps_raises(flat):
 
 # verbs with per= whose shapes are a text: one annotation or badge per part
 _TEXT_VERBS = {
-    "annotate": lambda selection, **kw: selection.annotate("x", **kw),
+    "annotate": lambda selection, **kw: selection.annotate("x", **kw).layers[-1],
     "add_badge": lambda selection, **kw: selection.add_badge("new", **kw),
 }
 
@@ -691,7 +693,7 @@ def test_text_verb_unknown_per_raises(flat, name):
 
 
 def test_annotate_per_box_spans_the_gaps(flat):
-    layer = flat.loc[["a", "c"], "Q4"].annotate("x", per="box")
+    layer = flat.loc[["a", "c"], "Q4"].annotate("x", per="box").layers[-1]
     assert layer.selection.positions == ((1, 2), (3, 2))
 
 
@@ -716,7 +718,7 @@ def test_group_only_verbs_take_no_per(flat, name):
 def test_highlight_max_is_where_and_shade(flat):
     selection = flat.loc[:, ["Q3", "Q4"]]
     by_where = selection.where(lambda d: d == d.max()).positions
-    group = selection.highlight_max()
+    group = selection.highlight_max().layers[-1]
     assert {p for part in group.layers for p in part.selection.positions} == set(
         by_where
     )

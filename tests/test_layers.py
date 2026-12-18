@@ -76,7 +76,7 @@ def _grow(bounds, px, py=None):
 
 def test_shade_covers_cell_before_and_after_resize(drawn):
     t, fig, _ = drawn
-    layer = mtl.shade(t.loc["y", "b"], facecolor="red")  # drawn (2, 2)
+    layer = mtl.shade(t.loc["y", "b"], facecolor="red").layers[-1]  # drawn (2, 2)
     np.testing.assert_allclose(_extent(layer.artist, fig), _cell_px(2, 2))
     _resize(fig)
     np.testing.assert_allclose(_extent(layer.artist, fig), _cell_px(2, 2, 2 * W, 2 * H))
@@ -84,8 +84,8 @@ def test_shade_covers_cell_before_and_after_resize(drawn):
 
 def test_patch_sits_between_fill_and_text(drawn):
     t, _, _ = drawn
-    shade = mtl.shade(t.loc["x", "a"])
-    heat = mtl.heat(t.loc[:, "a"])
+    shade = mtl.shade(t.loc["x", "a"]).layers[-1]
+    heat = mtl.heat(t.loc[:, "a"]).layers[-1]
     assert FILL_ZORDER < shade.artist.get_zorder() < TABLE_ZORDER
     assert FILL_ZORDER < heat.layers[0].artist.get_zorder() < TABLE_ZORDER
 
@@ -105,11 +105,13 @@ EDGE = (W / 3, 1.5 / 3 * H)
 @pytest.mark.parametrize(
     "draw",
     [
-        lambda sel: sel.outline(edgecolor="red", linewidth=2),
-        lambda sel: sel.outline("round", edgecolor="red", linewidth=2),
-        lambda sel: mtl.highlight_max(sel, edgecolor="red", fill=False, linewidth=2),
+        lambda sel: sel.outline(edgecolor="red", linewidth=2).layers[-1],
+        lambda sel: sel.outline("round", edgecolor="red", linewidth=2).layers[-1],
+        lambda sel: mtl.highlight_max(
+            sel, edgecolor="red", fill=False, linewidth=2
+        ).layers[-1],
         lambda sel: mtl.PatchLayer(sel, facecolor="none", edgecolor="red", lw=2),
-        lambda sel: sel.rule("left", color="red", linewidth=2),
+        lambda sel: sel.rule("left", color="red", linewidth=2).layers[-1],
     ],
     ids=["outline", "round", "highlight", "facecolor-none", "rule"],
 )
@@ -128,7 +130,9 @@ def test_filled_patch_stays_below_the_cell_border(drawn):
 
 def test_box_pad_is_in_points_and_does_not_scale_with_figure(drawn):
     t, fig, _ = drawn
-    layer = mtl.outline(t.cells[1:3, 1:3], "box", pad=3)  # rows 1-2, cols 1-2
+    layer = mtl.outline(t.cells[1:3, 1:3], "box", pad=3).layers[
+        -1
+    ]  # rows 1-2, cols 1-2
     block = (W / 3, 0, W, 2 * H / 3)
     np.testing.assert_allclose(_extent(layer.artist, fig), _grow(block, 3 * PT))
     _resize(fig)
@@ -138,7 +142,7 @@ def test_box_pad_is_in_points_and_does_not_scale_with_figure(drawn):
 
 def test_pad_follows_dpi(drawn):
     t, fig, _ = drawn
-    layer = mtl.outline(t.loc["x", "a"], "box", pad=(6, 0))  # drawn (1, 1)
+    layer = mtl.outline(t.loc["x", "a"], "box", pad=(6, 0)).layers[-1]  # drawn (1, 1)
     fig.set_dpi(200)
     fig.canvas.draw()
     expected = _grow(_cell_px(1, 1, 2 * W, 2 * H), 6 * 200 / 72, 0)
@@ -147,7 +151,7 @@ def test_pad_follows_dpi(drawn):
 
 def test_ellipse_fills_padded_box(drawn):
     t, fig, _ = drawn
-    layer = mtl.outline(t.loc["y", "a"], "ellipse", pad=2)  # drawn (2, 1)
+    layer = mtl.outline(t.loc["y", "a"], "ellipse", pad=2).layers[-1]  # drawn (2, 1)
     assert not layer.artist.get_fill()
     np.testing.assert_allclose(
         _extent(layer.artist, fig), _grow(_cell_px(2, 1), 2 * PT), atol=1e-6
@@ -156,7 +160,9 @@ def test_ellipse_fills_padded_box(drawn):
 
 def test_circle_is_round_on_screen_before_and_after_resize(drawn):
     t, fig, _ = drawn
-    layer = mtl.outline(t.loc["x", "a"], "circle")  # drawn (1, 1): 400/3 x 100
+    layer = mtl.outline(t.loc["x", "a"], "circle").layers[
+        -1
+    ]  # drawn (1, 1): 400/3 x 100
     for scale in (1, 2):
         if scale == 2:
             _resize(fig)
@@ -169,7 +175,9 @@ def test_circle_is_round_on_screen_before_and_after_resize(drawn):
 
 def test_round_box_follows_cells_and_keeps_its_radius(drawn):
     t, fig, _ = drawn
-    layer = mtl.outline(t.loc["x", "b"], "round", pad=2, rounding=5)  # (1, 2)
+    layer = mtl.outline(t.loc["x", "b"], "round", pad=2, rounding=5).layers[
+        -1
+    ]  # (1, 2)
     patch = layer.artist
     np.testing.assert_allclose(_extent(patch, fig), _grow(_cell_px(1, 2), 2 * PT))
     assert patch.get_boxstyle().rounding_size == pytest.approx(5 * PT)
@@ -187,7 +195,7 @@ def test_add_patch_rejects_unknown_kind(drawn):
 
 def test_span_covers_block_and_centres_its_text(drawn):
     t, fig, _ = drawn
-    layer = mtl.span(t.cells[0, 1:3], "a and b")  # header row, cols 1-2
+    layer = mtl.span(t.cells[0, 1:3], "a and b").layers[-1]  # header row, cols 1-2
     rect, text = layer.artists
     block = (W / 3, 2 * H / 3, W, H)
     np.testing.assert_allclose(_extent(rect, fig), block)
@@ -201,7 +209,7 @@ def test_span_covers_block_and_centres_its_text(drawn):
 def test_span_takes_the_corner_cell_text_and_fill(drawn):
     t, _, _ = drawn
     t.artist[1, 1].set_facecolor("yellow")
-    layer = mtl.span(t.cells[1:3, 1])  # cells (1, 1) and (2, 1)
+    layer = mtl.span(t.cells[1:3, 1]).layers[-1]  # cells (1, 1) and (2, 1)
     rect, text = layer.artists
     assert text.get_text() == "1.0"
     np.testing.assert_allclose(rect.get_facecolor(), (1, 1, 0, 1))
@@ -232,7 +240,7 @@ def test_span_keeps_the_booktabs_top_rule_visible(backend):
 
 def test_rule_trimmed_below_header_before_and_after_resize(drawn):
     t, fig, _ = drawn
-    layer = mtl.rule(t.cells[0, :], "below", trim=6)
+    layer = mtl.rule(t.cells[0, :], "below", trim=6).layers[-1]
     for scale in (1, 2):
         if scale == 2:
             _resize(fig)
@@ -245,7 +253,7 @@ def test_rule_trimmed_below_header_before_and_after_resize(drawn):
 
 def test_rule_right_of_column(drawn):
     t, _, _ = drawn
-    line = mtl.rule(t.cells[:, 0], "right").artist
+    line = mtl.rule(t.cells[:, 0], "right").layers[-1].artist
     xy = line.get_transform().transform(line.get_xydata())
     np.testing.assert_allclose(xy, [(W / 3, 0), (W / 3, H)], atol=1e-9)
 
@@ -304,7 +312,7 @@ def test_annotate_has_matplotlib_signature_and_points_at_cell(drawn):
         (10, 0),
         textcoords="offset points",
         arrowprops={"arrowstyle": "->"},
-    )
+    ).layers[-1]
     ann = layer.artist
     for scale in (1, 2):
         if scale == 2:
@@ -360,7 +368,7 @@ def test_map_cells_one_layer_per_value_with_value_params(drawn):
         seen.append(value)
         return "red" if value > 1.5 else "blue"
 
-    group = mtl.map_cells(mtl.PatchLayer, t.loc[:, :], facecolor=color)
+    group = mtl.map_cells(mtl.PatchLayer, t.loc[:, :], facecolor=color).layers[-1]
     # b at y is missing: three cells of four
     assert seen == [1.0, 3.0, 2.0]
     assert len(group.layers) == 3
@@ -377,7 +385,9 @@ def test_map_cells_na_action_none_maps_missing_values_too(drawn):
         seen.append(value)
         return "red" if pd.isna(value) else "blue"
 
-    group = mtl.map_cells(mtl.PatchLayer, t.loc[:, :], facecolor=color, na_action=None)
+    group = mtl.map_cells(
+        mtl.PatchLayer, t.loc[:, :], facecolor=color, na_action=None
+    ).layers[-1]
     # all four cells, b at y (drawn (2, 2)) missing
     assert seen[:3] == [1.0, 3.0, 2.0]
     assert len(seen) == 4
@@ -389,7 +399,7 @@ def test_map_cells_na_action_none_maps_missing_values_too(drawn):
 
 def test_map_cells_na_action_ignore_is_the_default(drawn):
     t, _, _ = drawn
-    group = mtl.map_cells(mtl.PatchLayer, t.loc[:, :], na_action="ignore")
+    group = mtl.map_cells(mtl.PatchLayer, t.loc[:, :], na_action="ignore").layers[-1]
     assert len(group.layers) == 3
 
 
@@ -407,7 +417,7 @@ def test_map_cells_takes_a_user_layer_from_a_plain_artist(drawn):
             selection, Polygon([(0.5, 1), (1, 1), (1, 0.5)]), color=color
         )
 
-    group = mtl.map_cells(corner, t.loc["x", :], color="red")
+    group = mtl.map_cells(corner, t.loc["x", :], color="red").layers[-1]
     patch = group.layers[1].artist  # cell (1, 2)
     x0, y0, x1, y1 = _cell_px(1, 2)
     expected = ((x0 + x1) / 2, (y0 + y1) / 2, x1, y1)
@@ -416,7 +426,7 @@ def test_map_cells_takes_a_user_layer_from_a_plain_artist(drawn):
 
 def test_heat_colours_by_value_and_skips_missing(drawn):
     t, fig, _ = drawn
-    group = mtl.heat(t.loc[:, :], cmap="viridis")
+    group = mtl.heat(t.loc[:, :], cmap="viridis").layers[-1]
     cmap = matplotlib.colormaps["viridis"]
     # values 1, 3, 2 (missing skipped); scale 1..3
     expected = [cmap(0.0), cmap(1.0), cmap(0.5)]
@@ -428,7 +438,7 @@ def test_heat_colours_by_value_and_skips_missing(drawn):
 
 def test_heat_by_row_scales_each_row(drawn):
     t, _, _ = drawn
-    group = mtl.heat(t.loc["x", :], cmap="viridis", by="row")
+    group = mtl.heat(t.loc["x", :], cmap="viridis", by="row").layers[-1]
     cmap = matplotlib.colormaps["viridis"]
     got = [layer.artist.get_facecolor() for layer in group.layers]
     np.testing.assert_allclose(got, [cmap(0.0), cmap(1.0)])
@@ -437,7 +447,7 @@ def test_heat_by_row_scales_each_row(drawn):
 
 def test_heat_with_norm(drawn):
     t, _, _ = drawn
-    group = mtl.heat(t.loc["x", "a"], cmap="viridis", norm=Normalize(0, 4))
+    group = mtl.heat(t.loc["x", "a"], cmap="viridis", norm=Normalize(0, 4)).layers[-1]
     cmap = matplotlib.colormaps["viridis"]
     np.testing.assert_allclose(group.artist.get_facecolor(), cmap(0.25))
 
@@ -447,7 +457,7 @@ def test_heat_with_norm(drawn):
 
 def test_remove_takes_artists_out(drawn):
     t, _, ax = drawn
-    layer = mtl.span(t.cells[0, 1:3], "s")
+    layer = mtl.span(t.cells[0, 1:3], "s").layers[-1]
     n = len(ax.get_children())
     layer.remove()
     assert len(ax.get_children()) == n - 2
@@ -471,7 +481,8 @@ def test_remove_takes_artists_out(drawn):
 def test_selection_methods_delegate_to_layers(drawn, method, args, kind):
     t, fig, _ = drawn
     sel = t.loc["x", "a"]  # drawn (1, 1)
-    layer = getattr(sel, method)(*args)
+    assert getattr(sel, method)(*args) is sel
+    layer = sel.layers[-1]
     assert isinstance(layer, kind)
     assert layer.selection is sel
 
@@ -509,7 +520,7 @@ def _titled_px(row, col, w=W, h=H):
 def test_map_cells_one_artist_per_drawn_cell_across_title_rows(titled):
     t, fig = titled
     sel = t.iloc[:, 0]  # drawn rows 2, 3, 5, 6 of column 1; title row 4 between
-    group = mtl.map_cells(mtl.shade, sel)
+    group = mtl.map_cells(mtl.shade, sel).layers[-1]
     assert [layer.selection.positions for layer in group.layers] == [
         ((2, 1),),
         ((3, 1),),
@@ -526,7 +537,7 @@ def test_map_cells_one_artist_per_drawn_cell_across_title_rows(titled):
 
 def test_shade_on_selection_with_gap_covers_the_union_box(titled):
     t, fig = titled
-    layer = t.iloc[:, 0].shade()
+    layer = t.iloc[:, 0].shade().layers[-1]
     x0, y0, _, _ = _titled_px(6, 1)
     _, _, x1, y1 = _titled_px(2, 1)
     np.testing.assert_allclose(_extent(layer.artist, fig), (x0, y0, x1, y1))

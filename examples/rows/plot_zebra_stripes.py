@@ -37,7 +37,7 @@ fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
 t = mtl.table(departures, ax=ax, bbox=(0, 0, 1, 1), fontsize=11, edges="open")
 _ = t.rows[::2].set(facecolor="#e3eef8")
-_ = t.header[0].rule("below")
+t.header[0].rule("below")
 
 _ = plt.tight_layout()
 
@@ -52,6 +52,6 @@ ax.axis("off")
 t = mtl.table(departures, ax=ax, bbox=(0, 0, 1, 1), fontsize=11, edges="open")
 in_block = np.arange(len(departures)) // 2 % 2 == 0
 _ = t.rows[in_block].set(facecolor="#e3eef8")
-_ = t.header[0].rule("below")
+t.header[0].rule("below")
 
 _ = plt.tight_layout()

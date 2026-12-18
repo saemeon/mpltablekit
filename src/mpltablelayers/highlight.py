@@ -103,7 +103,7 @@ def highlight_max(
     facecolor: Any = HIGHLIGHT_COLOR,
     pad: Pad = 0,
     **props: Any,
-) -> LayerGroup:
+) -> Selection:
     """Shade the cells with the largest value, as ``Styler.highlight_max``.
 
     Natural mode: per cell; one patch on each cell that meets the condition, no
@@ -131,12 +131,13 @@ def highlight_max(
 
     Returns
     -------
-    LayerGroup
-        One `PatchLayer` per highlighted cell.
+    Selection
+        `selection`, so verbs chain. ``selection.layers["highlight_max"]`` holds
+        a `LayerGroup` of one `PatchLayer` per highlighted cell.
     """
     group = _extreme(selection, axis, "max", facecolor, pad, props)
     group.set_label("highlight_max")
-    return group
+    return selection
 
 
 def highlight_min(
@@ -146,7 +147,7 @@ def highlight_min(
     facecolor: Any = HIGHLIGHT_COLOR,
     pad: Pad = 0,
     **props: Any,
-) -> LayerGroup:
+) -> Selection:
     """Shade the cells with the smallest value, as ``Styler.highlight_min``.
 
     Natural mode: per cell; one patch on each cell that meets the condition, no
@@ -174,12 +175,13 @@ def highlight_min(
 
     Returns
     -------
-    LayerGroup
-        One `PatchLayer` per highlighted cell.
+    Selection
+        `selection`, so verbs chain. ``selection.layers["highlight_min"]`` holds
+        a `LayerGroup` of one `PatchLayer` per highlighted cell.
     """
     group = _extreme(selection, axis, "min", facecolor, pad, props)
     group.set_label("highlight_min")
-    return group
+    return selection
 
 
 def _ends(end: Any, n_groups: int, axis: int | None, name: str) -> list[float]:
@@ -209,7 +211,7 @@ def highlight_between(
     facecolor: Any = HIGHLIGHT_COLOR,
     pad: Pad = 0,
     **props: Any,
-) -> LayerGroup:
+) -> Selection:
     """Shade the cells with a value in a range, as ``Styler.highlight_between``.
 
     Natural mode: per cell; one patch on each cell that meets the condition, no
@@ -239,8 +241,9 @@ def highlight_between(
 
     Returns
     -------
-    LayerGroup
-        One `PatchLayer` per highlighted cell.
+    Selection
+        `selection`, so verbs chain. ``selection.layers["highlight_between"]`` holds
+        a `LayerGroup` of one `PatchLayer` per highlighted cell.
     """
     if inclusive not in _INCLUSIVE:
         raise ValueError(f"inclusive {inclusive!r}: use one of {_INCLUSIVE}")
@@ -265,7 +268,7 @@ def highlight_between(
 
     group = _shade(selection, cond, facecolor, pad, props)
     group.set_label("highlight_between")
-    return group
+    return selection
 
 
 def highlight_null(
@@ -274,7 +277,7 @@ def highlight_null(
     facecolor: Any = HIGHLIGHT_COLOR,
     pad: Pad = 0,
     **props: Any,
-) -> LayerGroup:
+) -> Selection:
     """Shade the cells with a missing value, as ``Styler.highlight_null``.
 
     Natural mode: per cell; one patch on each cell that meets the condition, no
@@ -298,9 +301,10 @@ def highlight_null(
 
     Returns
     -------
-    LayerGroup
-        One `PatchLayer` per highlighted cell.
+    Selection
+        `selection`, so verbs chain. ``selection.layers["highlight_null"]`` holds
+        a `LayerGroup` of one `PatchLayer` per highlighted cell.
     """
     group = _shade(selection, lambda frame: frame.isna(), facecolor, pad, props)
     group.set_label("highlight_null")
-    return group
+    return selection

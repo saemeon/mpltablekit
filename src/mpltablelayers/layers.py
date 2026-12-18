@@ -164,7 +164,7 @@ def _place(artist: Artist, ax: Axes, props: dict[str, Any]) -> Artist:
 class Layer:
     """Artists placed on a selection of table cells.
 
-    The base of every layer, and the layer a verb returns for artists it makes
+    The base of every layer, and the layer a verb makes for artists it makes
     itself. An artist that is in no figure yet is added to the axes of the
     table, unclipped (``clip_on=False``), as layers often sit outside the axes;
     set its properties after, e.g. ``layer.set(clip_on=True)``. A layer on a
@@ -560,8 +560,7 @@ class LayerGroup(Layer):
 
     Examples
     --------
-    >>> group = t.loc[:, "a"].data_bars()
-    >>> group["bars"].set(alpha=0.5)
+    >>> t.loc[:, "a"].data_bars().layers["bars"].set(alpha=0.5)
     >>> fig.colorbar(t.layers["heat"][-1].mappable)
     """
 
@@ -700,7 +699,7 @@ def map_cells(
     *args: Any,
     na_action: Literal["ignore"] | None = "ignore",
     **params: Any,
-) -> LayerGroup:
+) -> Selection:
     """Make one layer per cell, with parameters from the cell's value.
 
     Natural mode: per cell; one layer on each cell, no ``per=``.
@@ -723,8 +722,9 @@ def map_cells(
 
     Returns
     -------
-    LayerGroup
-        One layer per mapped cell.
+    Selection
+        `selection`, so verbs chain. ``selection.layers["map_cells"]`` holds a
+        `LayerGroup` of one layer per mapped cell.
     """
     if na_action not in ("ignore", None):
         raise ValueError(f"na_action {na_action!r}: use 'ignore' or None")
@@ -735,9 +735,15 @@ def map_cells(
         cell = replace(selection, positions=(position,))
         cell_args = [_resolve(a, value) for a in args]
         cell_params = {k: _resolve(v, value) for k, v in params.items()}
-        layers.append(layer(cell, *cell_args, **cell_params))
-    group = LayerGroup(selection, layers, label="map_cells")
-    return group
+        made = layer(cell, *cell_args, **cell_params)
+        # a verb as `layer` returns its selection; its layer is the last one made
+        layers.append(made if isinstance(made, Layer) else _last_layer(cell))
+    LayerGroup(selection, layers, label="map_cells")
+    return selection
+
+
+def _last_layer(selection: Selection) -> Layer:
+    return selection.get_table().layers[-1]
 
 
 def _resolve(param: Any, value: Any) -> Any:
@@ -779,7 +785,9 @@ def refuse_per(verb: str, props: dict[str, Any]) -> None:
     --------
     >>> def my_frame(selection, **props):
     ...     mtl.refuse_per("my_frame", props)
-    ...     return mtl.PatchLayer(selection, fill=False, **props)
+    ...     layer = mtl.PatchLayer(selection, fill=False, **props)
+    ...     layer.set_label("my_frame")
+    ...     return selection
     """
     if "per" in props:
         msg = (
@@ -797,7 +805,7 @@ def shade(
     per: str = "block",
     pad: Pad = 0,
     **props: Any,
-) -> PatchLayer | LayerGroup:
+) -> Selection:
     """Fill the box of a selection, above the cell fills and below the texts.
 
     Natural mode: switchable with ``per=``; one patch per block by default.
@@ -823,25 +831,37 @@ def shade(
 
     Returns
     -------
-    PatchLayer or LayerGroup
-        The layer of the one shape, or a `LayerGroup` of one `PatchLayer` per
-        shape.
+    Selection
+        `selection`, so verbs chain. The layer, labelled ``"shade"``, is in
+        ``selection.layers``: one `PatchLayer`, or a `LayerGroup` of one
+        `PatchLayer` per shape.
     """
-    parts = selection.split(per)
-    if len(parts) > 1:
-        layers = [shade(p, facecolor, per="box", pad=pad, **props) for p in parts]
-        return LayerGroup(selection, layers, label="shade")
     props.setdefault("edgecolor", "none")
     props.setdefault("linewidth", 0)
-    layer = PatchLayer(selection, pad=pad, facecolor=facecolor, **props)
-    layer.set_label("shade")
-    return layer
+    parts = _parts(selection, per)
+    layers = [PatchLayer(p, pad=pad, facecolor=facecolor, **props) for p in parts]
+    _label(selection, layers, "shade")
+    return selection
+
+
+def _parts(selection: Selection, per: str) -> list[Selection]:
+    """Return the parts to draw one shape on each: the selection if only one."""
+    parts = selection.split(per)
+    return parts if len(parts) > 1 else [selection]
+
+
+def _label(selection: Selection, layers: Sequence[Layer], label: str) -> Layer:
+    """Label the one layer, or group several layers, under a verb's name."""
+    if len(layers) > 1:
+        return LayerGroup(selection, layers, label=label)
+    layers[0].set_label(label)
+    return layers[0]
 
 
 _EDGE_NAMES = {"closed": "BRTL", "open": "", "horizontal": "BT", "vertical": "RL"}
 
 
-def span(selection: Selection, text: str | None = None, **props: Any) -> LayerGroup:
+def span(selection: Selection, text: str | None = None, **props: Any) -> Selection:
     """Draw one cell over the box of a selection, above the table.
 
     Natural mode: per group; one span over the whole selection, no ``per=``.
@@ -863,8 +883,9 @@ def span(selection: Selection, text: str | None = None, **props: Any) -> LayerGr
 
     Returns
     -------
-    LayerGroup
-        The rectangle layer and the text layer.
+    Selection
+        `selection`, so verbs chain. ``selection.layers["span"]`` holds a
+        `LayerGroup` of the rectangle (``"box"``) and the text (``"text"``).
 
     Raises
     ------
@@ -912,8 +933,8 @@ def span(selection: Selection, text: str | None = None, **props: Any) -> LayerGr
     rect.set_label("box")
     label = TextLayer(selection, text, (x, 0.5), offset=(dx, 0), **props)
     label.set_label("text")
-    group = LayerGroup(selection, [rect, label], label="span")
-    return group
+    LayerGroup(selection, [rect, label], label="span")
+    return selection
 
 
 _SHAPES = ("box", "round", "ellipse", "circle")
@@ -928,7 +949,7 @@ def outline(
     pad: Pad = 0,
     rounding: float = 4,
     **props: Any,
-) -> PatchLayer | LayerGroup:
+) -> Selection:
     """Draw an outline around the box of a selection.
 
     Natural mode: switchable with ``per=``; one outline per block by default.
@@ -956,9 +977,10 @@ def outline(
 
     Returns
     -------
-    PatchLayer or LayerGroup
-        The layer of the one shape, or a `LayerGroup` of one `PatchLayer` per
-        shape.
+    Selection
+        `selection`, so verbs chain. The layer, labelled ``"outline"``, is in
+        ``selection.layers``: one `PatchLayer`, or a `LayerGroup` of one
+        `PatchLayer` per shape.
     """
     if kind not in _SHAPES:
         msg = f"kind {kind!r}: use one of {', '.join(map(repr, _SHAPES))}"
@@ -968,27 +990,25 @@ def outline(
         raise ValueError(msg)
     if per == "region" and kind != "box":
         raise ValueError(f'per="region" draws a box outline, not kind {kind!r}')
-    # "region" draws one shape over the whole selection, as "box"
-    parts = [selection] if per == "region" else selection.split(per)
-    if len(parts) > 1:
-        layers = [
-            outline(p, kind, per="box", pad=pad, rounding=rounding, **props)
-            for p in parts
-        ]
-        return LayerGroup(selection, layers, label="outline")
     if "facecolor" not in props and "color" not in props:
         props.setdefault("fill", False)
+    # "region" draws one shape over the whole selection, as "box"
+    parts = [selection] if per == "region" else _parts(selection, per)
+    layers = [_outline(p, kind, per, pad, rounding, dict(props)) for p in parts]
+    _label(selection, layers, "outline")
+    return selection
+
+
+def _outline(
+    selection: Selection, kind: str, per: str, pad: Pad, rounding: float, props: dict
+) -> PatchLayer:
+    """Draw one outline of `outline` on a part."""
     if per == "region" and len(selection.blocks()) > 1:
-        layer = _region_outline(selection, pad, props)
-        layer.set_label("outline")
-        return layer
+        return _region_outline(selection, pad, props)
     if kind == "round":
-        layer = _round_box(selection, pad, rounding, props)
-        layer.set_label("outline")
-        return layer
+        return _round_box(selection, pad, rounding, props)
     patch = Rectangle((0, 0), 1, 1) if kind == "box" else Ellipse((0.5, 0.5), 1, 1)
     layer = PatchLayer(selection, patch, pad=pad, square=kind == "circle", **props)
-    layer.set_label("outline")
     return layer
 
 
@@ -1158,7 +1178,7 @@ def rule(
     per: str = "block",
     trim: float = 0,
     **props: Any,
-) -> PathLayer | LayerGroup:
+) -> Selection:
     """Draw a line along one edge of the box of a selection.
 
     Natural mode: switchable with ``per=``; one line per block by default.
@@ -1181,24 +1201,23 @@ def rule(
 
     Returns
     -------
-    PathLayer or LayerGroup
-        The layer of the one line, or a `LayerGroup` of one `PathLayer` per line.
+    Selection
+        `selection`, so verbs chain. The layer, labelled ``"rule"``, is in
+        ``selection.layers``: one `PathLayer`, or a `LayerGroup` of one
+        `PathLayer` per line.
     """
     if where not in _EDGES:
         msg = f"where {where!r}: use one of {', '.join(map(repr, _EDGES))}"
         raise ValueError(msg)
-    parts = selection.split(per)
-    if len(parts) > 1:
-        layers = [rule(p, where, per="box", trim=trim, **props) for p in parts]
-        return LayerGroup(selection, layers, label="rule")
     xy, axis = _EDGES[where]
     pad = (-trim, 0) if axis == 0 else (0, -trim)
     props.setdefault("color", "black")
     props.setdefault("linewidth", 0.8)
     props.setdefault("zorder", OUTLINE_ZORDER)
-    layer = PathLayer(selection, xy, pad=pad, **props)
-    layer.set_label("rule")
-    return layer
+    parts = _parts(selection, per)
+    layers = [PathLayer(p, xy, pad=pad, **props) for p in parts]
+    _label(selection, layers, "rule")
+    return selection
 
 
 def heat(
@@ -1207,8 +1226,9 @@ def heat(
     norm: Normalize | None = None,
     *,
     by: str = "all",
+    colorbar: bool | dict[str, Any] = False,
     **props: Any,
-) -> LayerGroup:
+) -> Selection:
     """Fill each cell by its value through a colormap.
 
     Natural mode: per cell; one patch on each cell, no ``per=``.
@@ -1223,17 +1243,30 @@ def heat(
         Value scale. If None, from the smallest to the largest value of each group.
     by : {"all", "row", "column"}
         Groups that get their own scale; only with ``norm=None``.
+    colorbar : bool or dict
+        If True, draw a colorbar of the scale beside the table's axes, as
+        ``Figure.colorbar(mappable, ax=table_axes)``. A dict draws it too and
+        passes its items to ``Figure.colorbar`` (e.g. ``{"label": "%"}`` or
+        ``{"cax": cax}``). Only with ``by="all"``.
     **props
         Patch properties of each cell's fill, as ``Patch.set``.
 
     Returns
     -------
-    LayerGroup
-        One `PatchLayer` per coloured cell. ``mappable`` holds the scale for
-        ``Figure.colorbar`` when ``by="all"``.
+    Selection
+        `selection`, so verbs chain. ``selection.layers["heat"]`` holds a
+        `LayerGroup` of one `PatchLayer` per coloured cell; its ``mappable``
+        holds the scale for ``Figure.colorbar`` when ``by="all"``.
+
+    Raises
+    ------
+    ValueError
+        If `colorbar` is given with a `by` other than ``"all"``.
     """
     if by not in ("all", "row", "column"):
         raise ValueError(f"by {by!r}: use 'all', 'row' or 'column'")
+    if colorbar is not False and by != "all":
+        raise ValueError(f'colorbar needs one scale: by="all", not by={by!r}')
     # None is the default colormap, as get_cmap(None) gives it; the stub refuses None
     cmap = colormaps.get_cmap(rcParams["image.cmap"] if cmap is None else cmap)
     values = pd.to_numeric(pd.Series(selection.values, dtype=object), errors="coerce")
@@ -1260,8 +1293,14 @@ def heat(
         layers.append(PatchLayer(cell, facecolor=color, **props))
     group = LayerGroup(selection, layers, label="heat")
     if by == "all":
-        group.mappable = ScalarMappable(norm=norms.get(0, norm), cmap=cmap)
-    return group
+        mappable = ScalarMappable(norm=norms.get(0, norm), cmap=cmap)
+        group.mappable = mappable
+        if colorbar is not False:
+            kwargs = {} if colorbar is True else dict(colorbar)
+            if "cax" not in kwargs:
+                kwargs.setdefault("ax", selection.get_axes())
+            selection.get_figure().colorbar(mappable, **kwargs)
+    return selection
 
 
 def add_note(
@@ -1354,7 +1393,7 @@ def annotate(
     *,
     per: str = "block",
     **kwargs: Any,
-) -> LinkLayer | LayerGroup:
+) -> Selection:
     """Annotate a point of a selection with a text, as ``Axes.annotate``.
 
     Natural mode: switchable with ``per=``; one annotation per block by default.
@@ -1383,35 +1422,23 @@ def annotate(
 
     Returns
     -------
-    LinkLayer or LayerGroup
-        The layer of the one annotation (its ``artist`` is the ``Annotation``),
-        or a `LayerGroup` of one `LinkLayer` per annotation.
+    Selection
+        `selection`, so verbs chain. The layer, labelled ``"annotate"``, is in
+        ``selection.layers``: one `LinkLayer` (its ``artist`` is the
+        ``Annotation``), or a `LayerGroup` of one `LinkLayer` per annotation.
     """
-    parts = selection.split(per)
-    if len(parts) > 1:
-        layers = [
-            annotate(
-                part,
-                text,
-                xy,
-                xytext,
-                textcoords,
-                # each Annotation keeps its own arrow properties
-                None if arrowprops is None else dict(arrowprops),
-                per="box",
-                **kwargs,
-            )
-            for part in parts
-        ]
-        return LayerGroup(selection, layers, label="annotate")
-    layer = LinkLayer(
-        selection,
-        xy,
-        text=text,
-        xytext=xytext,
-        textcoords=textcoords,
-        arrowprops=arrowprops,
-        **kwargs,
-    )
-    layer.set_label("annotate")
-    return layer
+    layers: list[Layer] = [
+        LinkLayer(
+            part,
+            xy,
+            text=text,
+            xytext=xytext,
+            textcoords=textcoords,
+            # each Annotation keeps its own arrow properties
+            arrowprops=None if arrowprops is None else dict(arrowprops),
+            **kwargs,
+        )
+        for part in _parts(selection, per)
+    ]
+    _label(selection, layers, "annotate")
+    return selection

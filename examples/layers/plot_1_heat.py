@@ -2,8 +2,8 @@
 Heat colouring, and the same from a base layer
 ==============================================
 
-``heat`` fills each cell by its value through a colormap; its ``mappable`` gives a
-colour bar. The second figure builds the same with ``map_cells`` and
+``heat`` fills each cell by its value through a colormap; ``colorbar=`` draws
+the colour bar of its scale. The second figure builds the same with ``map_cells`` and
 ``PatchLayer``: one rectangle per cell, its ``facecolor`` a function of the
 cell's value.
 """
@@ -29,8 +29,11 @@ norm = TwoSlopeNorm(0, vmin=-10, vmax=30)
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
 t = mtl.table(weather, ax=ax, bbox=(0, 0, 1, 1), fontsize=11)
-heat = t.loc[:, :].heat(cmap="RdBu_r", norm=norm)
-fig.colorbar(heat.mappable, ax=ax, label="Mean temperature (°C)", shrink=0.9)
+t.loc[:, :].heat(
+    cmap="RdBu_r",
+    norm=norm,
+    colorbar={"label": "Mean temperature (°C)", "shrink": 0.9},
+)
 
 _ = plt.tight_layout()
 
@@ -44,6 +47,6 @@ cmap = plt.get_cmap("RdBu_r")
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
 u = mtl.table(weather, ax=ax, bbox=(0, 0, 1, 1), fontsize=11)
-_ = mtl.map_cells(mtl.PatchLayer, u.loc[:, :], facecolor=lambda v: cmap(norm(v)))
+mtl.map_cells(mtl.PatchLayer, u.loc[:, :], facecolor=lambda v: cmap(norm(v)))
 
 _ = plt.tight_layout()

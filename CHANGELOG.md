@@ -51,9 +51,14 @@ Before 1.0, a minor release can break the API.
   limits as they are.
 - `images(selection, mapping, *, pad=0, aspect="equal", **props)` and
   `Selection.images` draw one image in each cell, chosen by the cell's value
-  from a dict, a Series or a function, as `Series.map` takes it. It returns a
-  `LayerGroup` labelled "images".
+  from a dict, a Series or a function, as `Series.map` takes it. Its layer is
+  a `LayerGroup` labelled "images".
 - Gallery example "Images in cells".
+- `Selection.layers`: the layers of the table whose selection shares at least
+  one cell with the selection, as a view of `Table.layers`, e.g.
+  `t.loc["x", :].layers.remove()` or `sel.layers["heat"][-1].mappable`.
+- `heat(..., colorbar=False)`: True draws a colour bar of the scale beside the
+  table's axes; a dict draws it with these `Figure.colorbar` keywords.
 
 - `align_columns(t, to, edges=None, *, side=None, pad=4)` places each data
   column of a table between two edges, and `align_rows(t, to, centers=None,
@@ -73,6 +78,15 @@ Before 1.0, a minor release can break the API.
   before, the default assumed categories at 0, 1, ..., n - 1 and was wrong
   without a warning on a date axis.
 - `data_bars` returns a plain `LayerGroup`: `group["bars"]` and
+- **Breaking:** a plain verb returns the selection it was called on, so verbs
+  chain: `t.loc[...].shade().outline()`. This holds for `shade`, `outline`,
+  `rule`, `span`, `heat`, `annotate`, `data_bars`, `icons`, `delta_arrows`,
+  `images`, the `highlight_*` verbs and `map_cells`, as functions and as
+  `Selection` methods. An `add_*` verb still returns what it adds (its `Axes`
+  or its layer). Migration: replace `layer = sel.shade()` with
+  `layer = sel.shade().layers[-1]`, or `t.layers["shade"][-1]`; for a colour
+  bar, `heat(colorbar=True)` or `sel.layers["heat"][-1].mappable`.
+- The layer of `data_bars` is a plain `LayerGroup`: `group["bars"]` and
   `group["zero_lines"]` replace the attributes `bars` and `zero_lines`.
 - `LayerGroup.artists` and `LayerGroup.layers` are computed on each access, so
   a layer removed from a group leaves it.

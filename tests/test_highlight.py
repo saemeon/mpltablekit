@@ -55,7 +55,7 @@ def _cells(group):
     ],
 )
 def test_highlight_max(t, axis, expected):
-    assert _cells(mtl.highlight_max(t.loc[:, :], axis=axis)) == expected
+    assert _cells(mtl.highlight_max(t.loc[:, :], axis=axis).layers[-1]) == expected
 
 
 @pytest.mark.parametrize(
@@ -69,28 +69,33 @@ def test_highlight_max(t, axis, expected):
     ],
 )
 def test_highlight_min(t, axis, expected):
-    assert _cells(mtl.highlight_min(t.loc[:, :], axis=axis)) == expected
+    assert _cells(mtl.highlight_min(t.loc[:, :], axis=axis).layers[-1]) == expected
 
 
 def test_default_axis_is_per_column(t):
-    assert _cells(t.loc[:, :].highlight_max()) == {(2, 1), (3, 1), (1, 2), (1, 3)}
+    assert _cells(t.loc[:, :].highlight_max().layers[-1]) == {
+        (2, 1),
+        (3, 1),
+        (1, 2),
+        (1, 3),
+    }
 
 
 def test_ties_over_the_whole_selection_all_highlight(t):
     # min over columns a and c is 1, at (x, a) and (y, c)
-    group = t.loc[:, ["a", "c"]].highlight_min(axis=None)
+    group = t.loc[:, ["a", "c"]].highlight_min(axis=None).layers[-1]
     assert _cells(group) == {(1, 1), (2, 3)}
 
 
 def test_compares_within_the_selection_only(t):
     # per row over a and b only: x -> b=2, y -> a=3 (b is NaN), z -> a=3
-    group = t.loc[:, ["a", "b"]].highlight_max(axis=1)
+    group = t.loc[:, ["a", "b"]].highlight_max(axis=1).layers[-1]
     assert _cells(group) == {(1, 2), (2, 1), (3, 1)}
 
 
 def test_header_and_label_cells_are_skipped(t):
     # every drawn cell: headers and labels have no value and take no part
-    group = t.cells[:, :].highlight_max(axis=None)
+    group = t.cells[:, :].highlight_max(axis=None).layers[-1]
     assert _cells(group) == {(1, 3)}
 
 
@@ -98,7 +103,7 @@ def test_all_nan_group_highlights_nothing():
     data = pd.DataFrame({"a": [None, None], "b": [1.0, 2.0]}, index=["x", "y"])
     fig, ax = plt.subplots()
     table = mtl.table(data, ax=ax)
-    assert _cells(table.loc[:, :].highlight_max()) == {(2, 2)}
+    assert _cells(table.loc[:, :].highlight_max().layers[-1]) == {(2, 2)}
     plt.close(fig)
 
 
@@ -124,26 +129,40 @@ def test_unknown_axis_raises(t):
     ],
 )
 def test_highlight_between_inclusive(t, inclusive, expected):
-    group = t.loc[:, :].highlight_between(left=1, right=3, inclusive=inclusive)
+    group = (
+        t.loc[:, :].highlight_between(left=1, right=3, inclusive=inclusive).layers[-1]
+    )
     assert _cells(group) == expected
 
 
 def test_highlight_between_open_ends(t):
     # no left end: v <= 1 -> (x, a)=1, (z, b)=0, (y, c)=1; NaN never
-    assert _cells(t.loc[:, :].highlight_between(right=1)) == {(1, 1), (3, 2), (2, 3)}
+    assert _cells(t.loc[:, :].highlight_between(right=1).layers[-1]) == {
+        (1, 1),
+        (3, 2),
+        (2, 3),
+    }
     # no right end: v >= 4 -> (x, c)=5, (z, c)=4
-    assert _cells(t.loc[:, :].highlight_between(left=4)) == {(1, 3), (3, 3)}
+    assert _cells(t.loc[:, :].highlight_between(left=4).layers[-1]) == {(1, 3), (3, 3)}
 
 
 def test_highlight_between_one_end_per_column(t):
     # a in [3, 3] -> y, z; b in [0, 1] -> z; c in [4, 5] -> x, z
-    group = t.loc[:, :].highlight_between(left=[3, 0, 4], right=[3, 1, 5], axis=0)
+    group = (
+        t.loc[:, :]
+        .highlight_between(left=[3, 0, 4], right=[3, 1, 5], axis=0)
+        .layers[-1]
+    )
     assert _cells(group) == {(2, 1), (3, 1), (3, 2), (1, 3), (3, 3)}
 
 
 def test_highlight_between_one_end_per_row(t):
     # x in [2, 5] -> b, c; y in [1, 1] -> c; z in [0, 0] -> b
-    group = t.loc[:, :].highlight_between(left=[2, 1, 0], right=[5, 1, 0], axis=1)
+    group = (
+        t.loc[:, :]
+        .highlight_between(left=[2, 1, 0], right=[5, 1, 0], axis=1)
+        .layers[-1]
+    )
     assert _cells(group) == {(1, 2), (1, 3), (2, 3), (3, 2)}
 
 
@@ -163,26 +182,28 @@ def test_highlight_between_unknown_inclusive_raises(t):
 
 
 def test_highlight_null(t):
-    assert _cells(mtl.highlight_null(t.loc[:, :])) == {(2, 2)}
+    assert _cells(mtl.highlight_null(t.loc[:, :]).layers[-1]) == {(2, 2)}
 
 
 def test_highlight_null_skips_header_and_label_cells(t):
     # headers and labels have no data value, but are not missing data
-    assert _cells(t.cells[:, :].highlight_null()) == {(2, 2)}
+    assert _cells(t.cells[:, :].highlight_null().layers[-1]) == {(2, 2)}
 
 
 # Patch properties
 
 
 def test_default_draws_a_shade(t):
-    group = t.loc[:, :].highlight_max(axis=None, facecolor="#ff0000")
+    group = t.loc[:, :].highlight_max(axis=None, facecolor="#ff0000").layers[-1]
     (patch,) = group.artists
     assert patch.get_facecolor() == to_rgba("#ff0000")
     assert patch.get_linewidth() == 0
 
 
 def test_props_give_an_outline(t):
-    group = t.loc[:, :].highlight_min(axis=None, edgecolor="#c0504d", fill=False)
+    group = (
+        t.loc[:, :].highlight_min(axis=None, edgecolor="#c0504d", fill=False).layers[-1]
+    )
     (patch,) = group.artists
     assert not patch.get_fill()
     assert patch.get_edgecolor() == to_rgba("#c0504d")
@@ -190,7 +211,7 @@ def test_props_give_an_outline(t):
 
 
 def test_returns_one_patch_layer_per_cell(t):
-    group = t.loc[:, :].highlight_max()
+    group = t.loc[:, :].highlight_max().layers[-1]
     assert isinstance(group, mtl.LayerGroup)
     assert all(isinstance(layer, mtl.PatchLayer) for layer in group.layers)
     assert len(group.layers) == 4

@@ -37,7 +37,7 @@ league = pd.DataFrame(
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
 t = mtl.table(league, ax=ax, bbox=(0, 0, 1, 1), fontsize=11, edges="open")
-_ = t.header[0].rule("below")
+t.header[0].rule("below")
 _ = t.header[0, ["Last 10", "Goal"]].set(ha="center")
 
 _ = t.plot(

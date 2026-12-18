@@ -148,7 +148,7 @@ def test_wrap_rejects_other_tables():
 
 def test_plottable_shade_covers_cell_before_and_after_resize(wrapped):
     t, tab, fig = wrapped
-    layer = t.loc["y", "b"].shade(facecolor="red")  # plottable cell (1, 2)
+    layer = t.loc["y", "b"].shade(facecolor="red").layers[-1]  # plottable cell (1, 2)
     np.testing.assert_allclose(
         _extent(layer.artist, fig), _plottable_px(tab, fig, 1, 2)
     )
@@ -172,8 +172,10 @@ def test_plottable_block_has_bottom_left_origin(wrapped):
 def test_plottable_patch_with_pad_and_round_box_follow_resize(wrapped):
     t, tab, fig = wrapped
     pt = 100 / 72
-    box = t.loc["z", "a"].outline("box", pad=2)  # plottable cell (2, 1)
-    round_box = t.loc["x", "b"].outline("round", pad=1)  # plottable cell (0, 2)
+    box = t.loc["z", "a"].outline("box", pad=2).layers[-1]  # plottable cell (2, 1)
+    round_box = (
+        t.loc["x", "b"].outline("round", pad=1).layers[-1]
+    )  # plottable cell (0, 2)
     for _ in range(2):
         x0, y0, x1, y1 = _plottable_px(tab, fig, 2, 1)
         grown = (x0 - 2 * pt, y0 - 2 * pt, x1 + 2 * pt, y1 + 2 * pt)
@@ -189,6 +191,7 @@ def test_plottable_annotate_points_at_cell(wrapped):
     ann = (
         t.loc["x", "a"]
         .annotate("n", (1, 0.5), (10, 0), textcoords="offset points", arrowprops={})
+        .layers[-1]
         .artist
     )
     for _ in range(2):
@@ -201,7 +204,7 @@ def test_plottable_annotate_points_at_cell(wrapped):
 
 def test_plottable_heat_and_note(wrapped):
     t, tab, fig = wrapped
-    group = t.loc[:, "a"].heat(cmap="viridis")
+    group = t.loc[:, "a"].heat(cmap="viridis").layers[-1]
     assert len(group.layers) == 3
     np.testing.assert_allclose(
         _extent(group.layers[2].artist, fig), _plottable_px(tab, fig, 2, 1)

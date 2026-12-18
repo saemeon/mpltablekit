@@ -80,7 +80,7 @@ def _bar_px(row, col, start, stop, pad=2, height=0.6, w=CW, h=CH):
 
 def test_data_bars_share_one_scale_and_skip_nan(drawn):
     t, fig = drawn
-    group = mtl.data_bars(t.loc[:, :])
+    group = mtl.data_bars(t.loc[:, :]).layers[-1]
     # 3 values, NaN skipped; no zero line, the scale starts at 0
     assert [layer.selection.positions for layer in group.layers] == [
         ((1, 1),),
@@ -98,7 +98,9 @@ def test_data_bars_share_one_scale_and_skip_nan(drawn):
 
 def test_data_bars_follow_the_cells_after_resize(drawn):
     t, fig = drawn
-    group = mtl.data_bars(t.loc["x", "b"], height=0.5, pad=4)  # value 3, full width
+    group = mtl.data_bars(t.loc["x", "b"], height=0.5, pad=4).layers[
+        -1
+    ]  # value 3, full width
     fig.set_size_inches(8, 6)
     fig.canvas.draw()
     expected = _bar_px(1, 2, 0, 1, pad=4, height=0.5, w=2 * CW, h=2 * CH)
@@ -113,7 +115,7 @@ def test_data_bars_sit_above_the_fill_and_below_the_text(drawn):
 
 def test_data_bars_with_negative_values_start_at_a_zero_line(signed):
     t, fig = signed
-    group = mtl.data_bars(t.loc[:, :], color="blue", negative_color="red")
+    group = mtl.data_bars(t.loc[:, :], color="blue", negative_color="red").layers[-1]
     bars = [layer.artist for layer in group["bars"]]
     zero = 1 / 3
     expected = [
@@ -137,14 +139,14 @@ def test_data_bars_with_negative_values_start_at_a_zero_line(signed):
 
 def test_data_bars_without_zero_line(signed):
     t, _ = signed
-    group = mtl.data_bars(t.loc[:, :], zero_line=False)
+    group = mtl.data_bars(t.loc[:, :], zero_line=False).layers[-1]
     assert len(group["zero_lines"]) == 0
     assert len(group.layers) == 4
 
 
 def test_data_bars_with_fixed_limits_clip_to_the_cell(drawn):
     t, fig = drawn
-    group = mtl.data_bars(t.loc["x", :], vmin=0, vmax=2)  # 1 and 3
+    group = mtl.data_bars(t.loc["x", :], vmin=0, vmax=2).layers[-1]  # 1 and 3
     extents = [_extent(layer.artist, fig) for layer in group.layers]
     np.testing.assert_allclose(extents, [_bar_px(1, 1, 0, 0.5), _bar_px(1, 2, 0, 1)])
 
@@ -162,7 +164,7 @@ def test_add_icons_picks_glyph_and_colour_by_threshold(drawn):
     t, fig = drawn
     group = mtl.icons(
         t.loc[:, :], [1.5, 3], ["L", "M", "H"], colors=["red", "grey", "blue"]
-    )
+    ).layers[-1]
     texts = [layer.artist for layer in group.layers]
     # 1 < 1.5: L; 2 in [1.5, 3): M; 3 >= 3: H; NaN: nothing
     assert [a.get_text() for a in texts] == ["L", "H", "M"]
@@ -191,7 +193,7 @@ def test_delta_arrows_by_sign_and_none_at_zero():
     ax = fig.add_axes((0, 0, 1, 1))
     t = mtl.table(data, ax=ax, bbox=(0, 0, 1, 1))
     equal_columns(t)  # hand-computed grid of equal columns
-    group = mtl.delta_arrows(t.loc[:, "d"], colors=("blue", "red"))
+    group = mtl.delta_arrows(t.loc[:, "d"], colors=("blue", "red")).layers[-1]
     arrows = [layer.artist for layer in group.layers]
     assert [a.get_text() for a in arrows] == ["▲", "▼"]
     assert [a.get_color() for a in arrows] == ["blue", "red"]
@@ -209,6 +211,7 @@ def test_delta_arrows_by_sign_and_none_at_zero():
 def test_selection_methods_delegate(drawn, method, args):
     t, _ = drawn
     sel = t.loc[:, "a"]
-    group = getattr(sel, method)(*args)
+    assert getattr(sel, method)(*args) is sel
+    group = sel.layers[-1]
     assert isinstance(group, mtl.LayerGroup)
     assert group.selection is sel
