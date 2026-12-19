@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 220" role="img" aria-label="Layer registry tree">
+<style>text{font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;}.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;}</style>
+  <g font-size="13">
+    <rect x="20" y="20" width="200" height="44" rx="8" fill="#eaf4ec" stroke="#3f8a52"/>
+    <text x="36" y="47" class="mono">t.layers</text>
+
+    <rect x="290" y="20" width="200" height="44" rx="8" fill="#f5e9f3" stroke="#9a4f8c"/>
+    <text x="306" y="47" class="mono">"shade"  PatchLayer</text>
+    <rect x="290" y="80" width="200" height="44" rx="8" fill="#f5e9f3" stroke="#9a4f8c"/>
+    <text x="306" y="107" class="mono">"data_bars" LayerGroup</text>
+    <rect x="290" y="140" width="200" height="44" rx="8" fill="#f5e9f3" stroke="#9a4f8c"/>
+    <text x="306" y="167" class="mono">"outline"  PathLayer</text>
+
+    <rect x="560" y="60" width="150" height="38" rx="8" fill="#fff" stroke="#9a4f8c"/>
+    <text x="576" y="84" class="mono">"bars"</text>
+    <rect x="560" y="108" width="150" height="38" rx="8" fill="#fff" stroke="#9a4f8c"/>
+    <text x="576" y="132" class="mono">"zero_lines"</text>
+  </g>
+  <g stroke="#9aa4ad" stroke-width="1.5" fill="none">
+    <path d="M220 42 H290"/><path d="M250 42 V162 H290"/><path d="M250 102 H290"/>
+    <path d="M490 102 H525 V79 H560"/><path d="M525 102 V127 H560"/>
+  </g>
+  <g font-size="12" fill="#656d76">
+    <text x="740" y="40" class="mono">t.layers["shade"][-1]</text>
+    <text x="740" y="60">by label</text>
+    <text x="740" y="100" class="mono">t.layers["data_bars"]["bars"]</text>
+    <text x="740" y="120">a role inside a group</text>
+    <text x="740" y="160" class="mono">sel.layers</text>
+    <text x="740" y="180">every layer that touches sel</text>
+  </g>
+</svg>

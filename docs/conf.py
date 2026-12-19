@@ -67,7 +67,7 @@ html_theme_options = {
     "navbar_align": "left",
     "show_toc_level": 2,
 }
-html_static_path = []
+html_static_path = ["_static"]
 
 # llms.txt (llmstxt.org): an index and a Markdown copy of each page for agents;
 # llms-full.txt holds all pages in one file

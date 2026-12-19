@@ -47,6 +47,7 @@ The [gallery](auto_examples/index.rst) shows each part: selections, header and r
 :hidden:
 
 Gallery <auto_examples/index>
+under_the_hood
 status
 styler
 api

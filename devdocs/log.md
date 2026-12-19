@@ -436,3 +436,9 @@ Owner chose model (a) of `devdocs/design-row-structure.md`: verbs on selections,
 
 ## [2026-12-19] decision | Row structure: the open choices
 Owner kept: `align_*` blocks inserts (aligning is styling); no title row below the last data row (a title introduces the rows below it); the first `indent` without a row style left-aligns every label; the income statement keeps `rows=mtl.title_rows` for now; plottable raises `NotImplementedError`. Changed: an inserted title is bold in every row style unless the style sets `fontweight` (was regular under `indented_rows`). New: `insert_empty_row` takes an optional `key`. No subtotal verb: the library computes no values; a total is a data row styled with `bold` and `rule`, and users who want computed rows write their own verb.
+
+## [2026-12-19] done | Explicit row structure
+`indent`, `insert_title_row` and `insert_empty_row(key=)` on a plain index (09e673a, 5dc9951); the income statement uses them and is pixel-equal to before. 1540 passed, 1 xfailed; strict docs build clean, 99 figures unchanged. Not done: a README example of the verbs (roadmap idea).
+
+## [2026-12-19] done | Under the hood docs page
+`docs/under_the_hood.md`, after Gallery in the navigation: the five levels (diagram and one paragraph each), one call traced, the z-order bands, the layer registry, and a verb of your own (`circle`, run once to check it draws). Four hand-drawn SVGs in `docs/_static/under_the_hood/`; options page with the alternatives in `tmp/under-the-hood-options.html`. Structure C and the proposed defaults taken (owner: "close and continue"). Strict docs build exit 0; page viewed in light and dark.

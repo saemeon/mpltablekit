@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 470" role="img" aria-label="Five levels of mpltablelayers">
+<style>text{font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;}.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;}</style>
+  <!-- right annotation axis -->
+  <g font-size="12" fill="#656d76">
+    <text x="905" y="40" text-anchor="middle">you</text>
+    <line x1="905" y1="50" x2="905" y2="430" stroke="#9aa4ad" stroke-width="1.5" marker-end="url(#arr)"/>
+    <text x="905" y="452" text-anchor="middle">pixels</text>
+  </g>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#9aa4ad"/></marker>
+  </defs>
+
+  <!-- level 5 verbs -->
+  <rect x="20" y="20" width="850" height="74" rx="10" fill="#fdeaea" stroke="#b84a4a"/>
+  <text x="40" y="47" font-size="17" font-weight="700" fill="#b84a4a">5 · Verbs</text>
+  <text x="40" y="70" font-size="13">act on a selection; return it, or what they add (add_*)</text>
+  <text x="520" y="47" font-size="13" class="mono">set · bold · shade · outline · heat</text>
+  <text x="520" y="68" font-size="13" class="mono">data_bars · ratings · add_axes · add_bracket</text>
+  <text x="520" y="86" font-size="12" fill="#656d76">+ your own verb</text>
+
+  <!-- level 4 base layers -->
+  <rect x="20" y="104" width="850" height="74" rx="10" fill="#f5e9f3" stroke="#9a4f8c"/>
+  <text x="40" y="131" font-size="17" font-weight="700" fill="#9a4f8c">4 · Base layers</text>
+  <text x="40" y="154" font-size="13">artists on a selection, labelled, in Table.layers</text>
+  <text x="520" y="131" font-size="13" class="mono">PatchLayer · PathLayer · TextLayer</text>
+  <text x="520" y="152" font-size="13" class="mono">AxesLayer · LinkLayer · ImageLayer</text>
+  <text x="520" y="170" font-size="13" class="mono">LayerGroup (nests)</text>
+
+  <!-- level 3 bridge -->
+  <rect x="20" y="188" width="850" height="74" rx="10" fill="#fbf1e3" stroke="#b9772a"/>
+  <text x="40" y="215" font-size="17" font-weight="700" fill="#b9772a">3 · Bridge: Selection</text>
+  <text x="40" y="238" font-size="13">positions bound to a drawn table; the cells' box as (0,0)–(1,1)</text>
+  <text x="520" y="215" font-size="13" class="mono">sel.transform · split(per) · values</text>
+  <text x="520" y="236" font-size="13" class="mono">get_table · get_axes · layers</text>
+
+  <!-- level 2 drawn table -->
+  <rect x="20" y="272" width="850" height="74" rx="10" fill="#eaf4ec" stroke="#3f8a52"/>
+  <text x="40" y="299" font-size="17" font-weight="700" fill="#3f8a52">2 · Drawn table</text>
+  <text x="40" y="322" font-size="13">cells on the axes: back end, sizes pass, frame, theme</text>
+  <text x="520" y="299" font-size="13" class="mono">mtl.table(df, theme=...) → Table</text>
+  <text x="520" y="320" font-size="13" class="mono">matplotlib · blume · plottable</text>
+
+  <!-- level 1 engine -->
+  <rect x="20" y="356" width="850" height="74" rx="10" fill="#e8eef7" stroke="#4a72b0"/>
+  <text x="40" y="383" font-size="17" font-weight="700" fill="#4a72b0">1 · Selection engine</text>
+  <text x="40" y="406" font-size="13">keys → positions; pandas and numpy only, never draws</text>
+  <text x="520" y="383" font-size="13" class="mono">TableSpec · Cells · GridLike</text>
+  <text x="520" y="404" font-size="13" class="mono">loc · iloc · cells · rows · header · labels</text>
+
+  <!-- side note: set -->
+  <line x1="500" y1="58" x2="500" y2="296" stroke="#b84a4a" stroke-dasharray="4 3" stroke-width="1.5" marker-end="url(#arr)"/>
+  <text x="493" y="190" font-size="11" fill="#b84a4a" text-anchor="middle" transform="rotate(-90 493 190)">set changes the cells</text>
+</svg>

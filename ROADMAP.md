@@ -3,12 +3,11 @@ Styled overlay layers (span cells, shading, multi-level headers) for matplotlib,
 
 ## In progress
 ## Todo
-- [ ] [Under the hood docs page](#under-the-hood-docs-page)
 - [ ] [Own-verb gallery example](#own-verb-gallery-example)
 ## Review
-- [ ] [Explicit row structure](#explicit-row-structure)
 - [ ] [Set draws through layers](#set-draws-through-layers)
 ## Ideas
+- Docs: a README example of the row verbs (`indent`, `insert_title_row`, `insert_empty_row`).
 - Backends: blume's label pad is `fontsize * 0.7` used as pixels, so it changes with dpi (about 0.5 em at 100 dpi). From the label-pad worker.
 - Bug (gallery worker, 2026-12-18, on main): a `span` over a header cell draws its label in black, normal weight, losing the header's text style; the span text should take the covered header cell's text properties. Needs a regression test.
 - Cells: two lines in one cell (a value over a muted delta, an estimate over its standard error) and mixed bold and regular text; comes with content layers B2 (`CellContent`).
@@ -53,21 +52,6 @@ Styled overlay layers (span cells, shading, multi-level headers) for matplotlib,
 
 ### From DataFrame to polished table
 Owner (2026-12-18): one short path from a plain DataFrame to a finished-looking table. Based on the gaps of the design tables and the survey; the steps below are the owner's "do 1-6".
-
-#### Explicit row structure
-done when: on a plain index, `t.rows[...].indent(steps=1)` indents labels and `t.rows[...].insert_title("Revenue")` adds a title row above the first selected row; both write the same row layout as the MultiIndex route, which stays; the income statement example uses a plain index
-- [x] Owner (2026-12-18): structure encoded in the data (None parents, "_" markers, title levels) is hard; a plain row label plus verbs should do. `insert_title` is the main verb, since a group name is usually not a row of its own; `as_title()` for an already empty row only, or dropped.
-- [x] Owner (2026-12-18): plan first, not sure yet how to model it. Planning session writes `devdocs/design-row-structure.md` (options, worked examples, recommendation, questions).
-- [x] Plan written (`devdocs/design-row-structure.md`, recommends verbs). Owner answered: inserts only before styling; `insert_*` returns the new title row; `indent` counts relative steps.
-- [x] Q: model? Owner (2026-12-19): verbs, named `indent`, `insert_title_row`, `insert_empty_row`.
-- [x] Built (2026-12-19): the three verbs as functions and `Selection` methods, tests (`tests/test_row_structure.py`), the income statement on a plain index, `indent` and the insert verbs in the rows section, API page and CHANGELOG. `as_title()` is dropped.
-- [x] Owner (2026-12-19): keep `align_*` blocking the insert verbs; keep the error for a title row below the last data row; keep the first `indent` left-aligning every label (docstring now says so); keep `rows=mtl.title_rows` in the income statement for now; keep `NotImplementedError` on plottable; an inserted title is bold in every row style unless the style sets `fontweight` (built); no subtotal verb: the library computes no values, totals are data rows styled with `bold` and `rule` (said in the income statement).
-- [x] Owner (2026-12-19): `insert_empty_row(key=None)`: an optional key, so `t.rows[key]` reaches the row; a key already in use raises.
-- [ ] Before the gallery cleanup: not met, the gallery was consolidated first (2026-12-18); the examples were changed inside the consolidated files.
-
-#### Under the hood docs page
-done when: a docs page shows the five levels (engine, drawn table, bridge, base layers, verbs) as a diagram with one paragraph each, and how an own verb fits in; after base-layer step C, so it shows the final return types
-- [ ] Owner (2026-12-18): the level diagram belongs in the docs.
 
 #### Own-verb gallery example
 done when: a gallery example writes a verb with `per=`, a callable property and a drawing-order band, using only public names
