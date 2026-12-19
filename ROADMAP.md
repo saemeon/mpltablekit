@@ -14,21 +14,13 @@ Styled overlay layers (span cells, shading, multi-level headers) for matplotlib,
 - Themes: public `Theme` and `register_theme` once a second theme exists (owner-approved wait). The report theme writes integer years as "2,024"; a year rule or `formats=` (theme worker, known limit).
 - Frame (frame worker): subtitle (great_tables `tab_header(subtitle=)`); table number ("Table 1:"); caption below; hanging indent for wrapped footnotes; wrapped frame texts need two `tight_layout` passes (one pass measures the pre-layout width), so `set_title` wraps only with `wrap=True`.
 - Column widths with auto font size still share equally (the font shrinks); applying the content rule there changes every auto-font table whose texts do not fit at the base size (widths worker).
-- Gallery `selections/plot_7_text_shortcuts` shows "-7.5" with a hyphen; use `fmt_number(1, sign=True)` there. Later: `icons` with a category mapping once content layers exist (ratings worker).
-- Design tables (`examples/design/`, rules in `devdocs/table-design-guidelines.md`, 2026-12-18): column widths: a column whose text needs more than its equal share widens the table past its box, matplotlib then shrinks every column and texts overlap with no warning; give each column what it needs, share the rest, warn when it does not fit. Same as the survey's data-column widths idea.
+- Gallery `selections/plot_7_text_shortcuts` shows "-7.5" with a hyphen; use `fmt_number(1, sign=True)` there.
 - Design tables: decimal alignment, `ha="decimal"` or a verb that offsets each text by its measured width after the decimal point; the regression example pads with font-tuned thin spaces today. Same as the survey's idea.
-- Design tables: `na_rep=` on `mtl.table` (pandas Styler's name) for one defined missing-value symbol.
-- Design tables: formats per row (a unit and precision per KPI row); check whether `set(text=callable)` covers it now that `set` takes functions.
-- Design tables: alignment by data type as default (numbers right, text left, header like its column); every example sets it by hand.
-- Design tables: honour `rcParams["axes.unicode_minus"]` in `formats` (true minus), as matplotlib does for tick labels.
-- Design tables: draw the index name in the corner header cell.
-- Design tables: wrap notes and footnotes at the table width (a long note shrinks the table through `tight_layout`).
 - Design tables: `data_bars` beside the number (or from another column); with a diverging scale the zero line crosses the text.
-- Design tables: `icons` with a mapping for categories (text status), not only numeric thresholds.
 - Design tables: estimate over standard error rows: a documented recipe, later content layers B2.
 - Survey (`devdocs/survey-table-libraries.md`, 2026-12-18): automatic text contrast on filled cells (a verb that reads the fill under each cell; plottable has `autoset_fontcolors`). S-M.
 - Survey: whole-table themes (gtExtras has 8), first as theme functions in the gallery, then the style-sheet object. M.
-- Survey: content-aware widths for data columns, and rotated header labels that grow their row (`set(rotation=90)` needs a manual height today). M.
+- Survey: rotated header labels that grow their row (`set(rotation=90)` needs a manual height today). M.
 - Survey: more cell charts as `Table.plot` painters: `cell_donut`, `cell_rating`, `cell_dumbbell`, `cell_interval`, `cell_hist`; a `reference=` line or band option on the `cell_*` painters. S each.
 - Survey: decimal alignment ("(0.051)" against "0.412"); also met by the design-tables worker. S-M.
 - Survey: `highlight_quantile`; circle-cropped images; document `set(url=...)` (reaches SVG). S each.
@@ -49,7 +41,6 @@ Styled overlay layers (span cells, shading, multi-level headers) for matplotlib,
 - Layers: `ImageLayer` and `images` always centre the image; a `loc=` option as `icons` has would put a flag beside a text in the same cell. Cell texts draw over images (the example hides a column's text with `formats`). From the image-layer worker.
 - Layout: the table layout runs twice per draw (the layout trigger, then matplotlib's `Table.draw`); it is 0.08 s of a 0.36 s draw on 50x20. Run it once per draw. From the content-layer proposal (2026-12-18).
 - Styles: style sheets, a named set of defaults (cell look, header style, row style, layers such as rules) applied on top of the default cells, as matplotlib's style sheets; today `HeaderStyle`, `RowStyle`, `CellStyle` and presets such as `booktabs` cover parts of it. Later, after content layers: defaults could themselves become layers. Owner (2026-12-18): think about later.
-- Layout: content-aware widths for data columns (header and body texts); today label columns fit their texts and the other columns share the rest equally. From a second outside review (Gemini, 2026-12-18).
 - Layout: split a long table into side-by-side panels or several figures, repeating the header. From the same review.
 - Cells: two lines in one cell (a value over a muted delta), and mixed bold and regular text. From the same review.
 - Layers: `span` covers the texts below it; in PDF and SVG the covered texts stay in the file. Hide them instead. From the same review.
@@ -78,7 +69,6 @@ done when: on a plain index, `t.rows[...].indent(steps=1)` indents labels and `t
 - [ ] Owner (2026-12-18): plan first, not sure yet how to model it. Planning session writes `devdocs/design-row-structure.md` (options, worked examples, recommendation, questions).
 - [x] Plan written (`devdocs/design-row-structure.md`, recommends verbs). Owner answered: inserts only before styling; `insert_*` returns the new title row; `indent` counts relative steps.
 - [ ] Q: model (verbs, verbs now + group column later, row spec in `table()`, MultiIndex builder)? Owner: discuss later. Then questions 5-8 of the plan.
-- [ ] Before the gallery cleanup.
 
 #### Under the hood docs page
 done when: a docs page shows the five levels (engine, drawn table, bridge, base layers, verbs) as a diagram with one paragraph each, and how an own verb fits in; after base-layer step C, so it shows the final return types
