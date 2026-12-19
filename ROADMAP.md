@@ -2,6 +2,7 @@
 Styled overlay layers (span cells, shading, multi-level headers) for matplotlib, blume and plottable tables.
 
 ## In progress
+- [ ] [Content layers B2](#content-layers-b2)
 ## Todo
 ## Review
 - [ ] [Set draws through layers](#set-draws-through-layers)
@@ -9,7 +10,6 @@ Styled overlay layers (span cells, shading, multi-level headers) for matplotlib,
 - Docs: a README example of the row verbs (`indent`, `insert_title_row`, `insert_empty_row`).
 - Backends: blume's label pad is `fontsize * 0.7` used as pixels, so it changes with dpi (about 0.5 em at 100 dpi). From the label-pad worker.
 - Bug (gallery worker, 2026-12-18, on main): a `span` over a header cell draws its label in black, normal weight, losing the header's text style; the span text should take the covered header cell's text properties. Needs a regression test.
-- Cells: two lines in one cell (a value over a muted delta, an estimate over its standard error) and mixed bold and regular text; comes with content layers B2 (`CellContent`).
 - Column widths with auto font size still share equally (the font shrinks); applying the content rule there changes every auto-font table whose texts do not fit at the base size (widths worker).
 - Core: shared scales: one `Normalize` plus colormap object shared by `heat`, `data_bars`, `icons`, `cell_bar` and across tables, with one legend or colorbar. Coordinator idea (2026-12-18), owner sees the direction as right.
 - Core: placement inside a cell: a sub-box of a selection (`loc`, `size`, `pad`) that every layer can use, e.g. `sel.subbox("right", width=12)`, for badges in a corner, icon beside text, image plus text. Coordinator idea (2026-12-18).
@@ -63,6 +63,9 @@ done when: a design proposal for content layers (option b: a layer in a cell tel
 - [x] Owner: `set(text=)` on a cell with a content layer raises.
 - [x] Owner: new public band `CONTENT_ZORDER` (2.51) under `span`.
 - [x] Owner: `CellContent` on matplotlib's `offsetbox` packers.
+
+#### Content layers B2
+done when: a `CellContent(selection, box)` layer on matplotlib offsetbox packers draws a value over a muted delta, an icon beside text and an image beside text in one cell, makes room for itself (B1 contract), follows the cell font size and counts under the auto font size; `icons` and `delta_arrows` take `in_layout=`; one gallery example shows the three cases
 
 ### Other table outputs
 After 0.2 (owner, 2026-12-18). Besides the matplotlib figure, export a table to other tools; the house-package exporter comes first.
