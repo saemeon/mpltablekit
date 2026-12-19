@@ -10,6 +10,19 @@ Before 1.0, a minor release can break the API.
 
 ### Added
 
+- Row structure verbs, so a plain row index needs no fillers or title levels.
+  `indent(sel, steps=1)` changes the indent level of the selected rows
+  (relative, never below 0) at any time; without a row style one step is
+  1 em and the labels are left-aligned. `insert_title_row(sel, text,
+  where="above")` and `insert_empty_row(sel, where="above", height=1.0)`
+  insert one row above the first selected row, or below the last, and return
+  the new row as a `Selection`. The table draws its grid again with the
+  arguments of `table`, so insert rows before you style the table: after a
+  `Selection.set`, a layer or an `align_*` call they raise `RuntimeError`,
+  and a selection taken before an insert raises `ValueError` when used.
+  `t.loc`, `t.iloc` and `t.data` do not change. All three are also
+  `Selection` methods. A row MultiIndex draws as before.
+
 - Content layers: a layer in the table layout makes room for itself, as a
   cell text does. `Layer.set_in_layout(True)` puts a layer in the layout;
   at each layout the table asks it for `get_required_width(renderer)` (a

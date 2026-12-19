@@ -25,6 +25,7 @@ VERB_MODULES = [
     "highlight",
     "layers",
     "links",
+    "structure",
     "textstyle",
 ]
 
@@ -43,6 +44,13 @@ EXCEPTIONS = {
     ("layers", "_content_width"),
     ("layers", "_content_row_height"),
     ("layers", "_content_text_height"),
+    # A layer tells its table that it styles it, and checks that its selection
+    # is of the grid as drawn now: core of `Layer` (devdocs/design-row-structure.md).
+    ("layers", "_use"),
+    # The row verbs change the row layout the table was drawn from and draw its
+    # grid again: the table does both, a verb's toolkit cannot.
+    ("structure", "_indent"),
+    ("structure", "_insert_row"),
 }
 
 # Type aliases imported for annotations only, not part of the public interface.

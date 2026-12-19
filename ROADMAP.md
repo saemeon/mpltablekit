@@ -3,27 +3,22 @@ Styled overlay layers (span cells, shading, multi-level headers) for matplotlib,
 
 ## In progress
 ## Todo
-- [ ] [Explicit row structure](#explicit-row-structure)
 - [ ] [Under the hood docs page](#under-the-hood-docs-page)
 - [ ] [Own-verb gallery example](#own-verb-gallery-example)
 ## Review
+- [ ] [Explicit row structure](#explicit-row-structure)
 - [ ] [Set draws through layers](#set-draws-through-layers)
 ## Ideas
-- Gallery: 26 public names have no example (lists in the consolidation handover); the header-presets and row-styles grids of four small tables have small text.
+- Backends: blume's label pad is `fontsize * 0.7` used as pixels, so it changes with dpi (about 0.5 em at 100 dpi). From the label-pad worker.
 - Bug (gallery worker, 2026-12-18, on main): a `span` over a header cell draws its label in black, normal weight, losing the header's text style; the span text should take the covered header cell's text properties. Needs a regression test.
-- Themes: public `Theme` and `register_theme` once a second theme exists (owner-approved wait). The report theme writes integer years as "2,024"; a year rule or `formats=` (theme worker, known limit).
-- Frame (frame worker): subtitle (great_tables `tab_header(subtitle=)`); table number ("Table 1:"); caption below; hanging indent for wrapped footnotes; wrapped frame texts need two `tight_layout` passes (one pass measures the pre-layout width), so `set_title` wraps only with `wrap=True`.
+- Cells: two lines in one cell (a value over a muted delta, an estimate over its standard error) and mixed bold and regular text; comes with content layers B2 (`CellContent`).
 - Column widths with auto font size still share equally (the font shrinks); applying the content rule there changes every auto-font table whose texts do not fit at the base size (widths worker).
-- Gallery `selections/plot_7_text_shortcuts` shows "-7.5" with a hyphen; use `fmt_number(1, sign=True)` there.
-- Design tables: decimal alignment, `ha="decimal"` or a verb that offsets each text by its measured width after the decimal point; the regression example pads with font-tuned thin spaces today. Same as the survey's idea.
-- Design tables: `data_bars` beside the number (or from another column); with a diverging scale the zero line crosses the text.
-- Design tables: estimate over standard error rows: a documented recipe, later content layers B2.
-- Survey (`devdocs/survey-table-libraries.md`, 2026-12-18): automatic text contrast on filled cells (a verb that reads the fill under each cell; plottable has `autoset_fontcolors`). S-M.
-- Survey: whole-table themes (gtExtras has 8), first as theme functions in the gallery, then the style-sheet object. M.
-- Survey: rotated header labels that grow their row (`set(rotation=90)` needs a manual height today). M.
-- Survey: more cell charts as `Table.plot` painters: `cell_donut`, `cell_rating`, `cell_dumbbell`, `cell_interval`, `cell_hist`; a `reference=` line or band option on the `cell_*` painters. S each.
-- Survey: decimal alignment ("(0.051)" against "0.412"); also met by the design-tables worker. S-M.
-- Survey: `highlight_quantile`; circle-cropped images; document `set(url=...)` (reaches SVG). S each.
+- Core: shared scales: one `Normalize` plus colormap object shared by `heat`, `data_bars`, `icons`, `cell_bar` and across tables, with one legend or colorbar. Coordinator idea (2026-12-18), owner sees the direction as right.
+- Core: placement inside a cell: a sub-box of a selection (`loc`, `size`, `pad`) that every layer can use, e.g. `sel.subbox("right", width=12)`, for badges in a corner, icon beside text, image plus text. Coordinator idea (2026-12-18).
+- Core: tables that share a layout (column widths or row heights) and stay in sync, e.g. a summary table above a detail table. Coordinator idea (2026-12-18).
+- Core: wrap or shorten long text in a fixed-width column (`wrap=True`, or an ellipsis at a maximum width); matplotlib's own `Text(wrap=True)` wraps at the figure edge, not at the cell. From the same review.
+- Core: `Table.clear_layers()` or removal by name; each layer already has `.remove()`. From the same review; low priority.
+- Core and docs: make the `Selection` methods from the verb functions by one mechanism, with real signatures (IDE completion, `help`, listed under `Selection` in the API reference), usable by a user verb too; owner: maybe.
 - Creative worker: `sketch_params` given through `**props` fails at draw time (matplotlib takes the tuple as `scale`); unpack a tuple in `Layer` placement, or document `plt.rc_context({"path.sketch": ...})`.
 - Creative worker: own verbs with `per=` repeat "group if several, else label the one layer"; a public helper (e.g. `LayerGroup.of(selection, layers, label)`) or always a group.
 - Creative worker: a verb built from other verbs finds their layer by `sel.layers[label][-1]`; name this the composition idiom in the verb pattern, or let verbs take `label=`.
@@ -32,31 +27,27 @@ Styled overlay layers (span cells, shading, multi-level headers) for matplotlib,
 - Creative worker: `map_cells(..., data=other_frame)` to map a second, aligned frame (the dates in the rain calendar).
 - Creative worker: `outline(color=...)` fills the box, since `color` sets the face; read `color` as the edge colour in `outline`, or document it.
 - Creative worker: `t.body` for the body cells (the engine has the selector; `t.loc[:, :]` stands in).
-- Gallery: examples still write `_ = sel.set(...)` and `_ = sel.add_*(...)`; `set` returns the selection, so the `_ =` before `set` can go. From the step-C worker.
-- Core: shared scales: one `Normalize` plus colormap object shared by `heat`, `data_bars`, `icons`, `cell_bar` and across tables, with one legend or colorbar. Coordinator idea (2026-12-18), owner sees the direction as right.
-- Core: placement inside a cell: a sub-box of a selection (`loc`, `size`, `pad`) that every layer can use, e.g. `sel.subbox("right", width=12)`, for badges in a corner, icon beside text, image plus text. Coordinator idea (2026-12-18).
-- Core: tables that share a layout (column widths or row heights) and stay in sync, e.g. a summary table above a detail table. Coordinator idea (2026-12-18).
-- Outputs: chartir's M14 (log of applied verbs) deferred to the table outputs design; `Table.layers` with labels may cover most of it. Owner (2026-12-18).
-- Engine: importing `Cells` and `TableSpec` without matplotlib (lazy `__init__` or a separate package). Owner (2026-12-18): parked, kept as it is, because matplotlib is a dependency everywhere anyway; the house package keeps its lazy-import exception.
-- Layers: `ImageLayer` and `images` always centre the image; a `loc=` option as `icons` has would put a flag beside a text in the same cell. Cell texts draw over images (the example hides a column's text with `formats`). From the image-layer worker.
-- Layout: the table layout runs twice per draw (the layout trigger, then matplotlib's `Table.draw`); it is 0.08 s of a 0.36 s draw on 50x20. Run it once per draw. From the content-layer proposal (2026-12-18).
-- Styles: style sheets, a named set of defaults (cell look, header style, row style, layers such as rules) applied on top of the default cells, as matplotlib's style sheets; today `HeaderStyle`, `RowStyle`, `CellStyle` and presets such as `booktabs` cover parts of it. Later, after content layers: defaults could themselves become layers. Owner (2026-12-18): think about later.
-- Layout: split a long table into side-by-side panels or several figures, repeating the header. From the same review.
-- Cells: two lines in one cell (a value over a muted delta), and mixed bold and regular text. From the same review.
-- Layers: `span` covers the texts below it; in PDF and SVG the covered texts stay in the file. Hide them instead. From the same review.
-- Styler: read `Styler.bar` as `data_bars`, and `font-size` and borders through `set`; today they are left out with a warning. From the same review.
-- Core: make the `Selection` methods from the verb functions by one mechanism, with real signatures (IDE completion, `help`), which a user verb can use too; replaces the 27 hand-written `(*args, **kwargs)` delegates in `grid.py`. Form open: direct method, or an accessor as pandas' `register_dataframe_accessor`. Owner (2026-12-18): maybe.
-- Core: wrap or shorten long text in a fixed-width column (`wrap=True`, or an ellipsis at a maximum width); matplotlib's own `Text(wrap=True)` wraps at the figure edge, not at the cell. From the same review.
-- Docs: the method forms of the verbs (`Selection.shade`, `outline`, `heat`, `add_axes`, `add_connection`, ...) have `(*args, **kwargs)` signatures and are not listed under `Selection`; give them the function's signature (IDE completion, `help`) and list them. From the same review.
+- Design tables: `data_bars` beside the number (or from another column); with a diverging scale the zero line crosses the text.
 - Docs: list the values of the presets (`booktabs`, `boxed`, `grouped`, `plain_header`, `indented_rows`, `title_rows`, `label_columns`) in the API reference. From the same review.
 - Docs: a sphinx-gallery mini-gallery (`.. minigallery::`, backreferences) next to each verb and layer in the API reference. From the same review.
-- Core: `Table.clear_layers()` or removal by name; each layer already has `.remove()`. From the same review; low priority.
-- Layers: an outline on the outer edge of the table lies half outside it and looks thinner there (e.g. `layers/plot_6_highlights`); an inward offset of half the line width on outer edges would even it out. From the coordinator, merging the outlines worker.
+- Docs: document `set(text=...)` (a label in an empty cell) and `set(url=...)` (reaches SVG); `set` documents neither today.
+- Engine: importing `Cells` and `TableSpec` without matplotlib (lazy `__init__` or a separate package). Owner (2026-12-18): parked, kept as it is, because matplotlib is a dependency everywhere anyway; the house package keeps its lazy-import exception.
 - Engine: a second `TableSpec` constructor from a row index, a column index and plain title-row and empty-row lists, for hosts without a DataFrame (e.g. chartbridge). A thin classmethod; the dataclass constructor already takes no DataFrame. Waiting on the owner.
-- Backends: blume's label pad is `fontsize * 0.7` used as pixels, so it changes with dpi (about 0.5 em at 100 dpi). From the label-pad worker.
+- Frame (frame worker): subtitle (great_tables `tab_header(subtitle=)`); table number ("Table 1:"); caption below; hanging indent for wrapped footnotes; wrapped frame texts need two `tight_layout` passes (one pass measures the pre-layout width), so `set_title` wraps only with `wrap=True`.
+- Gallery: 26 public names have no example (lists in the consolidation handover); the header-presets and row-styles grids have small text; 36 examples still write `_ = sel.set(...)`, where `set` returns the selection; `selections/plot_1_set` shows "-7.5" with a hyphen (use `fmt_number(1, sign=True)`).
+- Images: a `loc=` option to put an image beside a text in the same cell (as `icons` has), and circle-cropped images.
+- Layers: `span` covers the texts below it; in PDF and SVG the covered texts stay in the file. Hide them instead. From the same review.
+- Layers: an outline on the outer edge of the table lies half outside it and looks thinner there (e.g. `layers/plot_6_highlights`); an inward offset of half the line width on outer edges would even it out. From the coordinator, merging the outlines worker.
 - Layers: `square=True` (selection transform, `PatchLayer`) uses the longer side; an option for the shorter side would keep a circle inside a wide cell. From the gallery worker.
-- Core: `set(text=...)` works because `text` is a `Text` property, but `set` does not document it; document it or add a cleaner way to write a label in an empty cell. From the chart-row worker.
-- Gallery: `chart_links/plot_0_trend_across_rows.py` could use an empty chart row instead of a labelled "Trend" row. From the chart-row worker.
+- Layout: the table layout runs twice per draw (the layout trigger, then matplotlib's `Table.draw`); it is 0.08 s of a 0.36 s draw on 50x20. Run it once per draw. From the content-layer proposal (2026-12-18).
+- Layout: split a long table into side-by-side panels or several figures, repeating the header. From the same review.
+- Looks: more themes (gtExtras has 8), then a public `Theme` and `register_theme` once a second theme exists (owner-approved wait), growing into style sheets (a named set of defaults, as matplotlib's); the report theme writes integer years as "2,024" (needs a year rule or `formats=`).
+- Styler: read `Styler.bar` as `data_bars`, and `font-size` and borders through `set`; today they are left out with a warning. From the same review.
+- Survey: rotated header labels that grow their row (`set(rotation=90)` needs a manual height today). M.
+- Survey: more cell charts as `Table.plot` painters: `cell_donut`, `cell_rating`, `cell_dumbbell`, `cell_interval`, `cell_hist`; a `reference=` line or band option on the `cell_*` painters. S each.
+- Survey: `highlight_quantile`. S.
+- Survey (`devdocs/survey-table-libraries.md`, 2026-12-18): automatic text contrast on filled cells (a verb that reads the fill under each cell; plottable has `autoset_fontcolors`). S-M.
+- Text: decimal alignment ("(0.051)" against "0.412"): `ha="decimal"` or a verb that offsets each text by its measured width after the decimal point; the regression example pads with font-tuned thin spaces today. S-M.
 
 ## Topics
 
@@ -65,10 +56,13 @@ Owner (2026-12-18): one short path from a plain DataFrame to a finished-looking 
 
 #### Explicit row structure
 done when: on a plain index, `t.rows[...].indent(steps=1)` indents labels and `t.rows[...].insert_title("Revenue")` adds a title row above the first selected row; both write the same row layout as the MultiIndex route, which stays; the income statement example uses a plain index
-- [ ] Owner (2026-12-18): structure encoded in the data (None parents, "_" markers, title levels) is hard; a plain row label plus verbs should do. `insert_title` is the main verb, since a group name is usually not a row of its own; `as_title()` for an already empty row only, or dropped.
-- [ ] Owner (2026-12-18): plan first, not sure yet how to model it. Planning session writes `devdocs/design-row-structure.md` (options, worked examples, recommendation, questions).
+- [x] Owner (2026-12-18): structure encoded in the data (None parents, "_" markers, title levels) is hard; a plain row label plus verbs should do. `insert_title` is the main verb, since a group name is usually not a row of its own; `as_title()` for an already empty row only, or dropped.
+- [x] Owner (2026-12-18): plan first, not sure yet how to model it. Planning session writes `devdocs/design-row-structure.md` (options, worked examples, recommendation, questions).
 - [x] Plan written (`devdocs/design-row-structure.md`, recommends verbs). Owner answered: inserts only before styling; `insert_*` returns the new title row; `indent` counts relative steps.
-- [ ] Q: model (verbs, verbs now + group column later, row spec in `table()`, MultiIndex builder)? Owner: discuss later. Then questions 5-8 of the plan.
+- [x] Q: model? Owner (2026-12-19): verbs, named `indent`, `insert_title_row`, `insert_empty_row`.
+- [x] Built (2026-12-19): the three verbs as functions and `Selection` methods, tests (`tests/test_row_structure.py`), the income statement on a plain index, `indent` and the insert verbs in the rows section, API page and CHANGELOG. `as_title()` is dropped.
+- [ ] Review: defaults taken for questions 5-8 and the choices not asked (`devdocs/design-row-structure.md`, section 6): an inserted empty row has no key; an inserted title is bold without a row style; no subtotal verb; an `align_*` call blocks the insert verbs; a title row below the last data row raises; without a row style the first `indent` left-aligns the labels; the income statement keeps `rows=mtl.title_rows`.
+- [ ] Before the gallery cleanup: not met, the gallery was consolidated first (2026-12-18); the examples were changed inside the consolidated files.
 
 #### Under the hood docs page
 done when: a docs page shows the five levels (engine, drawn table, bridge, base layers, verbs) as a diagram with one paragraph each, and how an own verb fits in; after base-layer step C, so it shows the final return types
@@ -95,6 +89,7 @@ After 0.2 (owner, 2026-12-18). Besides the matplotlib figure, export a table to 
 
 #### Table outputs design
 done when: a design note in `devdocs/` names the targets, what each export covers, and the internal description of the table they read; approved by the owner
+- [ ] Outputs: chartir's M14 (log of applied verbs) deferred to the table outputs design; `Table.layers` with labels may cover most of it. Owner (2026-12-18).
 - [ ] Split (owner, 2026-12-19): mpltablelayers owns a public, versioned description of the table; the writers (HTML, Excel, Plotly `go.Table`, chartir Table node) live in mplbridge. mpltablelayers offers optional `Table.to_...()` methods that import mplbridge lazily, installed with an extra (`mpltablelayers[export]`); without it they raise naming the extra. The core never imports mplbridge.
 - [ ] Scope (owner, 2026-12-18): an export covers structure and cell styling (headers, spans, title rows, notes, footnotes, `Selection.set` properties). Layers (brackets, connection lines, charts in cells, data bars) may be rudimentary or left out: going beyond other tools is why the library is built on matplotlib.
 - [ ] The internal description of the table (`TableSpec`, `HeaderLayout`, `RowLayout`, the recorded `set` properties and sizes) stores whatever an export can use.

@@ -76,6 +76,7 @@ from .layers import (
     span,
 )
 from .links import add_color_key, add_column_axes, add_connection, add_row_axes
+from .structure import indent, insert_empty_row, insert_title_row
 from .styler import CellStyle, StyledTable, read_styler
 from .textstyle import bold, color, italic
 
@@ -162,7 +163,10 @@ __all__ = [
     "highlight_null",
     "icons",
     "images",
+    "indent",
     "indented_rows",
+    "insert_empty_row",
+    "insert_title_row",
     "italic",
     "label_columns",
     "map_cells",

@@ -1,9 +1,10 @@
 """
-Row labels from a row MultiIndex
-================================
+Row structure from a row MultiIndex, or with ``indent``
+=======================================================
 
 ``RowLayout.from_frame`` reads the row structure from a row MultiIndex: indent steps,
-parent rows, title rows and empty rows.
+parent rows, title rows and empty rows. On a plain index, the verb ``indent`` sets
+the indent steps of selected rows (last section).
 
 Each level of the index is one indent step. An outer label with a row of its own is a
 parent; a first-level label without a row of its own is a title, drawn once above its
@@ -98,5 +99,34 @@ data = pd.DataFrame(
     index=index,
 )
 draw(data, (4.5, 3.2))
+
+_ = plt.tight_layout()
+
+# %%
+# A plain index with ``indent``
+# -----------------------------
+# Regions and their districts stand in one plain index. ``indent`` moves the
+# labels of the selected rows one step to the right; ``steps=2`` moves them two
+# steps and a negative number back. It changes no drawn row, so it works at any
+# time, and the label column fits the labels again. The region totals are bold.
+
+regions = ["North", "South"]
+visits = pd.DataFrame(
+    {
+        "Branches": [9, 4, 3, 2, 7, 3, 2, 2],
+        "Visits": [412.5, 188.1, 131.0, 93.4, 301.9, 140.2, 88.6, 73.1],
+        "Loans": [398.0, 171.3, 126.9, 99.8, 287.4, 139.0, 80.1, 68.3],
+    },
+    index=[
+        "North", "Hillford", "Lakeside", "Northgate",
+        "South", "Saltmarsh", "Elmbridge", "Redcliff",
+    ],
+)  # fmt: skip
+
+fig, ax = plt.subplots(figsize=(6, 4.2))
+ax.axis("off")
+t = mtl.table(visits, ax=ax, theme="report", bbox=(0, 0, 1, 1), fontsize=11)
+t.rows[regions].bold()
+t.rows[lambda d: ~d.index.isin(regions)].indent()
 
 _ = plt.tight_layout()

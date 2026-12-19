@@ -85,7 +85,9 @@ llms_txt_details = (
     "`Selection.transform`; `shade`, `outline` and `rule` take `per=` (block, "
     "cell, box). Every public function whose first argument is a selection or a "
     "table is also a method of the same name: `mtl.shade(sel)` is `sel.shade()`. "
-    "`mtl.table(styler)` imports an existing pandas Styler. The API page lists "
+    "`sel.indent()`, `sel.insert_title_row(text)` and `sel.insert_empty_row()` "
+    "give a plain row index its structure; insert rows before you style the "
+    "table. `mtl.table(styler)` imports an existing pandas Styler. The API page lists "
     "every public name; the gallery shows each feature as runnable code."
 )
 

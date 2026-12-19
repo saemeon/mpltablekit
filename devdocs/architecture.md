@@ -13,12 +13,14 @@ Names form families by their first word, so they sort together in autocompletion
 - `add_*` adds a new, separate object to the table: an axes, a note, a footnote, a bracket, a badge, a colour key, a connection (as `Figure.add_axes`).
 - A plain verb draws on the box of the selected cells: `shade`, `outline`, `rule`, `span`, `annotate`, `heat`.
 - A plural noun draws one mark in each cell by its value: `data_bars`, `icons`, `delta_arrows` (as `Axes.bar`, `Axes.errorbar`).
+- `insert_*` changes the drawn rows of the table and returns the new rows: `insert_title_row`, `insert_empty_row`. The table draws its grid again, so they come before any styling (`devdocs/design-row-structure.md`). `indent` changes a row property, not the drawn rows, and returns the selection. (owner, 2026-12-19)
 - `highlight_*` shades each cell whose value meets a condition, with the names and `axis` of pandas' `Styler`: `highlight_max`, `highlight_min`, `highlight_between`, `highlight_null`. Each is `Selection.where` with a condition, then one patch per cell.
 - Other families: `align_*`, `cell_*` (chart functions for `plot_column`), `expand_*` and `breaks_*` (header expanders). A new name joins a family where it fits.
 
 Each verb has a natural mode, stated in one sentence ("Natural mode: ...") at the top of its docstring (owner, 2026-12-18: `per=` is the one switch; no `sel.each` proxy):
 - Per cell, no `per=`: `set`, `bold`, `italic`, `color`, `heat`, `map_cells`, `data_bars`, `icons`, `delta_arrows`, `highlight_*`, `plot_column`, `add_footnote`, `add_color_key`.
-- Per group, no `per=`: `span`, `add_bracket`, `add_axes`, `add_row_axes`, `add_column_axes`, `add_connection`. `span` and `add_bracket` raise a `TypeError` on `per=`, since their `**props` would take it; `span` also raises on a selection with gaps, while `add_bracket` spans the gaps.
+- Per row, no `per=`: `indent` (each data row with a selected cell, once).
+- Per group, no `per=`: `span`, `add_bracket`, `add_axes`, `add_row_axes`, `add_column_axes`, `add_connection`, `insert_title_row`, `insert_empty_row` (one row above the first selected row or below the last). `span` and `add_bracket` raise a `TypeError` on `per=`, since their `**props` would take it; `span` also raises on a selection with gaps, while `add_bracket` spans the gaps.
 - Switchable with `per=` (default `"block"`): `shade`, `outline`, `rule`, `annotate`, `add_badge`. On a rectangle every value but `"cell"` draws the one shape it drew before `per=`.
 
 ## Selection engine and verbs (load-bearing, owner 2026-12-18)

@@ -19,13 +19,24 @@ from matplotlib.axes import Axes
 from matplotlib.lines import Line2D
 from matplotlib.patches import ConnectionPatch, Rectangle
 from matplotlib.text import Text
-from matplotlib.transforms import Affine2DBase, ScaledTranslation, Transform
+from matplotlib.transforms import (
+    Affine2DBase,
+    IdentityTransform,
+    ScaledTranslation,
+    Transform,
+)
 
 from . import _backend, _cellprops, _sizes, _table
 from ._backend import HEADER_RULE_ZORDER
 from ._select.headers import BreakRule, HeaderLayout, HeaderStyle, expand
 from ._select.rows import RowLayout, RowStyle, _paths
 from ._select.spec import Region, TableSpec
+
+#: Indent per level without a row style, in em: the step of `indented_rows`.
+DEFAULT_INDENT = 1.0
+
+#: Look of a title row inserted in a table without a row style: as `title_rows`.
+DEFAULT_TITLE_PROPS = {"fontweight": "bold"}
 
 #: Gap at each end of a trimmed span rule, in em (booktabs' ``cmidrulekern``).
 TRIM_EM = 0.5
@@ -53,6 +64,16 @@ class Parts:
         Style of the row labels; None for plain cells.
     paths : list of tuple
         Labels of each body row, down to its own, for the "columns" mode.
+    layout : RowLayout
+        Row layout before the styles change it (`rows` has no titles in the
+        "columns" mode and holds the space below the header): what the row
+        verbs change.
+    inserted_titles : sequence of bool
+        For each entry of ``rows.title_rows``, whether `insert_title_row` made
+        it. Such a title is drawn over its row also without a row style.
+    draw_levels : bool
+        If True, the indent steps are drawn also without a row style (after
+        `indent`).
     """
 
     body: pd.DataFrame
@@ -63,6 +84,9 @@ class Parts:
     header_style: HeaderStyle | None
     row_style: RowStyle | None
     paths: list[tuple[Any, ...]]
+    layout: RowLayout
+    inserted_titles: Sequence[bool] = ()
+    draw_levels: bool = False
 
 
 def prepare(
@@ -73,9 +97,20 @@ def prepare(
     *,
     empty_cols: Sequence[int] = (),
     breaks: BreakRule | Sequence[BreakRule] | None = None,
+    row_layout: RowLayout | None = None,
+    inserted_titles: Sequence[bool] = (),
+    draw_levels: bool = False,
 ) -> Parts:
-    """Return the spec and the cell texts of a table with styles."""
-    row_layout = RowLayout.from_frame(data)
+    """Return the spec and the cell texts of a table with styles.
+
+    `row_layout`, if given, replaces the layout read from the index of `data`:
+    the layout after `indent`, `insert_title_row` or `insert_empty_row`.
+    """
+    if row_layout is None:
+        row_layout = RowLayout.from_frame(data)
+    layout = row_layout
+    if not inserted_titles:
+        inserted_titles = [False] * len(layout.title_rows)
     body = row_layout.data
     if header_layout is None:
         expander = None if header is None else expand.auto
@@ -97,9 +132,14 @@ def prepare(
         label_cols=label_cols,
         empty_cols=empty_cols,
     )
-    parts = Parts(body, spec, [], header_layout, row_layout, header, rows, paths)
+    parts = Parts(
+        body, spec, [], header_layout, row_layout, header, rows, paths,
+        layout, tuple(inserted_titles), draw_levels,
+    )  # fmt: skip
     if header is None and rows is None:
-        parts.texts = _table._texts(spec, body, header_layout, row_layout)
+        parts.texts = _table._texts(
+            spec, body, header_layout, row_layout, _title_flags(parts)
+        )
     else:
         parts.texts = _texts(parts)
     return parts
@@ -112,6 +152,8 @@ def draw(t: _table.Table, parts: Parts) -> list[Artist]:
         artists += _draw_header(t, parts.header, parts.header_style)
     if parts.row_style is not None:
         artists += _draw_rows(t, parts)
+    else:
+        artists += _draw_plain_rows(t, parts)
     return artists
 
 
@@ -137,13 +179,15 @@ def _texts(parts: Parts) -> list[list[str]]:
                     for col in range(span.start_col, span.end_col + 1):
                         header_texts[span.level][col] = ""
     labels = _label_texts(parts)
-    # without a row style, a title is the text of its first label cell, as in `table`
-    titles = iter(text for _, text in sorted(parts.rows.title_rows, key=lambda t: t[0]))
+    # without a row style, a title is the text of its first label cell, as in
+    # `table`, unless a verb inserted it: that one is drawn over its row
+    titles = iter(_drawn_titles(parts))
+    inserted = iter(_title_flags(parts))
     texts = []
     for row_track in spec.drawn_rows:
         title = ""
         if row_track.region is Region.TITLE and parts.row_style is None:
-            title = next(titles)
+            title = "" if next(inserted) else next(titles)
         line = []
         for col_track in spec.drawn_cols:
             row, col = row_track.region, col_track.region
@@ -160,6 +204,20 @@ def _texts(parts: Parts) -> list[list[str]]:
             line.append(text)
         texts.append(line)
     return texts
+
+
+def _drawn_titles(parts: Parts) -> list[str]:
+    """Return the title texts, from the top."""
+    return [text for _, text in sorted(parts.rows.title_rows, key=lambda t: t[0])]
+
+
+def _title_flags(parts: Parts) -> list[bool]:
+    """Return whether a verb inserted each title row, from the top."""
+    if not parts.rows.title_rows:
+        return []
+    given = zip(parts.rows.title_rows, parts.inserted_titles, strict=True)
+    # sorted() is stable, as in TableSpec.drawn_rows
+    return [flag for _, flag in sorted(given, key=lambda pair: pair[0][0])]
 
 
 def _label_texts(parts: Parts) -> list[list[str]]:
@@ -377,18 +435,14 @@ def _draw_rows(t: _table.Table, parts: Parts) -> list[Artist]:
         if style.mode == "columns":
             continue
         label = t.cells[row, 0]
-        level = _level(parts, r)
-        if level and style.indent:
-            text = t.backend.cell(row, 0).get_text()
-            text.set_transform(EmOffset(text, level * style.indent))
+        apply_indent(t, parts, r)
         if style.parent_bold and layout.parents[r]:
             label.set(fontweight="bold")
         if style.mode == "titles" and len(parts.paths[r]) == 1 and layout.parents[r]:
             # a first-level row of its own gets the title look of its text only
             label.set(**text_props)
 
-    titles = [text for _, text in sorted(layout.title_rows, key=lambda t: t[0])]
-    for row, label in zip(spec.title_rows(), titles, strict=True):
+    for row, label in zip(spec.title_rows(), _drawn_titles(parts), strict=True):
         sel = t.cells[row, :]
         artists.append(_span_text(t, label, sel, gid="mtl-title-text"))
         sel.set(ha="left", **style.title_props)
@@ -402,12 +456,55 @@ def _draw_rows(t: _table.Table, parts: Parts) -> list[Artist]:
     return artists
 
 
+def _draw_plain_rows(t: _table.Table, parts: Parts) -> list[Artist]:
+    """Draw what the row verbs gave a table without a row style."""
+    spec = parts.spec
+    artists: list[Artist] = []
+    flags, titles = _title_flags(parts), _drawn_titles(parts)
+    for row, label, inserted in zip(spec.title_rows(), titles, flags, strict=True):
+        if inserted:
+            sel = t.cells[row, :]
+            artists.append(_span_text(t, label, sel, gid="mtl-title-text"))
+            sel.set(ha="left", **DEFAULT_TITLE_PROPS)
+    if parts.draw_levels:
+        draw_levels(t, parts)
+    return artists
+
+
+def draw_levels(t: _table.Table, parts: Parts) -> None:
+    """Draw the indent steps of a table without a row style, as `indented_rows`."""
+    spec = parts.spec
+    _sizes.of(t).indent = DEFAULT_INDENT
+    for r in range(len(parts.body)):
+        t.cells[spec.drawn_row(r), 0 : spec.n_label_cols].set(ha="left")
+        apply_indent(t, parts, r)
+
+
+def apply_indent(t: _table.Table, parts: Parts, r: int) -> None:
+    """Shift the label text of a body row by its indent steps."""
+    style = parts.row_style
+    step = DEFAULT_INDENT if style is None else style.indent
+    text = t.backend.cell(parts.spec.drawn_row(r), 0).get_text()
+    em = _level(parts, r) * step
+    if em:
+        text.set_transform(EmOffset(text, em))
+    elif isinstance(text.get_transform(), EmOffset):
+        # a cell places its text in display coordinates: no indent is the identity
+        text.set_transform(IdentityTransform())
+    t.artist.stale = True
+
+
 def _level(parts: Parts, r: int) -> int:
     """Return the indent steps of a body row under the row style."""
     level = parts.rows.levels[r]
     path = parts.paths[r]
-    assert parts.row_style is not None
-    if parts.row_style.mode == "titles" and level and (path[0],) in parts.paths:
+    style = parts.row_style
+    if (
+        style is not None
+        and style.mode == "titles"
+        and level
+        and (path[0],) in parts.paths
+    ):
         level -= 1
     return level
 

@@ -3,7 +3,9 @@ Title rows
 ==========
 
 ``t.titles`` selects the title rows, so ``Selection.set`` gives them a height, an
-alignment and a padding. A ``RowStyle`` does the same with ``title_props``.
+alignment and a padding. A ``RowStyle`` does the same with ``title_props``. The
+title rows come from the first level of a row MultiIndex, or on a plain index
+from ``insert_title_row`` (last section).
 """
 
 # %%
@@ -72,5 +74,26 @@ t = mtl.table(
     fontsize=11,
     bbox=(0, 0, 1, 1),
 )
+
+_ = plt.tight_layout()
+
+# %%
+# Title rows on a plain index
+# ---------------------------
+# The same table from a plain index: ``insert_title_row`` adds a title row above
+# the first selected row and returns it, and ``insert_empty_row`` adds an empty
+# row, here half a row high above the second title. Both draw the grid again, so
+# they come first: after ``set``, ``bold`` or a layer they raise. ``t.loc`` and
+# ``t.iloc`` keep their keys; ``t.titles["Fruit"]`` selects the new title row.
+
+plain = stock.droplevel(0)
+
+fig, ax = plt.subplots(figsize=(6, 4.2))
+ax.axis("off")
+t = mtl.table(plain, ax=ax, header=mtl.booktabs, fontsize=11, bbox=(0, 0, 1, 1))
+t.rows["Apples"].insert_title_row("Fruit")
+t.rows["Carrots"].insert_title_row("Vegetables").insert_empty_row(height=0.5)
+t.labels[:].set(ha="left")
+t.titles.set(color="#4a7ab5")
 
 _ = plt.tight_layout()

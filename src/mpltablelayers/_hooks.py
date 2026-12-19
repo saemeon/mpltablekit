@@ -13,6 +13,7 @@ from collections.abc import Callable
 from matplotlib.artist import Artist
 
 _HOOKS = "_mtl_layout_hooks"
+_TRIGGER = "_mtl_layout_trigger"
 
 
 class _LayoutTrigger(Artist):
@@ -40,8 +41,18 @@ def on_layout(table, func: Callable[[], None]) -> None:
             msg = f"{type(table).__name__} does not run layout hooks"
             raise TypeError(msg)
         if table.axes is not None:
-            table.axes.add_artist(_LayoutTrigger(table))
+            trigger = _LayoutTrigger(table)
+            table.axes.add_artist(trigger)
+            setattr(table, _TRIGGER, trigger)
     hooks.append(func)
+
+
+def remove(table) -> None:
+    """Remove the layout trigger of `table` and forget its callbacks."""
+    trigger = getattr(table, _TRIGGER, None)
+    if trigger is not None and trigger.get_figure(root=False) is not None:
+        trigger.remove()
+    setattr(table, _HOOKS, [])
 
 
 def run_hooks(table) -> None:

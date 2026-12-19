@@ -364,6 +364,15 @@ class MatplotlibBackend:
         _hooks.on_layout(table, lambda: None)
         return table
 
+    def remove(self) -> None:
+        """Remove the table, its fills and its layout trigger from the axes."""
+        table = self.artist
+        _hooks.remove(table)
+        if self.fills is not None:
+            self.fills.remove()
+            self.fills = None
+        table.remove()
+
     @property
     def sizes(self) -> _sizes.Sizes:
         """Row heights and column widths of the table, laid out at each draw."""

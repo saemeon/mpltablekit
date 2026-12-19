@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import contextlib
+import dataclasses
 import weakref
-from collections.abc import Callable, Hashable, Mapping, Sequence
+from collections.abc import Callable, Hashable, Iterator, Mapping, Sequence
 from typing import TYPE_CHECKING, Any
 
 import matplotlib.pyplot as plt
@@ -24,6 +26,8 @@ from .formatters import _Formatter
 from .styler import is_styler
 
 if TYPE_CHECKING:
+    from ._styles import Parts
+    from ._themes import Theme
     from .frame import Frame
     from .layers import LayerGroup
 
@@ -57,6 +61,21 @@ class Table:
     _alignment: Callable[[], None]
 
     def __init__(self, data: pd.DataFrame, spec: TableSpec, backend: Backend) -> None:
+        self._layers: LayerGroup | None = None
+        # what `table` drew the grid from; None for a wrapped table
+        self._build: _Build | None = None
+        self._parts: Parts | None = None
+        # what styled the table first since `table` returned (Selection.set or
+        # a layer); the insert verbs need a table that is not styled
+        self._styled: str | None = None
+        # the insert verb that last drew the grid again, for stale selections
+        self._last_insert: str | None = None
+        # height of each empty row a verb inserted, in the order inserted
+        self._empty_heights: list[float] = []
+        self._set_grid(data, spec, backend)
+
+    def _set_grid(self, data: pd.DataFrame, spec: TableSpec, backend: Backend) -> None:
+        """Take a drawn grid: at first, and again after an insert verb."""
         self.data = data
         self.spec = spec
         self.backend = backend
@@ -66,7 +85,6 @@ class Table:
         )
         # artists of the header and row styles; the layers are in `layers`
         self._style_artists: list[Artist] = []
-        self._layers: LayerGroup | None = None
         # span texts by each drawn cell they cover, for Selection.set
         self._span_texts: dict[tuple[int, int], list[Any]] = {}
         # drawn row -> least height set by Selection.set, in base row heights;
@@ -220,6 +238,40 @@ class Table:
 
     def _bind(self, cells: Any) -> grid.Selection:
         return grid.Selection._of(cells, self)
+
+    def _use(self, selection: grid.Selection, styled_by: str | None = None) -> None:
+        """Check that a selection is of the grid as drawn now; note a styling.
+
+        `styled_by` names what styles the table with the selection
+        (``Selection.set``, a layer); None for a use that styles nothing.
+        """
+        if selection.spec is not self.spec:
+            msg = f"selection taken before {self._last_insert}; select again"
+            raise ValueError(msg)
+        if styled_by is not None and self._styled is None:
+            self._styled = styled_by
+
+    @contextlib.contextmanager
+    def _unstyled(self) -> Iterator[None]:
+        """Run the table's own `Selection.set` calls: they do not style it."""
+        before = self._styled
+        try:
+            yield
+        finally:
+            self._styled = before
+
+    # row structure (`_structure`); the verbs call these, not the module
+    def _indent(self, selection: grid.Selection, steps: int) -> None:
+        from . import _structure
+
+        _structure.indent(self, selection, steps)
+
+    def _insert_row(
+        self, selection: grid.Selection, verb: str, where: str, **row: Any
+    ) -> grid.Selection:
+        from . import _structure
+
+        return _structure.insert_row(self, selection, verb, where, **row)
 
     def _anchor(self, positions: Sequence[tuple[int, int]]) -> Bbox:
         # one live bbox per set of cells, shared while any transform holds it
@@ -426,8 +478,7 @@ def table(
     ``bbox``, the table keeps these sizes when the figure or the axes changes
     size, placed by ``loc``; with ``bbox``, the rows stretch to fill the box.
     """
-    # _styles imports this module, so it is imported here
-    from . import _styles, _themes
+    from . import _themes
 
     applied = _themes.get(theme) if theme is not None else _themes.Theme()
     user_header, user_rows = header is not None, rows is not None
@@ -451,8 +502,88 @@ def table(
     elif _n_levels(data, header_layout) > 1:
         # boxed spans keep the look of plain cells and draw each upper label once
         header = boxed
+    if backend not in _BACKENDS:
+        raise ValueError(f"backend {backend!r}: use 'matplotlib' or 'blume'")
+    build = _Build(
+        data=data,
+        ax=ax,
+        header=header,
+        header_layout=header_layout,
+        breaks=breaks,
+        rows=rows,
+        empty_cols=tuple(empty_cols),
+        formats=dict(formats or {}),
+        na_rep=na_rep,
+        label_width=label_width,
+        backend=backend,
+        theme=applied,
+        align={
+            "body": not user_align,
+            "header": not user_header,
+            "labels": not user_rows,
+        },
+        kwargs=dict(kwargs),
+        styled=styled,
+    )
+    drawn = _draw(build)
+    return drawn
+
+
+_BACKENDS: dict[str, type[MatplotlibBackend]] = {
+    "matplotlib": MatplotlibBackend,
+    "blume": BlumeBackend,
+}
+
+
+@dataclasses.dataclass(frozen=True)
+class _Build:
+    """Arguments of `table`, resolved: what a grid is drawn from, also again."""
+
+    data: pd.DataFrame
+    ax: Axes
+    header: HeaderStyle | None
+    header_layout: HeaderLayout | None
+    breaks: BreakRule | Sequence[BreakRule] | None
+    rows: RowStyle | None
+    empty_cols: tuple[int, ...]
+    formats: dict[Hashable, str | Callable[[Any], str]]
+    na_rep: str
+    label_width: float | None
+    backend: str
+    theme: Theme
+    # which alignments the theme sets: body, header, labels
+    align: dict[str, bool]
+    kwargs: dict[str, Any]
+    styled: Any
+
+
+def _draw(
+    build: _Build,
+    into: Table | None = None,
+    *,
+    row_layout: RowLayout | None = None,
+    inserted_titles: Sequence[bool] = (),
+    draw_levels: bool = False,
+) -> Table:
+    """Draw a grid from the arguments of `table`.
+
+    With `into`, draw it again in that table, from a changed row layout: the
+    old grid and the artists of its styles are removed first.
+    """
+    # _styles imports this module, so it is imported here
+    from . import _styles, _themes
+
+    applied, na_rep = build.theme, build.na_rep
     parts = _styles.prepare(
-        data, header, header_layout, rows, empty_cols=empty_cols, breaks=breaks
+        build.data,
+        build.header,
+        build.header_layout,
+        build.rows,
+        empty_cols=build.empty_cols,
+        breaks=build.breaks,
+        row_layout=row_layout,
+        inserted_titles=inserted_titles,
+        draw_levels=draw_levels,
     )
     if na_rep:
         _fill_missing(parts.spec, parts.body, parts.texts, na_rep)
@@ -461,27 +592,37 @@ def table(
         _format(parts.spec, parts.body, parts.texts, defaults, na_rep)
     if applied.index_names:
         _themes.write_index_names(parts)
-    formatted = _format(parts.spec, parts.body, parts.texts, formats or {}, na_rep)
-    backends = {"matplotlib": MatplotlibBackend, "blume": BlumeBackend}
-    if backend not in backends:
-        raise ValueError(f"backend {backend!r}: use 'matplotlib' or 'blume'")
-    drawer = backends[backend]()
-    drawer.build(parts.spec, parts.texts, ax, **kwargs)
-    drawn = Table(parts.body, parts.spec, drawer)
+    formatted = _format(parts.spec, parts.body, parts.texts, build.formats, na_rep)
+    if into is not None:
+        _remove_grid(into)
+    drawer = _BACKENDS[build.backend]()
+    drawer.build(parts.spec, parts.texts, build.ax, **build.kwargs)
+    if into is None:
+        drawn = Table(parts.body, parts.spec, drawer)
+    else:
+        drawn = into
+        drawn._set_grid(parts.body, parts.spec, drawer)
+    drawn._build, drawn._parts = build, parts
     drawn._style_artists += _styles.draw(drawn, parts)
     if applied.align:
-        _themes.align(
-            drawn,
-            parts,
-            body=not user_align,
-            header=not user_header,
-            labels=not user_rows,
-        )
-    if label_width is not None and parts.spec.n_label_cols:
-        drawn.cells[:, 0 : parts.spec.n_label_cols].set(width=label_width)
-    if styled is not None:
-        _styled.apply(drawn, styled, skip_cols=formatted)
+        _themes.align(drawn, parts, **build.align)
+    if build.label_width is not None and parts.spec.n_label_cols:
+        drawn.cells[:, 0 : parts.spec.n_label_cols].set(width=build.label_width)
+    if build.styled is not None:
+        _styled.apply(drawn, build.styled, skip_cols=formatted)
+    # the calls above are the table's own: only later ones style it
+    drawn._styled = None
     return drawn
+
+
+def _remove_grid(t: Table) -> None:
+    """Remove the drawn grid of a table and the artists of its styles."""
+    for artist in t._style_artists:
+        if artist.get_figure(root=False) is not None:
+            artist.remove()
+    remove = getattr(t.backend, "remove", None)
+    if remove is not None:
+        remove()
 
 
 def _n_levels(data: pd.DataFrame, header_layout: HeaderLayout | None) -> int:
@@ -524,13 +665,27 @@ def _fill_missing(
 
 
 def _texts(
-    spec: TableSpec, body: pd.DataFrame, header: HeaderLayout, rows: RowLayout
+    spec: TableSpec,
+    body: pd.DataFrame,
+    header: HeaderLayout,
+    rows: RowLayout,
+    inserted: Sequence[bool] = (),
 ) -> list[list[str]]:
+    """Return the text of each drawn cell of a table without styles.
+
+    `inserted` says for each title row, from the top, whether a verb inserted
+    it: its text is drawn over the row, not in a cell.
+    """
     titles = iter(text for _, text in sorted(rows.title_rows, key=lambda t: t[0]))
+    skip = iter(inserted or [False] * len(rows.title_rows))
     texts = []
     for row_track in spec.drawn_rows:
         line = []
-        title = next(titles) if row_track.region is Region.TITLE else ""
+        title = ""
+        if row_track.region is Region.TITLE:
+            title = next(titles)
+            if next(skip):
+                title = ""
         for col_track in spec.drawn_cols:
             line.append(_text(row_track, col_track, body, header, rows, title))
         texts.append(line)

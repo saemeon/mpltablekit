@@ -2,7 +2,8 @@
 Financial summary
 =================
 
-An income statement with subtotals and a result row. Numbers and their headers
+An income statement with subtotals and a result row. The row index is plain:
+``insert_title_row`` adds the group titles. Numbers and their headers
 are right-aligned (G1) with one decimal in every row, totals included (G3), a
 thousand separator and a true minus sign (G5); the unit sits in the title, not
 in the cells (G6). Three rules frame the header and the body (G7), a thin rule
@@ -16,25 +17,22 @@ import pandas as pd
 
 import mpltablelayers as mtl
 
-index = pd.MultiIndex.from_tuples(
-    [
-        ("Revenue", "Products"),
-        ("Revenue", "Services"),
-        ("Revenue", "Licences"),
-        ("Revenue", "Total revenue"),
-        ("Costs", "Staff"),
-        ("Costs", "Materials"),
-        ("Costs", "Other"),
-        ("Costs", "Total costs"),
-        ("Operating result", None),
-    ]
-)
 income = pd.DataFrame(
     {
         "2024": [1412.3, 688.0, 54.1, 2154.4, -1301.2, -442.7, -138.4, -1882.3, 272.1],
         "2025": [1455.8, 701.4, 49.6, 2206.8, -1322.9, -451.0, -141.2, -1915.1, 291.7],
     },
-    index=index,
+    index=[
+        "Products",
+        "Services",
+        "Licences",
+        "Total revenue",
+        "Staff",
+        "Materials",
+        "Other",
+        "Total costs",
+        "Operating result",
+    ],
 )
 income["Change (%)"] = (income["2025"] / income["2024"] - 1) * 100
 
@@ -57,15 +55,19 @@ t = mtl.table(
     bbox=(0, 0, 1, 1),
     fontsize=11,
 )
+# The row structure comes first: a title row above the first row of each group.
+t.rows["Products"].insert_title_row("Revenue")
+t.rows["Staff"].insert_title_row("Costs")
+
 t.header[0, :].set(ha="right")
 
 # Subtotals: a rule above the numbers only, as in accounts.
-subtotals = [("Revenue", "Total revenue"), ("Costs", "Total costs")]
+subtotals = ["Total revenue", "Total costs"]
 t.loc[subtotals, :].rule("above", linewidth=0.6, color="0.4")
 t.rows[subtotals].bold()
 
 # The result: bold, with a rule across the whole row.
-t.rows[[("Operating result", None)]].bold().rule("above")
+t.rows["Operating result"].bold().rule("above")
 
 t.frame.set_title("Income statement, 2024 and 2025 (EUR thousand)")
 t.frame.set_source("Source: made-up accounts of a small firm.")

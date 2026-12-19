@@ -148,6 +148,7 @@ class Selection(Cells):
         if self.table is None:
             msg = "the selection is not bound to a drawn table; select from a Table"
             raise ValueError(msg)
+        self.table._use(self)
         return self.table
 
     def get_axes(self) -> Axes:
@@ -291,6 +292,8 @@ class Selection(Cells):
         """
         from . import _cellprops
 
+        if self.table is not None:
+            self.table._use(self, "Selection.set")
         _cellprops.apply(self, props, na_action=na_action, pass_cell=pass_cell)
         return self
 
@@ -392,6 +395,26 @@ class Selection(Cells):
         from . import textstyle
 
         return textstyle.color(self, *args, **kwargs)
+
+    # Row structure: one-line delegates to `structure`, imported late.
+
+    def indent(self, *args: Any, **kwargs: Any) -> Selection:
+        """Indent the row labels; see `mpltablelayers.indent`."""
+        from . import structure
+
+        return structure.indent(self, *args, **kwargs)
+
+    def insert_title_row(self, *args: Any, **kwargs: Any) -> Selection:
+        """Insert a title row; see `mpltablelayers.insert_title_row`."""
+        from . import structure
+
+        return structure.insert_title_row(self, *args, **kwargs)
+
+    def insert_empty_row(self, *args: Any, **kwargs: Any) -> Selection:
+        """Insert an empty row; see `mpltablelayers.insert_empty_row`."""
+        from . import structure
+
+        return structure.insert_empty_row(self, *args, **kwargs)
 
     # Layers: one-line delegates to `layers`, imported late (matplotlib).
 

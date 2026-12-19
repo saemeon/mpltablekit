@@ -102,7 +102,7 @@ Selections of the same table combine as `pandas.Index` does: `a | b` (cells of e
 .. autoproperty:: Table.rows
 ```
 
-`t.titles` selects the title rows that a row style inserts, title texts included. `t.titles[key]` selects title rows by their labels, e.g. `t.titles["Fruit"]`.
+`t.titles` selects the title rows that a row style or `insert_title_row` inserts, title texts included. `t.titles[key]` selects title rows by their labels, e.g. `t.titles["Fruit"]`.
 
 ```{eval-rst}
 .. autoproperty:: Table.titles
@@ -148,6 +148,18 @@ The presets `plain_header`, `booktabs`, `boxed` and `grouped` are `HeaderStyle` 
 ```
 
 The presets `indented_rows`, `title_rows` and `label_columns` are `RowStyle` values.
+
+### Row structure verbs
+
+A plain row index needs no fillers or title levels: `indent` sets the indent steps of selected rows, `insert_title_row` adds a title row and `insert_empty_row` an empty row, above the first selected row or below the last. They write the same row layout as a row MultiIndex gives, and that route stays.
+
+`indent` changes no drawn row, so it works at any time. The two `insert_*` verbs change the drawn rows: the table draws its grid again with the arguments of `table`, so a theme and the styles follow the new rows. Insert rows first: after a `Selection.set` (also `bold`, `italic`, `color`), a layer or an `align_*` call they raise `RuntimeError`. A selection taken before an insert raises `ValueError` when used; select again. `t.loc`, `t.iloc` and `t.data` do not change; `t.cells` counts the new rows. Each `insert_*` verb returns the new row, e.g. `t.rows["Staff"].insert_title_row("Costs").insert_empty_row()`.
+
+```{eval-rst}
+.. autofunction:: indent
+.. autofunction:: insert_title_row
+.. autofunction:: insert_empty_row
+```
 
 ## Alignment
 

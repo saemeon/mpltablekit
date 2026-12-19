@@ -207,6 +207,9 @@ class Layer:
 
     parent: LayerGroup | None
     _in_layout: bool = False
+    # a layer styles its table, so no row is inserted after it; a text of the
+    # frame lies outside the grid and does not
+    _styles_table: bool = True
 
     def __init__(
         self,
@@ -215,6 +218,9 @@ class Layer:
         *,
         label: str | None = None,
     ) -> None:
+        if selection.table is not None:
+            what = f"a layer ({type(self).__name__})" if self._styles_table else None
+            selection.table._use(selection, what)
         self.selection = selection
         self.artists = list(artists)
         self.parent = None
@@ -1631,6 +1637,8 @@ _RANK = {"note": 0, "footnotes": 0, "source": 1, "title": 1}
 
 class _NoteLayer(TextLayer):
     """A text of the frame, stacked outward from the table on its side."""
+
+    _styles_table = False
 
     def update_positions(self) -> None:
         # the first text of the frame places all of them

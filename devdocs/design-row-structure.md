@@ -1,6 +1,6 @@
 # Design: row structure
 
-Status: proposal (2026-12-18), for the owner to decide. No code is changed yet.
+Status: decided and built (2026-12-19): model (a), verbs, with strategy S2; see [section 6](#6-owner-answers-2026-12-18-and-2026-12-19). Sections 1 to 5 are the proposal as written; they use the working names `insert_title` and `insert_space`, which became `insert_title_row` and `insert_empty_row`.
 
 Question: how does a user give a table its row structure (labels, indent levels, parent rows, title rows, space rows, subtotals) without encoding it in the row index?
 
@@ -319,10 +319,28 @@ CHANGELOG: "Added" only; no breaking change.
 7. **Subtotals.** Leave them to the user's data plus `bold` and `rule` (recommended), or plan a verb as great_tables' `summary_rows` later?
 8. **Two examples.** Move both design examples to the verbs (recommended), or only the income statement?
 
-## 6. Owner answers (2026-12-18)
+## 6. Owner answers (2026-12-18 and 2026-12-19)
 
-1. Model: not decided; to discuss later.
-2. Inserts after styling: only before styling (S2), else RuntimeError.
-3. `insert_*` returns the new title row, as `add_*` verbs do (not the selection).
-4. `indent`: relative steps.
-5. to 8.: not asked yet; they depend on the model.
+1. Model: verbs (a). The MultiIndex route stays as it is.
+2. Inserts after styling: only before styling (S2), else `RuntimeError`. A selection taken before an insert raises `ValueError` on use.
+3. `insert_*` returns the new row, as `add_*` verbs return what they add (not the selection).
+4. `indent`: relative steps, clamped at 0.
+5. Names (owner, 2026-12-19): `indent(sel, steps=1)`, `insert_title_row(sel, text, where="above")`, `insert_empty_row(sel, where="above", height=1.0)`. "Title row" and "empty row" are the package's existing terms: one term per concept. The position stays an argument, as in `rule("above")`.
+
+Defaults taken for questions 5 to 8 (the owner did not answer them; change them if they are wrong):
+
+- Question 5: `insert_empty_row` is built now. An inserted empty row has no key; `t.cells` or the returned selection reaches it. Keyed empty rows of the index (`"_chart"`) work as before.
+- Question 6: without a row style an inserted title is bold and flush left, as with `title_rows`. With a row style it takes the style's `title_props` (so it is not bold under `indented_rows`).
+- Question 7: subtotals are left to the data plus `bold` and `rule`; no summary verb.
+- Question 8: the income statement (`design/plot_0_financial_summary`) uses a plain index and `insert_title_row`. The regional statistics example was removed in the gallery consolidation, so `indent` is shown in the rows section (`rows/plot_1_row_layout`), and the insert verbs next to the MultiIndex form (`rows/plot_2_title_rows`).
+
+### As built
+
+- Code: verbs in `structure.py`; the work in `_structure.py`; `_table._draw` draws a grid from the resolved arguments of `table` (`_Build`), also again in the same `Table`.
+- Structure first: `Table._use` is called by `Selection.set` and `Layer.__init__`. It notes the first styling after `table` returned and checks that the selection's spec is the table's current spec; `Selection.get_table` checks the spec too, so `transform`, `values`, `texts`, `where` and the verbs raise on a stale selection. The table's own `set` calls (header and row style, theme, `label_width`, Styler) do not count. Frame texts (`t.frame`, `add_note`) do not count and move to the new grid.
+- An `align_*` call also blocks the insert verbs (`RuntimeError`): its hook holds the sizes of the old grid.
+- `indent` keeps the spec, so selections stay valid. It writes the new levels and parents into the layout of the spec (`t.spec.rows`). A row is a parent if the next row has a larger level; this is derived for the changed rows and the row above each, other rows keep what the index gave.
+- Without a row style, the first `indent` draws the labels as `indented_rows` does: left-aligned, 1 em per step, the levels of a row MultiIndex included.
+- Order between two data rows is the engine's: empty rows, then title rows, then the data row. So `where="below"` puts a title row below the empty rows that stand above the next data row. A title row below the last data row raises `ValueError`: the engine has no title after the last row.
+- The reference row is a data row; for `where="above"` also a title row (the new title stands above it). A header row or an empty row raises `ValueError`.
+- `label_columns` raises `ValueError` for all three verbs; a wrapped plottable table raises `NotImplementedError`.
