@@ -3,7 +3,6 @@ Styled overlay layers (span cells, shading, multi-level headers) for matplotlib,
 
 ## In progress
 ## Todo
-- [ ] [Own-verb gallery example](#own-verb-gallery-example)
 ## Review
 - [ ] [Set draws through layers](#set-draws-through-layers)
 ## Ideas
@@ -52,10 +51,6 @@ Styled overlay layers (span cells, shading, multi-level headers) for matplotlib,
 
 ### From DataFrame to polished table
 Owner (2026-12-18): one short path from a plain DataFrame to a finished-looking table. Based on the gaps of the design tables and the survey; the steps below are the owner's "do 1-6".
-
-#### Own-verb gallery example
-done when: a gallery example writes a verb with `per=`, a callable property and a drawing-order band, using only public names
-- [ ] After "Verb toolkit public". Owner (2026-12-18): yes, a gallery example on how to extend the package.
 
 ### Core design questions
 Raised by the owner (2026-12-18) while reviewing the layer stack.

@@ -442,3 +442,6 @@ Owner kept: `align_*` blocks inserts (aligning is styling); no title row below t
 
 ## [2026-12-19] done | Under the hood docs page
 `docs/under_the_hood.md`, after Gallery in the navigation: the five levels (diagram and one paragraph each), one call traced, the z-order bands, the layer registry, and a verb of your own (`circle`, run once to check it draws). Four hand-drawn SVGs in `docs/_static/under_the_hood/`; options page with the alternatives in `tmp/under-the-hood-options.html`. Structure C and the proposed defaults taken (owner: "close and continue"). Strict docs build exit 0; page viewed in light and dark.
+
+## [2026-12-19] done | Own-verb gallery example
+`examples/layers/plot_6_own_verb.py`: a `circle` verb with `per=`, properties that are functions of the part's values, and a `zorder` band (`OUTLINE_ZORDER` by default, `FILL_ZORDER` in the second figure); public names only; linked from the Under the hood page. 1542 passed, 1 xfailed; strict docs build exit 0; both figures viewed.
