@@ -342,3 +342,199 @@ def test_plottable_refuses_cell_content():
     fig.canvas.draw()
     assert not layer.get_in_layout()
     plt.close(fig)
+
+
+# The copy of the cell text that icons and delta_arrows draw in the layout
+
+
+def _mark(t, verb, **kwargs):
+    sel = t.loc[:, ["a"]]
+    if verb == "icons":
+        sel.icons([0], ["▼", "▲"], in_layout=True, **kwargs)
+    else:
+        sel.delta_arrows(in_layout=True, **kwargs)
+
+
+TEXT_KEYS = [
+    ("color", "red"),
+    ("fontweight", "bold"),
+    ("fontstyle", "italic"),
+    ("fontfamily", "serif"),
+    ("text", "new"),
+    ("alpha", 0.5),
+    ("va", "top"),
+    ("visible", True),
+]
+
+
+@pytest.mark.parametrize("verb", ["icons", "delta_arrows"])
+@pytest.mark.parametrize(("key", "value"), TEXT_KEYS)
+def test_a_text_key_on_a_copied_text_raises(make, verb, key, value):
+    t, fig = make(data=_wide_data())
+    _mark(t, verb)
+    text = t.backend.cell(1, 1).get_text()
+    before = (text.get_color(), text.get_fontweight(), text.get_text())
+    message = f"style the cells before you call {verb} with in_layout=True"
+    with pytest.raises(ValueError, match=message):
+        t.loc["one", "a"].set(**{key: value})
+    # a selection with a cell of the layer refuses before any cell changes
+    with pytest.raises(ValueError, match=message):
+        t.loc[:, "a"].set(facecolor="red", **{key: value})
+    assert (text.get_color(), text.get_fontweight(), text.get_text()) == before
+    assert t.backend.cell(3, 1).get_facecolor() != (1.0, 0.0, 0.0, 1.0)
+
+
+@pytest.mark.parametrize("verb", ["icons", "delta_arrows"])
+@pytest.mark.parametrize("shortcut", ["bold", "italic", "color"])
+def test_text_shortcuts_on_a_copied_text_raise(make, verb, shortcut):
+    t, fig = make(data=_wide_data())
+    _mark(t, verb)
+    args = ("red",) if shortcut == "color" else ()
+    with pytest.raises(ValueError, match=f"before you call {verb} with in_layout"):
+        getattr(t.loc["two", "a"], shortcut)(*args)
+
+
+@pytest.mark.parametrize("verb", ["icons", "delta_arrows"])
+def test_keys_that_reach_the_content_still_work(make, verb):
+    t, fig = make(data=_wide_data())
+    _mark(t, verb)
+    sel = t.loc["one", "a"]
+    sel.set(facecolor="red", edgecolor="blue", linewidth=2, height=2)
+    # the box follows the cell alignment and the cell font size
+    sel.set(ha="left", fontsize=12)
+    cell = t.backend.cell(1, 1)
+    assert cell.get_facecolor() == (1.0, 0.0, 0.0, 1.0)
+    assert cell.get_text().get_horizontalalignment() == "left"
+    fig.canvas.draw()
+    renderer = fig.canvas.get_renderer()
+    layer = t.layers[verb][0][0]
+    drawn = layer.artist.get_window_extent(renderer)
+    box = cell.get_window_extent(renderer)
+    assert drawn.x0 - box.x0 < box.x1 - drawn.x1
+    assert _areas(layer.box)[-1].get_children()[0].get_fontsize() == 12
+
+
+def test_a_cell_without_a_mark_takes_text_keys(make):
+    t, fig = make(data=_wide_data())
+    _mark(t, "delta_arrows")
+    # 0.0 gets no arrow, so its cell text is its own
+    t.loc["three", "a"].set(color="red", fontweight="bold")
+    assert t.backend.cell(3, 1).get_text().get_color() == "red"
+
+
+@pytest.mark.parametrize("verb", ["icons", "delta_arrows"])
+def test_by_default_text_keys_still_work(make, verb):
+    t, fig = make(data=_wide_data())
+    sel = t.loc[:, ["a"]]
+    if verb == "icons":
+        sel.icons([0], ["▼", "▲"])
+    else:
+        sel.delta_arrows()
+    t.loc["one", "a"].bold().set(color="red")
+    text = t.backend.cell(1, 1).get_text()
+    assert text.get_fontweight() == "bold"
+    assert text.get_color() == "red"
+
+
+# Marks at the cell edge in the layout (align="edge")
+
+
+def _walk(box):
+    yield box
+    for child in box.get_children():
+        yield from _walk(child)
+
+
+def _areas(box):
+    return [area for area in _walk(box) if isinstance(area, TextArea)]
+
+
+def _extents(t, fig, verb):
+    """Return the drawn extents of each mark and text, and of their cells."""
+    fig.canvas.draw()
+    renderer = fig.canvas.get_renderer()
+    out = []
+    for layer in t.layers[verb][0]:
+        areas = _areas(layer.box)
+        glyphs = [a for a in areas if a.get_text() in ("▲", "▼")]
+        words = [a for a in areas if a.get_text() not in ("▲", "▼")]
+        mark = glyphs[0].get_children()[0].get_window_extent(renderer)
+        text = words[0].get_children()[0].get_window_extent(renderer)
+        row, col = layer.selection.positions[0]
+        cell = t.backend.cell(row, col).get_window_extent(renderer)
+        out.append((mark, text, cell))
+    return out
+
+
+@pytest.mark.parametrize("verb", ["icons", "delta_arrows"])
+def test_edge_marks_line_up_at_the_cell_edge(make, verb):
+    t, fig = make(data=_wide_data())
+    _mark(t, verb, align="edge")
+    extents = _extents(t, fig, verb)
+    # icons marks 0.0 too (the class at or above 0); delta_arrows does not
+    assert len(extents) == (3 if verb == "icons" else 2)
+    for mark, text, cell in extents:
+        # a matplotlib cell pads by 0.1 of its width
+        pad = 0.1 * cell.width
+        assert mark.x0 == pytest.approx(cell.x0 + pad, abs=1)
+        # the number keeps its right alignment at the padded right edge
+        assert text.x1 == pytest.approx(cell.x1 - pad, abs=1)
+        assert text.x0 - mark.x1 >= 3 * PX - 1
+    marks = [mark.x0 for mark, _, _ in extents]
+    ends = [text.x1 for _, text, _ in extents]
+    assert marks == pytest.approx([marks[0]] * len(marks), abs=0.5)
+    assert ends == pytest.approx([ends[0]] * len(ends), abs=0.5)
+
+
+def test_text_mode_marks_sit_beside_the_text(make):
+    t, fig = make(data=_wide_data())
+    _mark(t, "delta_arrows")
+    (mark1, text1, _), (mark2, text2, _) = _extents(t, fig, "delta_arrows")
+    # "12345678.5" is shorter than "-22345678.5": its arrow sits further right
+    assert mark1.x0 - mark2.x0 > 2
+    assert text1.x0 - mark1.x1 == pytest.approx(3 * PX, abs=1)
+
+
+def test_edge_marks_on_the_right(make):
+    t, fig = make(data=_wide_data())
+    _mark(t, "delta_arrows", align="edge", loc="right")
+    for mark, text, cell in _extents(t, fig, "delta_arrows"):
+        pad = 0.1 * cell.width
+        assert mark.x1 == pytest.approx(cell.x1 - pad, abs=1)
+        assert mark.x0 - text.x1 == pytest.approx(3 * PX, abs=1)
+
+
+@pytest.mark.parametrize("verb", ["icons", "delta_arrows"])
+def test_edge_marks_make_the_same_room(make, verb):
+    data = _wide_data()
+    u, fig = make(data=data)
+    _, plain = _sizes(u, fig)
+    t, fig = make(data=data)
+    _mark(t, verb, align="edge")
+    _, cols = _sizes(t, fig)
+    # room for the mark, the gap and the text, as in the text mode
+    icon_width, _ = _measure(TextArea("▼"))
+    assert cols[1] == pytest.approx(plain[1] + (icon_width + 3 * PX) / 0.8)
+
+
+def test_edge_in_a_wide_column_keeps_the_text_aligned(make):
+    t, fig = make(data=_wide_data()[["a"]])
+    _mark(t, "delta_arrows", align="edge")
+    t.loc[:, ["a"]].set(width=20)
+    for mark, text, cell in _extents(t, fig, "delta_arrows"):
+        pad = 0.1 * cell.width
+        assert mark.x0 == pytest.approx(cell.x0 + pad, abs=1)
+        assert text.x1 == pytest.approx(cell.x1 - pad, abs=1)
+
+
+def test_align_needs_text_or_edge(make):
+    t, fig = make(data=_wide_data())
+    with pytest.raises(ValueError, match="align 'middle'"):
+        t.loc[:, ["a"]].delta_arrows(align="middle")
+
+
+def test_edge_without_the_layout_is_the_default_mark(make):
+    t, fig = make(data=_wide_data())
+    t.loc[:, ["a"]].delta_arrows(align="edge")
+    group = t.layers["delta_arrows"][0]
+    assert all(type(layer) is mtl.TextLayer for layer in group)

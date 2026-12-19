@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING, Any, Literal, cast
 import numpy as np
 import pandas as pd
 from matplotlib import rcParams
-from matplotlib.offsetbox import HPacker, TextArea
+from matplotlib.offsetbox import AnnotationBbox, HPacker, TextArea, VPacker
 from matplotlib.patches import Rectangle
 
 from .layers import (
@@ -30,6 +30,7 @@ from .layers import (
 
 if TYPE_CHECKING:
     from matplotlib.artist import Artist
+    from matplotlib.transforms import Bbox
     from numpy.typing import ArrayLike
 
     from .grid import Selection
@@ -161,10 +162,14 @@ def _icon_layers(
     loc: str,
     offset: float,
     in_layout: bool,
+    align: str,
+    verb: str,
     props: dict[str, Any],
 ) -> LayerGroup:
     if loc not in ("left", "right"):
         raise ValueError(f"loc {loc!r}: use 'left' or 'right'")
+    if align not in ("text", "edge"):
+        raise ValueError(f"align {align!r}: use 'text' or 'edge'")
     x, dx = (0.0, offset) if loc == "left" else (1.0, -offset)
     if not in_layout:
         props.setdefault("ha", loc)
@@ -179,7 +184,10 @@ def _icon_layers(
         cell = _cell(selection, position)
         style = props if color is None else {**props, "color": color}
         if in_layout:
-            layers.append(_icon_beside_text(cell, glyph, loc, offset, style))
+            layer = _icon_beside_text(cell, glyph, loc, offset, align, style)
+            # `Selection.set` refuses text keys that the copy does not follow
+            cast(Any, layer)._mtl_text_copy = verb
+            layers.append(layer)
         else:
             layers.append(TextLayer(cell, glyph, (x, 0.5), offset=(dx, 0), **style))
     group = LayerGroup(selection, layers)
@@ -187,7 +195,12 @@ def _icon_layers(
 
 
 def _icon_beside_text(
-    cell: Selection, glyph: str, loc: str, sep: float, style: dict[str, Any]
+    cell: Selection,
+    glyph: str,
+    loc: str,
+    sep: float,
+    align: str,
+    style: dict[str, Any],
 ) -> CellContent:
     """Return a content layer of an icon beside a copy of the cell's text."""
     text = cell.get_table().backend.cell(*cell.positions[0]).get_text()
@@ -200,9 +213,57 @@ def _icon_beside_text(
     # a TextArea places its text by its own alignment, so no alignment here
     drop = {"ha", "va", "horizontalalignment", "verticalalignment"}
     icon = TextArea(glyph, textprops={k: v for k, v in style.items() if k not in drop})
-    children: list[Artist] = [icon, words] if loc == "left" else [words, icon]
-    box = HPacker(children=children, sep=sep, align="baseline")
+    if align == "edge":
+        holder = VPacker(children=[words])
+        children: list[Artist] = [icon, holder] if loc == "left" else [holder, icon]
+        box = HPacker(children=children, sep=sep, align="baseline")
+        return _EdgeContent(cell, box, holder, loc)
+    pair: list[Artist] = [icon, words] if loc == "left" else [words, icon]
+    box = HPacker(children=pair, sep=sep, align="baseline")
     return CellContent(cell, box)
+
+
+class _EdgeContent(CellContent):
+    """A content layer of a mark at the cell edge and a text by its alignment.
+
+    The box is a mark and a holder of the text, side by side. At each draw the
+    holder widens to fill the padded cell, and places the text by the cell
+    text's alignment, so marks of one column line up at the edge.
+    """
+
+    def __init__(
+        self, selection: Selection, box: HPacker, holder: VPacker, loc: str
+    ) -> None:
+        self._holder = holder
+        self._loc = loc
+        super().__init__(selection, box)
+
+    def _box_bbox(self, renderer) -> Bbox:
+        # measure at the box's own width: the holder widens for the draw only
+        self._holder.width = None
+        return super()._box_bbox(renderer)
+
+    def _place_box(self, renderer) -> None:
+        """Widen the holder to the padded cell and anchor the box at the edge."""
+        self._follow_font()
+        width = self._box_bbox(renderer).width
+        ha = self._cell_text().get_horizontalalignment()
+        align: Literal["left", "center", "right"] = (
+            "center" if ha == "center" else "right" if ha == "right" else "left"
+        )
+        self._holder.align = align
+        row, col = self.selection.positions[0]
+        pad = self.selection.get_table()._content_pad(row, col, renderer)
+        (x0, _), (x1, _) = self.selection.transform.transform([(0, 0.5), (1, 0.5)])
+        extra = max(x1 - x0 - 2 * pad - width, 0.0)
+        # a packer's width is in display units, its pad and sep in points
+        self._holder.width = self._holder.get_bbox(renderer).width + extra
+        side = -1 if self._loc == "left" else 1
+        half = (width + extra) / 2
+        to_pt = 72 / self.selection.get_figure().dpi
+        artist = cast(AnnotationBbox, self.artist)
+        artist.xy = (0.5 + side / 2, 0.5)
+        artist.xybox = (-side * (pad + half) * to_pt, 0.0)
 
 
 def icons(
@@ -214,6 +275,7 @@ def icons(
     loc: str = "left",
     offset: float = 3,
     in_layout: bool = False,
+    align: str = "text",
     **props: Any,
 ) -> Selection:
     """Draw an icon in each cell, chosen by the class of the cell's value.
@@ -241,15 +303,23 @@ def icons(
         text.
     offset : float
         Space between the cell edge and the icon, in points; in the layout,
-        between the icon and the text, in points at matplotlib's default font
-        size (see `CellContent`).
+        between the icon and the text (the least space with ``align="edge"``), in
+        points at matplotlib's default font size (see `CellContent`).
     in_layout : bool
         If True, each icon and a copy of its cell's text form a `CellContent`
-        that replaces the cell text: the column makes room for both, and the
-        pair sits where the text would. The copy takes the text and its colour
-        and font when the verb is called, and the cell font size at each draw.
-        If False, the icon draws over the cell at its edge, and no room is
-        made.
+        that replaces the cell text: the column makes room for both. The copy
+        takes the text and its colour and font when the verb is called, and
+        the cell font size and horizontal alignment at each draw. So style the
+        cells first, then call the verb; a later text key on these cells
+        raises. If False, the icon draws over the cell at its edge, and no
+        room is made.
+    align : {"text", "edge"}
+        Place of the icon in the layout. If "text", the icon sits beside the
+        text, and the pair sits where the text would. If "edge", the icon
+        sits at the padded cell edge on the side `loc` gives, and the text sits
+        by its own alignment in the rest of the cell, so the icons of a
+        column line up. Both make the same room. Without `in_layout`, the
+        icon is always at the edge, and `align` has no effect.
     **props
         Text properties of each icon, as ``Text.set``.
 
@@ -259,6 +329,16 @@ def icons(
         `selection`, so verbs chain. ``selection.layers["icons"]`` holds a
         `LayerGroup` of one `TextLayer` per icon, or one `CellContent` per icon
         in the layout.
+
+    Raises
+    ------
+    ValueError
+        If `glyphs` is not one longer than `thresholds`, if `colors` is not as
+        long as `glyphs`, or if `loc` or `align` is not one of its options.
+        With `in_layout` True, a later `Selection.set` on a cell with an icon
+        raises for a text key other than ``ha`` and ``fontsize`` (also
+        `Selection.bold`, `Selection.italic` and `Selection.color`), since it
+        would change only the hidden cell text.
     """
     if len(glyphs) != len(thresholds) + 1:
         msg = (
@@ -274,7 +354,7 @@ def icons(
         k = int(np.digitize(value, limits))
         return glyphs[k], None if colors is None else colors[k]
 
-    group = _icon_layers(selection, pick, loc, offset, in_layout, props)
+    group = _icon_layers(selection, pick, loc, offset, in_layout, align, "icons", props)
     group.set_label("icons")
     return selection
 
@@ -288,6 +368,7 @@ def delta_arrows(
     loc: str = "left",
     offset: float = 3,
     in_layout: bool = False,
+    align: str = "text",
     **props: Any,
 ) -> Selection:
     """Draw an up or a down arrow in each cell, by the sign of the cell's value.
@@ -310,15 +391,23 @@ def delta_arrows(
         text.
     offset : float
         Space between the cell edge and the arrow, in points; in the layout,
-        between the arrow and the text, in points at matplotlib's default font
-        size (see `CellContent`).
+        between the arrow and the text (the least space with ``align="edge"``), in
+        points at matplotlib's default font size (see `CellContent`).
     in_layout : bool
         If True, each arrow and a copy of its cell's text form a `CellContent`
-        that replaces the cell text: the column makes room for both, and the
-        pair sits where the text would. The copy takes the text and its colour
-        and font when the verb is called, and the cell font size at each draw.
-        If False, the arrow draws over the cell at its edge, and no room is
-        made.
+        that replaces the cell text: the column makes room for both. The copy
+        takes the text and its colour and font when the verb is called, and
+        the cell font size and horizontal alignment at each draw. So style the
+        cells first, then call the verb; a later text key on these cells
+        raises. If False, the arrow draws over the cell at its edge, and no
+        room is made.
+    align : {"text", "edge"}
+        Place of the arrow in the layout. If "text", the arrow sits beside the
+        text, and the pair sits where the text would. If "edge", the arrow
+        sits at the padded cell edge on the side `loc` gives, and the text sits
+        by its own alignment in the rest of the cell, so the arrows of a
+        column line up. Both make the same room. Without `in_layout`, the
+        arrow is always at the edge, and `align` has no effect.
     **props
         Text properties of each arrow, as ``Text.set``.
 
@@ -328,6 +417,15 @@ def delta_arrows(
         `selection`, so verbs chain. ``selection.layers["delta_arrows"]`` holds
         a `LayerGroup` of one `TextLayer` per arrow, or one `CellContent` per
         arrow in the layout.
+
+    Raises
+    ------
+    ValueError
+        If `loc` or `align` is not one of its options. With `in_layout` True, a
+        later `Selection.set` on a cell with an arrow raises for a text key
+        other than ``ha`` and ``fontsize`` (also `Selection.bold`,
+        `Selection.italic` and `Selection.color`), since it would change only
+        the hidden cell text.
     """
 
     def pick(value: float) -> tuple[str, Any] | None:
@@ -337,7 +435,9 @@ def delta_arrows(
             return down, colors[1]
         return None
 
-    group = _icon_layers(selection, pick, loc, offset, in_layout, props)
+    group = _icon_layers(
+        selection, pick, loc, offset, in_layout, align, "delta_arrows", props
+    )
     group.set_label("delta_arrows")
     return selection
 

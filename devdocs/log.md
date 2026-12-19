@@ -448,3 +448,9 @@ Owner kept: `align_*` blocks inserts (aligning is styling); no title row below t
 
 ## [2026-12-19] done | Content layers B2 built (in Review)
 `CellContent` on offsetbox packers, font follow (also under the auto font size), `icons`/`delta_arrows(in_layout=)`; two new figures in `layers/plot_4_images_and_content` (coordinator: true minus sign there). 1565 passed, 1 xfailed; ty and prek clean; strict docs build exit 0; 101 old figures unchanged, 2 new, both viewed. Timing (50x20, Agg): plain 0.35 s, 1000 two-line cells 0.64 s (0.89 s before caching). Four questions for the owner on the item. Ideas: a `two_line` verb, `map_cells` with a `CellContent` callable.
+
+## [2026-12-19] decision | Content layers B2: the four questions
+Owner: `CellContent` stays `in_layout=True` by default (content by name; `TextLayer` and `ImageLayer` stay decoration by default). Font follow stays: box sizes relative to `rcParams["font.size"]`, `fontsize=` fixes them. After `icons`/`delta_arrows(in_layout=True)`, text keys of `set` on those cells raise instead of changing the hidden text; the live link waits for step C. New `align={"text", "edge"}` on both verbs (coordinator chose the name `align`, as the owner saw it in the question), default "text".
+
+## [2026-12-19] done | Content layers B2
+`CellContent` (7d30b34), then the owner's follow-ups: text keys of `set` raise on cells marked by `icons`/`delta_arrows(in_layout=True)` (`ha` and `fontsize` still work: placement and font follow read them at each draw), and `align={"text", "edge"}` on both verbs. 1601 passed, 1 xfailed; ty, prek clean; strict docs build exit 0; one figure changed (`layers/plot_4_images_and_content_005`, arrows now at the edge), viewed.

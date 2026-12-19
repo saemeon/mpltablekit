@@ -211,7 +211,10 @@ _ = plt.tight_layout()
 # ``icons`` and ``delta_arrows`` draw their mark at the cell edge, over the cell,
 # and make no room. With ``in_layout=True`` the mark and the cell text form one
 # ``CellContent``: the pair sits where the text would, and the column widens to
-# fit both.
+# fit both. With right-aligned numbers of different widths, marks beside the
+# text do not line up. ``align="edge"`` puts the mark at the cell edge and keeps
+# the text at its own alignment, so the arrows of "vs. normal" form a column;
+# the dots of "Air score" sit beside their text.
 
 stations = pd.DataFrame(
     {
@@ -232,7 +235,7 @@ air = mtl.table(
     bbox=(0, 0, 1, 1),
     fontsize=11,
 )
-air.loc[:, ["vs. normal"]].delta_arrows(in_layout=True)
+air.loc[:, ["vs. normal"]].delta_arrows(in_layout=True, align="edge")
 air.loc[:, ["Air score"]].icons(
     [50, 80],
     ["●", "●", "●"],

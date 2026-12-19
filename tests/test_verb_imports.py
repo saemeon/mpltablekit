@@ -49,6 +49,12 @@ EXCEPTIONS = {
     # A layer tells its table that it styles it, and checks that its selection
     # is of the grid as drawn now: core of `Layer` (devdocs/design-row-structure.md).
     ("layers", "_use"),
+    # Marks at the cell edge in the layout (`align="edge"`) widen their box to
+    # the padded cell at each draw: placement inside `CellContent`, which has
+    # no public option for a box that fills its cell.
+    ("cellmarks", "_follow_font"),
+    ("cellmarks", "_cell_text"),
+    ("cellmarks", "_content_pad"),
     # The row verbs change the row layout the table was drawn from and draw its
     # grid again: the table does both, a verb's toolkit cannot.
     ("structure", "_indent"),

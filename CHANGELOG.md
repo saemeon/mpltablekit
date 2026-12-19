@@ -52,7 +52,15 @@ Before 1.0, a minor release can break the API.
   fixes the size instead.
 - `icons` and `delta_arrows` take `in_layout=`: the mark and a copy of the
   cell text form a `CellContent`, so the column makes room for both. The
-  default (`False`) draws as before.
+  default (`False`) draws as before. The copy takes the text, colour and
+  font when the verb is called, so style the cells first: after
+  `in_layout=True`, a `Selection.set` text key on a marked cell (also
+  `bold`, `italic`, `color`) raises `ValueError`, except `ha` and
+  `fontsize`, which the copy follows. `align="edge"` (with `in_layout=True`)
+  puts the mark at the padded cell edge and the text at its own alignment
+  in the rest of the cell, so the marks of a column line up; the column
+  makes the same room. The default `align="text"` keeps the mark beside the
+  text.
 
 - `table(theme="report")`: a named set of defaults for a finished report
   table. Booktabs rules; `fmt_number` on number columns (integers with 0

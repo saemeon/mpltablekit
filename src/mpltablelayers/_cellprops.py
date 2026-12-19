@@ -77,7 +77,10 @@ def apply(
     """Set `props` on every cell of `sel`; see `Selection.set`."""
     if na_action not in ("ignore", None):
         raise ValueError(f"na_action {na_action!r}: use 'ignore' or None")
-    split(props)  # refuse an unknown key before anything is set
+    _, text_props, _ = split(props)  # refuse an unknown key before anything is set
+    if text_props and sel.positions:
+        # a copy of the text in a content layer: refuse before any cell changes
+        _content.check_copies(sel.get_table(), sel.positions, text_props.keys())
     if "text" in props and sel.positions:
         # a text hidden by a content layer: refuse before any cell changes
         _content.check_text(sel.get_table(), sel.positions)

@@ -9,7 +9,7 @@ registry is ``Sizes.content``.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from typing import TYPE_CHECKING, Any, cast
 
 from . import _sizes
@@ -92,6 +92,45 @@ def check_text(table: Table, positions: Sequence[tuple[int, int]]) -> None:
                 f"cannot set the text of cell {position}: the content layer "
                 f"{name!r} hides it. Change the layer, or remove it (or call "
                 "set_in_layout(False)) first"
+            )
+            raise ValueError(msg)
+
+
+#: Text keys that a copy of a cell text in a content layer follows: the box sits
+#: by the cell's horizontal alignment and scales with its font size.
+COPY_FOLLOWS = frozenset({"horizontalalignment", "fontsize"})
+
+
+def check_copies(
+    table: Table, positions: Sequence[tuple[int, int]], keys: Collection[str]
+) -> None:
+    """Raise if a content layer shows a copy of the text of one of the cells.
+
+    `icons` and `delta_arrows` with ``in_layout=True`` draw a copy of the cell
+    text, made when the verb is called (``layer._mtl_text_copy`` holds the
+    verb). A text key other than those in `COPY_FOLLOWS` would change only the
+    hidden cell text.
+
+    Raises
+    ------
+    ValueError
+        If a cell at one of `positions` has such a layer and `keys` holds a key
+        that the copy does not follow.
+    """
+    refused = sorted(set(keys) - COPY_FOLLOWS)
+    sizes = getattr(table.backend, "sizes", None)
+    if not refused or sizes is None:
+        return
+    for position in positions:
+        for layer in sizes.content.get(position, ()):
+            verb = getattr(layer, "_mtl_text_copy", None)
+            if verb is None:
+                continue
+            msg = (
+                f"cannot set {', '.join(refused)} of cell {position}: "
+                f"{verb}(in_layout=True) shows a copy of the cell text, made when "
+                f"{verb} was called, and the copy does not change with the cell "
+                f"text; style the cells before you call {verb} with in_layout=True"
             )
             raise ValueError(msg)
 
