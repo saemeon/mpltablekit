@@ -424,3 +424,6 @@ On the plan in `devdocs/design-row-structure.md`: inserting rows only before sty
 
 ## [2026-12-18] done | Fewer gallery examples
 70 -> 36 examples (owner plan; showcases 10, not 9: design 4, creative 6). Each section opens with one rich example; mapping in `devdocs/gallery-consolidation.md`. Removed without merge: design survey, regional statistics, ranking, KPI table, creative sticky notes; their features stay in other examples. No public name used before lost its example; 26 names still have none. Content changes: `layers/plot_0_basics` span no longer covers header labels; `tables/plot_0_first_table` uses `theme="report"` and `t.frame`. Found a library bug (span over header label loses its text style), on the roadmap. Coordinator checks: pytest 1421 passed, 1 xfailed; prek passes; fresh strict build 36 of 36; 97 images, all within 4:3-3:2; viewed on contact sheets.
+
+## [2026-12-19] decision | Table exporters live in mplbridge
+mpltablelayers owns a public, versioned description of the table; the writers (HTML, Excel, Plotly `go.Table`, chartir Table node) live in mplbridge. Optional `Table.to_...()` methods import mplbridge lazily through an extra (`mpltablelayers[export]`). The core never imports mplbridge: one set of writers, one dependency direction.
