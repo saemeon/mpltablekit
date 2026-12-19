@@ -445,3 +445,6 @@ Owner kept: `align_*` blocks inserts (aligning is styling); no title row below t
 
 ## [2026-12-19] done | Own-verb gallery example
 `examples/layers/plot_6_own_verb.py`: a `circle` verb with `per=`, properties that are functions of the part's values, and a `zorder` band (`OUTLINE_ZORDER` by default, `FILL_ZORDER` in the second figure); public names only; linked from the Under the hood page. 1542 passed, 1 xfailed; strict docs build exit 0; both figures viewed.
+
+## [2026-12-19] done | Content layers B2 built (in Review)
+`CellContent` on offsetbox packers, font follow (also under the auto font size), `icons`/`delta_arrows(in_layout=)`; two new figures in `layers/plot_4_images_and_content` (coordinator: true minus sign there). 1565 passed, 1 xfailed; ty and prek clean; strict docs build exit 0; 101 old figures unchanged, 2 new, both viewed. Timing (50x20, Agg): plain 0.35 s, 1000 two-line cells 0.64 s (0.89 s before caching). Four questions for the owner on the item. Ideas: a `two_line` verb, `map_cells` with a `CellContent` callable.

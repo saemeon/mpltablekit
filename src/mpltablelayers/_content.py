@@ -64,6 +64,8 @@ def set_content(table: Table, layer: Layer, on: bool) -> None:
     for row, col in positions:
         hidden = (row, col) in sizes.content
         cell = table.backend.cell(row, col)
+        # the cell asks its content layers under the auto font size
+        cast(Any, cell)._mtl_content = tuple(sizes.content.get((row, col), ()))
         # toggle only what a content layer hid, so a text hidden by hand stays so
         if getattr(cell, "_mtl_hidden", False) != hidden:
             cast(Any, cell)._mtl_hidden = hidden
@@ -102,6 +104,21 @@ def padded_width(table: Table, row: int, col: int, width: float) -> float:
     cell = table.backend.cell(row, col)
     padded = getattr(cell, "_mtl_padded", None)
     return width if padded is None else padded(width)
+
+
+def cell_text(table: Table, row: int, col: int) -> Text:
+    """Return the text artist of a drawn cell, hidden or not."""
+    cell = table.backend.cell(row, col)
+    # plottable's cells keep their text as an attribute
+    get_text = getattr(cell, "get_text", None)
+    return get_text() if get_text is not None else cast(Any, cell).text
+
+
+def text_pad(table: Table, row: int, col: int, renderer) -> float:
+    """Return the horizontal padding of a cell's text, in display units."""
+    cell = table.backend.cell(row, col)
+    pad = getattr(cell, "_mtl_pad_px", None)
+    return 0.0 if pad is None else float(pad(renderer))
 
 
 def row_height(table: Table, rows: Sequence[int], renderer) -> float:

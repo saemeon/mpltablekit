@@ -57,6 +57,7 @@ from .highlight import (
 )
 from .layers import (
     AxesLayer,
+    CellContent,
     ImageLayer,
     Layer,
     LayerGroup,
@@ -99,6 +100,7 @@ __all__ = [
     "TABLE_ZORDER",
     "TEXT_ZORDER",
     "AxesLayer",
+    "CellContent",
     "CellStyle",
     "Cells",
     "GridLike",

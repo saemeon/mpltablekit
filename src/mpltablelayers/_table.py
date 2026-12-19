@@ -329,6 +329,12 @@ class Table:
     def _content_text_height(self, text: Any, renderer) -> float:
         return _content.text_height(text, renderer)
 
+    def _content_text(self, row: int, col: int) -> Any:
+        return _content.cell_text(self, row, col)
+
+    def _content_pad(self, row: int, col: int, renderer) -> float:
+        return _content.text_pad(self, row, col, renderer)
+
     def add_note(self, *args: Any, **kwargs: Any) -> Any:
         """Write a note below or above the table; see `mpltablelayers.add_note`."""
         from . import layers

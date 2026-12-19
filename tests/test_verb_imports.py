@@ -44,6 +44,8 @@ EXCEPTIONS = {
     ("layers", "_content_width"),
     ("layers", "_content_row_height"),
     ("layers", "_content_text_height"),
+    ("layers", "_content_text"),
+    ("layers", "_content_pad"),
     # A layer tells its table that it styles it, and checks that its selection
     # is of the grid as drawn now: core of `Layer` (devdocs/design-row-structure.md).
     ("layers", "_use"),

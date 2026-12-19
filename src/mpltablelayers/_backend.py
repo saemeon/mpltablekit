@@ -174,16 +174,40 @@ class _BackFill(_PatchBase):
         """Return the cell width its text needs, in table coordinates.
 
         The unit of matplotlib's method, which the auto font size compares with
-        the cell width.
+        the cell width. Content layers that follow the cell font size count
+        too, so the auto font size shrinks them to fit.
         """
+        content, _ = self._mtl_content_extent(renderer)
         if self._mtl_pad_em is None:
-            return super().get_required_width(renderer)  # ty: ignore[unresolved-attribute]
+            required = super().get_required_width(renderer)  # ty: ignore[unresolved-attribute]
+            if not content:
+                return required
+            return max(required, self._mtl_to_table(content))
+        width = max(self._mtl_required_width(renderer), content)
+        return self._mtl_to_table(width)
+
+    def _mtl_to_table(self, width: float) -> float:
+        """Return a width in display units in table coordinates."""
         cell = cast(Cell, self)
-        width = self._mtl_required_width(renderer)
         (x0, _), (x1, _) = (
             cell.get_data_transform().inverted().transform([(0.0, 0.0), (width, 0.0)])
         )
         return float(x1 - x0)
+
+    def _mtl_content_extent(self, renderer) -> tuple[float, float]:
+        """Return the size the content layers that follow the font size need.
+
+        In display units: the cell width (padding included) and the content
+        height, the largest over the cell's content layers in one column; (0, 0)
+        without such layers.
+        """
+        width = height = 0.0
+        for layer in getattr(self, "_mtl_content", ()):
+            extent = layer._mtl_font_extent(renderer)
+            if extent is not None and len(layer.selection.cols) == 1:
+                width = max(width, extent[0])
+                height = max(height, extent[1])
+        return width, height
 
     def _mtl_required_width(self, renderer) -> float:
         """Return the cell width its text needs, in display units; 0 if no text."""
@@ -454,6 +478,25 @@ def _blume_classes() -> tuple[type, type]:
 
         def _mtl_pad_px(self, renderer=None) -> float:
             return self._get_horizontal_pad()
+
+        def get_required_dimensions(self, renderer) -> tuple[float, float]:
+            """Return the cell width and height its text needs, in table units.
+
+            blume's auto font size compares both with the cell; content layers
+            that follow the cell font size count too.
+            """
+            width, height = super().get_required_dimensions(renderer)
+            content_width, content_height = self._mtl_content_extent(renderer)
+            if not content_width:
+                return width, height
+            (x0, y0), (x1, y1) = (
+                self.get_data_transform()
+                .inverted()
+                .transform(
+                    [(0.0, 0.0), (content_width, content_height * (1 + 2 * self.VPAD))]
+                )
+            )
+            return max(width, float(x1 - x0)), max(height, float(y1 - y0))
 
         def _mtl_required_width(self, renderer) -> float:
             text = self._text

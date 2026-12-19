@@ -2,10 +2,10 @@
 Styled overlay layers (span cells, shading, multi-level headers) for matplotlib, blume and plottable tables.
 
 ## In progress
-- [ ] [Content layers B2](#content-layers-b2)
 ## Todo
 ## Review
 - [ ] [Set draws through layers](#set-draws-through-layers)
+- [ ] [Content layers B2](#content-layers-b2)
 ## Ideas
 - Docs: a README example of the row verbs (`indent`, `insert_title_row`, `insert_empty_row`).
 - Backends: blume's label pad is `fontsize * 0.7` used as pixels, so it changes with dpi (about 0.5 em at 100 dpi). From the label-pad worker.
@@ -66,6 +66,11 @@ done when: a design proposal for content layers (option b: a layer in a cell tel
 
 #### Content layers B2
 done when: a `CellContent(selection, box)` layer on matplotlib offsetbox packers draws a value over a muted delta, an icon beside text and an image beside text in one cell, makes room for itself (B1 contract), follows the cell font size and counts under the auto font size; `icons` and `delta_arrows` take `in_layout=`; one gallery example shows the three cases
+- [x] Built (2026-12-19): `CellContent(selection, box, *, xy, box_alignment, fontsize, in_layout=True, **props)`; `icons` and `delta_arrows` take `in_layout=`; two cells in `layers/plot_4_images_and_content`; 22 tests.
+- [ ] Q: `CellContent` is in the layout by default, while `TextLayer` and `ImageLayer` default to False. Keep?
+- [ ] Q: font follow: box sizes are read against `rcParams["font.size"]` when the layer is made and scale with the cell font; `fontsize=` fixes them. Keep?
+- [ ] Q: `icons`/`delta_arrows(in_layout=True)` copy the cell text when called, so a later `bold()` or `set(color=)` reaches only the hidden cell text. Build a live cell-text area later?
+- [ ] Q: in layout mode the marks sit beside the text, so they are ragged when the numbers are right-aligned. Add an option to keep them at the cell edge?
 
 ### Other table outputs
 After 0.2 (owner, 2026-12-18). Besides the matplotlib figure, export a table to other tools; the house-package exporter comes first.

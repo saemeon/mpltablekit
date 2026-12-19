@@ -5,7 +5,8 @@ Images and layers that make room
 ``images`` draws an image in each cell, chosen by the cell's value, and
 ``ImageLayer`` draws one image on the box of any selection. With
 ``in_layout=True`` or ``Layer.set_in_layout`` a layer replaces the cell text,
-and its row and column make room for it.
+and its row and column make room for it. ``CellContent`` packs texts, images
+and icons in one cell with matplotlib's ``offsetbox``.
 """
 
 # %%
@@ -13,6 +14,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from matplotlib.colors import to_rgb
+from matplotlib.offsetbox import HPacker, OffsetImage, TextArea, VPacker
 
 import mpltablelayers as mtl
 
@@ -131,5 +133,111 @@ note = mtl.TextLayer(
     style="italic",
 )
 note.set_in_layout(True)
+
+_ = plt.tight_layout()
+
+# %%
+# Packed content in a cell
+# ------------------------
+# ``CellContent`` draws a box of matplotlib's ``offsetbox`` in a cell: texts
+# (``TextArea``), images (``OffsetImage``) and drawings, packed side by side
+# (``HPacker``) or one over the other (``VPacker``). It replaces the cell text,
+# and its row and column make room for it. The texts follow the cell font
+# size: a ``TextArea`` at matplotlib's default size takes the cell font size,
+# one at ``size="small"`` 0.83 of it. Here each value sits over its change in a
+# small grey text, and each shop name has a bar chart of its last eight weeks,
+# an image made from the data.
+
+rng = np.random.default_rng(3)
+shops = ["Harbour St", "Market Sq", "Old Mill", "Station Rd", "Park Lane"]
+weeks = pd.DataFrame(rng.normal(50, 12, size=(5, 8)).round(), index=shops)
+sales = pd.DataFrame(
+    {
+        "Sales (k)": [412.5, 318.0, 276.4, 190.2, 151.7],
+        "Visitors": [8120, 6930, 5410, 4020, 3380],
+    },
+    index=shops,
+)
+change = pd.DataFrame(
+    {"Sales (k)": [3.1, -1.4, 6.8, 0.5, -4.2], "Visitors": [2.2, 0.8, -3.5, 1.9, -0.6]},
+    index=shops,
+)
+
+
+def week_bars(values, height=10):
+    """Return an RGBA image of one bar per value, 2 pixels wide, 1 pixel apart."""
+    values = np.asarray(values, dtype=float)
+    span = values.max() - values.min()
+    levels = 1 + np.round((values - values.min()) / span * (height - 1)).astype(int)
+    image = np.zeros((height, 3 * len(values), 4))
+    for i, level in enumerate(levels):
+        image[height - level :, 3 * i : 3 * i + 2] = (*to_rgb("#4a7ab5"), 1)
+    return image
+
+
+fig, ax = plt.subplots(figsize=(6, 4.2))
+ax.axis("off")
+t = mtl.table(
+    sales,
+    ax=ax,
+    header=mtl.booktabs,
+    formats={"Sales (k)": "{:.1f}", "Visitors": "{:,}"},
+    bbox=(0, 0, 1, 1),
+    fontsize=11,
+)
+t.labels[:].set(ha="left")
+for shop in shops:
+    # image beside text: the label column widens to fit both
+    bars = OffsetImage(week_bars(weeks.loc[shop]), zoom=1.2)
+    name = HPacker(children=[bars, TextArea(shop)], sep=5, align="center")
+    _ = mtl.CellContent(t.labels[shop], name)
+    for column in sales.columns:
+        # value over a muted change: the row grows to fit two lines
+        value = t.loc[shop, column].texts[0]
+        delta = TextArea(
+            f"{change.loc[shop, column]:+.1f} %".replace("-", "\u2212"),
+            textprops={"color": "0.45", "size": "small"},
+        )
+        _ = mtl.CellContent(
+            t.loc[shop, column],
+            VPacker(children=[TextArea(value), delta], align="right"),
+        )
+
+_ = plt.tight_layout()
+
+# %%
+# Icons beside the text
+# ---------------------
+# ``icons`` and ``delta_arrows`` draw their mark at the cell edge, over the cell,
+# and make no room. With ``in_layout=True`` the mark and the cell text form one
+# ``CellContent``: the pair sits where the text would, and the column widens to
+# fit both.
+
+stations = pd.DataFrame(
+    {
+        "Rain (mm)": [112.4, 87.9, 64.2, 140.8, 95.3, 71.6],
+        "vs. normal": [18.5, -6.2, -22.7, 31.0, 4.4, -9.8],
+        "Air score": [42, 71, 88, 55, 93, 64],
+    },
+    index=["Harbourside", "Hillcrest", "Lakeview", "Riverside", "Old Town", "Bayport"],
+)
+
+fig, ax = plt.subplots(figsize=(6, 4.2))
+ax.axis("off")
+air = mtl.table(
+    stations,
+    ax=ax,
+    header=mtl.booktabs,
+    formats={"vs. normal": lambda v: f"{v:+.1f} %".replace("-", "\u2212")},
+    bbox=(0, 0, 1, 1),
+    fontsize=11,
+)
+air.loc[:, ["vs. normal"]].delta_arrows(in_layout=True)
+air.loc[:, ["Air score"]].icons(
+    [50, 80],
+    ["●", "●", "●"],
+    colors=["#c0504d", "0.6", "#4a7ab5"],
+    in_layout=True,
+)
 
 _ = plt.tight_layout()

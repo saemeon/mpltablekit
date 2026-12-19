@@ -39,6 +39,21 @@ Before 1.0, a minor release can break the API.
   `in_layout=` too, so an image replaces the cell text without
   `formats={col: ""}`. A wrapped plottable table refuses content layers.
 
+- `CellContent(selection, box, *, xy=None, box_alignment=None, fontsize=None,
+  in_layout=True, **props)`: a content layer of matplotlib's `offsetbox`
+  (`TextArea`, `OffsetImage`, `DrawingArea`, packed by `HPacker` and
+  `VPacker`), placed with an `AnnotationBbox` on `selection.transform`. It
+  draws a value over a muted change, an icon beside a text or an image
+  beside a text in one cell, and makes room for the box. By default the box
+  sits where the cell text would, by the text's alignment and padding. Its
+  texts follow the cell font size, also the auto font size, which counts the
+  box width: a size in the box is read at matplotlib's default font size and
+  scales with the cell font, as do a packer's `pad` and `sep`. `fontsize=`
+  fixes the size instead.
+- `icons` and `delta_arrows` take `in_layout=`: the mark and a copy of the
+  cell text form a `CellContent`, so the column makes room for both. The
+  default (`False`) draws as before.
+
 - `table(theme="report")`: a named set of defaults for a finished report
   table. Booktabs rules; `fmt_number` on number columns (integers with 0
   decimals, floats with the fewest decimals up to 2 that show every value);

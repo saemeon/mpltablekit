@@ -181,6 +181,7 @@ A plain row index needs no fillers or title levels: `indent` sets the indent ste
 .. autoclass:: PathLayer
 .. autoclass:: TextLayer
 .. autoclass:: ImageLayer
+.. autoclass:: CellContent
 .. autoclass:: AxesLayer
 .. autoclass:: LinkLayer
 .. autoclass:: LayerGroup

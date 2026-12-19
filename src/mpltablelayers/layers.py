@@ -19,8 +19,10 @@ import pandas as pd
 from matplotlib import colormaps, rcParams
 from matplotlib.cm import ScalarMappable
 from matplotlib.colors import Colormap, Normalize, to_rgba
+from matplotlib.font_manager import FontProperties
 from matplotlib.image import AxesImage, imread
 from matplotlib.lines import Line2D
+from matplotlib.offsetbox import AnnotationBbox, OffsetBox, PackerBase, TextArea
 from matplotlib.patches import (
     ConnectionPatch,
     Ellipse,
@@ -55,6 +57,7 @@ if TYPE_CHECKING:
 
 __all__ = [
     "AxesLayer",
+    "CellContent",
     "ImageLayer",
     "Layer",
     "LayerGroup",
@@ -342,6 +345,15 @@ class Layer:
         """
         return 0.0
 
+    def _mtl_font_extent(self, renderer) -> tuple[float, float] | None:
+        """Return the cell width and content height at the cell font size.
+
+        In display units, for the auto font size, which shrinks the cell font
+        until the content fits; None for a layer whose size does not follow the
+        cell font size.
+        """
+        return None
+
     def remove(self) -> None:
         """Remove the artists of the layer from the figure and from its group.
 
@@ -597,6 +609,265 @@ class ImageLayer(Layer):
         padx, pady = (renderer.points_to_pixels(p) for p in self._pad)
         width = max(height + 2 * pady, 0.0) * self._ratio - 2 * padx
         return max(width, 0.0)
+
+
+class CellContent(Layer):
+    """Content packed with matplotlib's offsetbox, drawn in the cells of a selection.
+
+    `box` is an offsetbox tree: texts (``TextArea``), images (``OffsetImage``)
+    and drawings (``DrawingArea``), packed side by side (``HPacker``) or one
+    over the other (``VPacker``). It is placed with an ``AnnotationBbox`` on
+    ``selection.transform``, so it follows the cells. By default the layer is
+    a content layer (`Layer.set_in_layout`): it replaces the cell text, and
+    its row and column make room for the box.
+
+    The texts follow the cell font size. A size in `box` is read at
+    matplotlib's default font size (``rcParams["font.size"]`` when the layer is
+    made) and scales with the cell font: with the default 10 pt, a
+    ``TextArea`` at the default size draws at the cell font size, one at
+    ``size="small"`` (8.33 pt) at 0.833 of it, and a packer's ``pad`` and
+    ``sep`` of 3 points are 0.3 of the cell font size. So the content shrinks
+    with the auto font size, which also counts its width. Images and drawing
+    areas keep their size.
+
+    Parameters
+    ----------
+    selection : Selection
+        Cells to place on. The first cell gives the font size, the alignment
+        and the padding.
+    box : matplotlib.offsetbox.OffsetBox
+        Content to draw, e.g. an ``HPacker`` or a ``VPacker`` of ``TextArea``
+        and ``OffsetImage`` boxes. A box is drawn once: give each layer its own.
+    xy : (float, float) or None
+        Anchor point in selection coordinates, as ``AnnotationBbox``'s ``xy``.
+        If None, the box sits where the cell text would: by the text's
+        horizontal alignment at the padded left edge, the centre or the padded
+        right edge, centred vertically. The alignment is read at each draw.
+    box_alignment : (float, float) or None
+        Point of the box placed on `xy`, as ``AnnotationBbox``'s
+        ``box_alignment``: (0, 0) bottom left, (1, 1) top right. If None, the
+        centre. Used only with `xy`.
+    fontsize : float or None
+        Font size, in points, of a text in `box` at matplotlib's default size;
+        other sizes scale with it. If None, the font size of the first cell,
+        which follows the auto font size.
+    in_layout : bool
+        If True, the layer is a content layer (`Layer.set_in_layout`): it
+        replaces the cell text, and its column is at least as wide as the box
+        plus the cell padding, its row at least as high as the box plus the
+        space a cell text of one line has above and below.
+    **props
+        Artist properties of the ``AnnotationBbox``, e.g. ``alpha`` or
+        ``zorder``.
+
+    Raises
+    ------
+    NotImplementedError
+        With `in_layout` True, if the table places its own cells (a wrapped
+        plottable table).
+
+    Notes
+    -----
+    An offsetbox draws slower than a cell text: on a table of 1000 cells, each
+    with two texts in a ``VPacker``, a draw takes about 1.8 times as long as
+    with plain cell texts. The layer measures its box again only when the
+    strings or fonts of its texts change; after a change to an image's zoom,
+    give a new box.
+
+    Examples
+    --------
+    >>> from matplotlib.offsetbox import TextArea, VPacker
+    >>> box = VPacker(
+    ...     children=[TextArea("12.3"), TextArea("+0.4", textprops={"color": "0.5"})],
+    ...     align="right",
+    ... )
+    >>> mtl.CellContent(t.loc["Oslo", "Sales"], box)
+    """
+
+    def __init__(
+        self,
+        selection: Selection,
+        box: OffsetBox,
+        *,
+        xy: tuple[float, float] | None = None,
+        box_alignment: tuple[float, float] | None = None,
+        fontsize: float | None = None,
+        in_layout: bool = True,
+        **props: Any,
+    ) -> None:
+        self.box = box
+        self._xy = xy
+        self._box_alignment = box_alignment
+        self._fontsize = fontsize
+        # sizes as given, read against the default font size of now
+        self._default_size = float(rcParams["font.size"])
+        # the text artist of each TextArea, and its size as given
+        self._texts = [
+            (text, float(text.get_fontsize()))
+            for area in _walk(box)
+            if isinstance(area, TextArea)
+            for text in [cast(Text, area.get_children()[0])]
+        ]
+        self._packers = [
+            (packer, float(packer.pad or 0.0), float(packer.sep or 0.0))
+            for packer in _walk(box)
+            if isinstance(packer, PackerBase)
+        ]
+        self._scale = 0.0
+        self._bbox_cache: tuple[Any, Bbox] | None = None
+        artist = _CellBox(
+            box,
+            (0.5, 0.5) if xy is None else xy,
+            xybox=(0.0, 0.0),
+            xycoords=selection.transform,
+            boxcoords="offset points",
+            box_alignment=(0.5, 0.5) if box_alignment is None else box_alignment,
+            frameon=False,
+            pad=0,
+            annotation_clip=False,
+        )
+        artist._mtl_layer = self
+        _place(artist, selection.get_axes(), props)
+        super().__init__(selection, [artist], label="cell_content")
+        self._follow_font()
+        _join_layout(self, in_layout, props)
+
+    def _cell_text(self) -> Text:
+        row, col = self.selection.positions[0]
+        return self.selection.get_table()._content_text(row, col)
+
+    def _reference_size(self) -> float:
+        """Return the font size a text at the default size takes, in points."""
+        if self._fontsize is not None:
+            return float(self._fontsize)
+        return float(self._cell_text().get_fontsize())
+
+    def _follow_font(self) -> float:
+        """Scale the texts and packer spacing of the box to the reference size.
+
+        Return the reference size in points.
+        """
+        size = self._reference_size()
+        scale = size / self._default_size
+        if scale != self._scale:
+            self._scale = scale
+            for text, given in self._texts:
+                text.set_fontsize(given * scale)
+            for packer, pad, sep in self._packers:
+                packer.pad = pad * scale
+                packer.sep = sep * scale
+            self.artist.stale = True
+        return size
+
+    def _box_bbox(self, renderer) -> Bbox:
+        """Return the box's extent, measured again only when its texts change.
+
+        The layout asks several times per draw; the key holds what sizes the
+        box: the dpi, the strings and fonts of its texts, and the packer
+        spacing.
+        """
+        key = (
+            renderer.points_to_pixels(1.0),
+            tuple(
+                (text.get_text(), hash(text.get_fontproperties()))
+                for text, _ in self._texts
+            ),
+            tuple((packer.pad, packer.sep) for packer, _, _ in self._packers),
+        )
+        if self._bbox_cache is None or self._bbox_cache[0] != key:
+            self._bbox_cache = (key, self.box.get_bbox(renderer))
+        return self._bbox_cache[1]
+
+    def _line_slack(self, renderer, size: float) -> float:
+        """Return the space a cell text of one line has above and below it.
+
+        In display units: the base row height at `size` less the height of a
+        ``TextArea`` of one line at that size, in the cell text's font.
+        """
+        font = self._cell_text().get_fontproperties().copy()
+        font.set_size(size)
+        key = (hash(font), renderer.points_to_pixels(1.0))
+        if key not in _LINE_SLACK:
+            _LINE_SLACK[key] = self._measure_slack(renderer, font)
+        return _LINE_SLACK[key]
+
+    def _measure_slack(self, renderer, font: FontProperties) -> float:
+        """Measure `_line_slack` for a font of a set size, in display units."""
+        line = TextArea("lp", textprops={"fontproperties": font})
+        line.set_figure(self.selection.get_figure())
+        text = cast(Text, line.get_children()[0])
+        row = self.selection.get_table()._content_text_height(text, renderer)
+        return max(row - line.get_bbox(renderer).height, 0.0)
+
+    def get_required_width(self, renderer) -> float:
+        """Return the cell width the box needs, in display units.
+
+        The width of the box at the reference font size, padded as a cell text
+        in the first cell of the selection is padded.
+        """
+        self._follow_font()
+        width = self._box_bbox(renderer).width
+        row, col = self.selection.positions[0]
+        return self.selection.get_table()._content_width(row, col, width)
+
+    def get_required_height(self, renderer, width: float) -> float:
+        """Return the row height the box needs, in display units.
+
+        The height of the box plus the space a cell text of one line at the
+        reference font size has above and below it, so a box of one text line
+        needs the base row height. It does not depend on `width`.
+        """
+        size = self._follow_font()
+        height = self._box_bbox(renderer).height
+        return height + self._line_slack(renderer, size)
+
+    def _mtl_font_extent(self, renderer) -> tuple[float, float] | None:
+        if self._fontsize is not None:
+            return None
+        width = self.get_required_width(renderer)
+        return width, self._box_bbox(renderer).height
+
+    def update_positions(self) -> None:
+        """Scale the box to the cell font size after the table's layout."""
+        self._follow_font()
+
+    def _place_box(self, renderer) -> None:
+        """Anchor the box where the cell text would sit, by its alignment."""
+        self._follow_font()
+        if self._xy is not None:
+            return
+        artist = cast(AnnotationBbox, self.artist)
+        ha = self._cell_text().get_horizontalalignment()
+        side = {"left": -1, "center": 0}.get(ha, 1)
+        row, col = self.selection.positions[0]
+        pad = self.selection.get_table()._content_pad(row, col, renderer)
+        half = self._box_bbox(renderer).width / 2
+        # the box is centred on its anchor: shift it in by the pad and half its width
+        to_pt = 72 / self.selection.get_figure().dpi
+        artist.xy = (0.5 + side / 2, 0.5)
+        artist.xybox = (-side * (pad + half) * to_pt, 0.0)
+
+
+#: (font, pixels per point) -> the space a one-line text has in its row
+_LINE_SLACK: dict[tuple[int, float], float] = {}
+
+
+class _CellBox(AnnotationBbox):
+    """An ``AnnotationBbox`` that asks its layer where to sit before it draws."""
+
+    _mtl_layer: CellContent | None = None
+
+    def update_positions(self, renderer) -> None:
+        if self._mtl_layer is not None:
+            self._mtl_layer._place_box(renderer)
+        super().update_positions(renderer)
+
+
+def _walk(box: Artist) -> Iterator[Artist]:
+    """Yield an offsetbox and the boxes and artists in it, depth first."""
+    yield box
+    for child in box.get_children():
+        yield from _walk(child)
 
 
 class AxesLayer(Layer):
@@ -864,7 +1135,12 @@ def _join_layout(layer: Layer, in_layout: bool, props: dict[str, Any]) -> None:
     """Put a new layer in the layout; a ``zorder`` given in `props` still wins."""
     if not in_layout:
         return
-    layer.set_in_layout(True)
+    try:
+        layer.set_in_layout(True)
+    except NotImplementedError:
+        # a layer the table cannot make room for is not left half made
+        layer.remove()
+        raise
     if "zorder" in props:
         layer.set(zorder=props["zorder"])
 
