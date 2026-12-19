@@ -223,7 +223,10 @@ def test_two_titles_and_a_title_above_a_title(draw):
     [
         (None, "bold", "black"),
         (mtl.title_rows, "bold", "black"),
-        (mtl.indented_rows, "normal", "black"),
+        # an inserted title is bold in every row style (owner, 2026-12-19)
+        (mtl.indented_rows, "bold", "black"),
+        # unless the style sets the weight itself
+        (mtl.RowStyle(title_props={"fontweight": "normal"}), "normal", "black"),
         (
             mtl.RowStyle(title_props={"color": "red", "fontweight": "bold"}),
             "bold",
@@ -333,6 +336,91 @@ def test_an_inserted_empty_row_has_no_key_and_keeps_the_keyed_ones(draw):
     below = t.rows["b"].insert_empty_row("below")
     assert below.rows == [4]
     assert t.rows["_chart"].rows == [5]
+
+
+def test_a_keyed_empty_row_is_reached_by_its_key(draw):
+    t, _, _ = draw()
+    chart = t.iloc[-1].insert_empty_row("below", height=2.5, key="_chart")
+    # drawn: header, a, b, c, d, _chart; the data column is drawn column 1
+    assert chart.rows == [5]
+    assert t.rows["_chart"].rows == [5]
+    assert list(t.loc["_chart"].positions) == [(5, 1)]
+    assert list(t.loc["_chart", "v"].positions) == [(5, 1)]
+    assert t.rows[["_chart", "a"]].rows == [1, 5]
+
+
+def test_keys_of_empty_rows_survive_later_inserts(draw):
+    t, fig, _ = draw()
+    gap = t.rows["b"].insert_empty_row(height=2.0, key="_gap")
+    # drawn: header, a, _gap, b, c, d
+    assert gap.rows == [2]
+    t.rows["a"].insert_empty_row()
+    t.rows["c"].insert_title_row("G")
+    t.rows["d"].insert_empty_row("below", key="_chart")
+    # drawn: header, empty, a, _gap, b, G, c, d, _chart
+    assert t.rows["_gap"].rows == [3]
+    assert t.rows["_chart"].rows == [8]
+    assert t.rows["c"].rows == [6]
+    fig.canvas.draw()
+    # 8 rows of one unit and _gap of two fill 300 px
+    assert t.rows["_gap"].get_window_extent().height == pytest.approx(60, abs=0.01)
+
+
+def test_keys_of_empty_rows_under_the_space_of_a_header_style(draw):
+    t, _, _ = draw(header=mtl.HeaderStyle(space_below=1))
+    t.rows["b"].insert_empty_row(key="_gap")
+    # drawn: header, space of the header style, a, _gap, b, c, d
+    assert t.rows["_gap"].rows == [3]
+    t.rows["a"].insert_empty_row()
+    # drawn: header, space, empty, a, _gap, b, c, d
+    assert t.rows["_gap"].rows == [4]
+
+
+def test_keyed_inserts_keep_the_keys_of_the_index(draw):
+    data = pd.DataFrame(
+        {"v": [1.0, 2.0, None]}, index=["a", "b", "_chart"], dtype=object
+    )
+    t, _, _ = draw(data)
+    gap = t.rows["b"].insert_empty_row(key="_gap")
+    # drawn: header, a, _gap, b, _chart
+    assert gap.rows == [2]
+    assert t.rows["_gap"].rows == [2]
+    assert t.rows["_chart"].rows == [4]
+
+
+def test_a_tuple_key_on_a_multiindex(draw):
+    index = pd.MultiIndex.from_tuples([("Q", "b"), ("R", "c"), ("R", "d")])
+    data = pd.DataFrame({"v": [1.0, 2.0, 3.0]}, index=index)
+    t, _, _ = draw(data, rows=mtl.title_rows)
+    # drawn: header, Q, b, R, c, d, then the new row
+    chart = t.rows[[("R", "d")]].insert_empty_row("below", key=("_chart", ""))
+    assert chart.rows == [6]
+    assert t.rows[("_chart", "")].rows == [6]
+    assert t.rows[[("R", "c")]].rows == [4]
+
+
+def test_a_key_that_is_taken_raises(draw):
+    t, _, _ = draw()
+    t.rows["a"].insert_empty_row(key="_gap")
+    for key in ("b", "_gap"):
+        with pytest.raises(ValueError, match="already"):
+            t.rows["c"].insert_empty_row(key=key)
+    with pytest.raises(TypeError, match="key"):
+        t.rows["c"].insert_empty_row(key=["_x"])
+    # the failed calls left the grid as it was: header, _gap, a, b, c, d
+    assert _regions(t) == ["header", "empty", "body", "body", "body", "body"]
+    index = pd.MultiIndex.from_tuples([("Q", "b"), ("R", "c")])
+    t2, _, _ = draw(pd.DataFrame({"v": [1.0, 2.0]}, index=index), rows=mtl.title_rows)
+    # "R" reaches the rows of R as a partial key
+    with pytest.raises(ValueError, match="already"):
+        t2.rows[[("R", "c")]].insert_empty_row(key="R")
+
+
+def test_an_empty_row_without_a_key_has_none(draw):
+    t, _, _ = draw()
+    t.rows["a"].insert_empty_row(key=None)
+    assert t.spec._empty_keys.empty
+    assert t.spec.rows.empty_index is None or len(t.spec.rows.empty_index) == 0
 
 
 # --- structure first ------------------------------------------------------------

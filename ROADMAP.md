@@ -61,7 +61,8 @@ done when: on a plain index, `t.rows[...].indent(steps=1)` indents labels and `t
 - [x] Plan written (`devdocs/design-row-structure.md`, recommends verbs). Owner answered: inserts only before styling; `insert_*` returns the new title row; `indent` counts relative steps.
 - [x] Q: model? Owner (2026-12-19): verbs, named `indent`, `insert_title_row`, `insert_empty_row`.
 - [x] Built (2026-12-19): the three verbs as functions and `Selection` methods, tests (`tests/test_row_structure.py`), the income statement on a plain index, `indent` and the insert verbs in the rows section, API page and CHANGELOG. `as_title()` is dropped.
-- [ ] Review: defaults taken for questions 5-8 and the choices not asked (`devdocs/design-row-structure.md`, section 6): an inserted empty row has no key; an inserted title is bold without a row style; no subtotal verb; an `align_*` call blocks the insert verbs; a title row below the last data row raises; without a row style the first `indent` left-aligns the labels; the income statement keeps `rows=mtl.title_rows`.
+- [x] Owner (2026-12-19): keep `align_*` blocking the insert verbs; keep the error for a title row below the last data row; keep the first `indent` left-aligning every label (docstring now says so); keep `rows=mtl.title_rows` in the income statement for now; keep `NotImplementedError` on plottable; an inserted title is bold in every row style unless the style sets `fontweight` (built); no subtotal verb: the library computes no values, totals are data rows styled with `bold` and `rule` (said in the income statement).
+- [x] Owner (2026-12-19): `insert_empty_row(key=None)`: an optional key, so `t.rows[key]` reaches the row; a key already in use raises.
 - [ ] Before the gallery cleanup: not met, the gallery was consolidated first (2026-12-18); the examples were changed inside the consolidated files.
 
 #### Under the hood docs page

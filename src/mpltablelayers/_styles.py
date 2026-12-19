@@ -124,7 +124,12 @@ def prepare(
         row_layout = dataclasses.replace(row_layout, title_rows=[])
     if header is not None and header.space_below:
         empty = [0] * header.space_below + list(row_layout.empty_rows)
-        row_layout = dataclasses.replace(row_layout, empty_rows=empty)
+        entries = row_layout.empty_entries
+        if entries is not None:
+            entries = [entry + header.space_below for entry in entries]
+        row_layout = dataclasses.replace(
+            row_layout, empty_rows=empty, empty_entries=entries
+        )
     spec = TableSpec.from_frame(
         body,
         header=header_layout,
@@ -442,10 +447,18 @@ def _draw_rows(t: _table.Table, parts: Parts) -> list[Artist]:
             # a first-level row of its own gets the title look of its text only
             label.set(**text_props)
 
-    for row, label in zip(spec.title_rows(), _drawn_titles(parts), strict=True):
+    titles = zip(
+        spec.title_rows(), _drawn_titles(parts), _title_flags(parts), strict=True
+    )
+    for row, label, inserted in titles:
         sel = t.cells[row, :]
         artists.append(_span_text(t, label, sel, gid="mtl-title-text"))
-        sel.set(ha="left", **style.title_props)
+        props = dict(style.title_props)
+        # an inserted title reads as a title in every row style, unless the
+        # style sets its weight (owner, 2026-12-19)
+        if inserted:
+            props.setdefault("fontweight", "bold")
+        sel.set(ha="left", **props)
 
     if style.empty_row_height != 1.0:
         for row in spec.empty_rows():

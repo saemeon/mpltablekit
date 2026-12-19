@@ -87,9 +87,10 @@ class TableSpec:
     rows : RowLayout, optional
         Row-label block. Its ``title_rows`` and ``empty_rows`` give the inserted
         rows, in data row positions. If it has an ``empty_index``, those keys
-        belong to the last entries of ``empty_rows``, in order: rows inserted
-        before them, e.g. space below the header, have no key. If None, no rows
-        are inserted.
+        belong to the entries of ``empty_rows`` that its ``empty_entries``
+        gives; without ``empty_entries``, to the last entries, in order. The
+        other empty rows, e.g. space below the header, have no key. If None, no
+        rows are inserted.
     empty_cols : sequence of int
         Data column positions with an empty column to their left; ``len(columns)``
         adds one after the last column. A position given twice adds two columns.
@@ -279,8 +280,10 @@ class TableSpec:
         # is the k-th drawn empty row
         order = sorted(range(len(given)), key=lambda i: given[i])
         drawn = dict(zip(order, self.empty_rows(), strict=True))
-        first = len(given) - len(index)
-        rows = [drawn[first + k] for k in range(len(index))]
+        entries = getattr(self.rows, "empty_entries", None)
+        if entries is None:
+            entries = range(len(given) - len(index), len(given))
+        rows = [drawn[entry] for entry in entries]
         return pd.Series(rows, index=index, dtype=int)
 
     def region(self, row: int, col: int) -> tuple[Track, Track]:

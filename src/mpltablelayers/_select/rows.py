@@ -157,8 +157,11 @@ class RowLayout:
         The rows with an empty row above; ``len(data)`` for an empty row below the
         last row.
     empty_index : pandas.Index, optional
-        The keys the empty rows had in the index, one per entry of `empty_rows`
-        and in its order. If None, the empty rows have no keys.
+        The keys of the empty rows: from the index, or given to
+        `insert_empty_row`. If None, the empty rows have no keys.
+    empty_entries : list of int, optional
+        The entry of `empty_rows` of each key of `empty_index`, in its order.
+        If None, the keys belong to the last entries of `empty_rows`, in order.
     """
 
     # a DataFrame has no truth value, so layouts compare without it
@@ -169,6 +172,7 @@ class RowLayout:
     title_rows: list[tuple[int, str]]
     empty_rows: list[int]
     empty_index: pd.Index | None = dataclasses.field(default=None, compare=False)
+    empty_entries: list[int] | None = dataclasses.field(default=None, compare=False)
 
     @classmethod
     def from_frame(cls, data: pd.DataFrame) -> RowLayout:

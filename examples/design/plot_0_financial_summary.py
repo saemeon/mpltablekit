@@ -61,7 +61,8 @@ t.rows["Staff"].insert_title_row("Costs")
 
 t.header[0, :].set(ha="right")
 
-# Subtotals: a rule above the numbers only, as in accounts.
+# Subtotals are rows of the data: mpltablelayers computes no values, it only
+# styles the rows you give it. A rule above the numbers only, as in accounts.
 subtotals = ["Total revenue", "Total costs"]
 t.loc[subtotals, :].rule("above", linewidth=0.6, color="0.4")
 t.rows[subtotals].bold()

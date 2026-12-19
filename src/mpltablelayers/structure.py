@@ -9,6 +9,8 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from collections.abc import Hashable
+
     from .grid import Selection
 
 __all__ = ["indent", "insert_empty_row", "insert_title_row"]
@@ -22,8 +24,9 @@ def indent(selection: Selection, steps: int = 1) -> Selection:
 
     The level of a row changes by `steps` and is never below 0. One step is the
     ``indent`` of the table's `RowStyle`, in em; without a row style it is 1 em,
-    and the labels are drawn as `indented_rows` draws them: left-aligned, with
-    the levels of a row MultiIndex too. A row above a row with a larger level
+    and the first call draws the labels as `indented_rows` draws them: every
+    row label becomes left-aligned, not only the selected ones, and the levels
+    of a row MultiIndex become indents too. A row above a row with a larger level
     becomes a parent, so ``RowStyle(parent_bold=True)`` draws it bold. The
     label column fits the labels again at the next draw.
 
@@ -70,8 +73,8 @@ def insert_title_row(
     below the last, so there is no ``per=``.
 
     The title spans the full width, as the title rows of a row MultiIndex. It
-    takes the ``title_props`` of the table's `RowStyle`; without a row style it
-    is bold and flush left, as with `title_rows`. Select it later with
+    is bold and flush left, with the ``title_props`` of the table's `RowStyle`
+    on top: a style that sets ``fontweight`` decides the weight. Select it later with
     ``t.titles[text]``.
 
     The table draws its grid again, with the arguments of `table`, so a theme
@@ -120,16 +123,21 @@ def insert_title_row(
 
 
 def insert_empty_row(
-    selection: Selection, where: str = "above", height: float = 1.0
+    selection: Selection,
+    where: str = "above",
+    height: float = 1.0,
+    key: Hashable | None = None,
 ) -> Selection:
     """Insert an empty row above or below the selected rows.
 
     Natural mode: per group; one empty row above the first selected row, or
     below the last, so there is no ``per=``.
 
-    The row holds no text and has no key: select it with ``t.cells``, or keep
-    the returned selection. For the rest it follows `insert_title_row`: the
-    table draws its grid again, so insert rows before you style the table.
+    The row holds no text. With a `key`, ``t.rows[key]`` and ``t.loc[key]``
+    select it, as the empty rows of the row index; the key stays valid through
+    later inserts. Without a key, select it with ``t.cells``, or keep the
+    returned selection. For the rest it follows `insert_title_row`: the table
+    draws its grid again, so insert rows before you style the table.
 
     Parameters
     ----------
@@ -140,6 +148,10 @@ def insert_empty_row(
         between two data rows, empty rows stand above title rows.
     height : float
         Height of the row, as a multiple of the height of a body row.
+    key : hashable, optional
+        Key of the row, e.g. ``"_chart"``. On a row MultiIndex, a tuple with
+        one label per level, or a label that is padded with ``""``. If None,
+        the row has no key.
 
     Returns
     -------
@@ -150,18 +162,23 @@ def insert_empty_row(
     ------
     RuntimeError
         If the table is already styled or aligned.
+    TypeError
+        If `key` is no label, e.g. a list.
     ValueError
         If the selection is empty, its first (or last) row is a header row or
-        an empty row, or the row style is `label_columns`.
+        an empty row, the row style is `label_columns`, or `key` already
+        reaches a data row or an empty row.
     NotImplementedError
         On a wrapped plottable table.
 
     Examples
     --------
     >>> t.rows["Staff"].insert_empty_row()
-    >>> chart_row = t.iloc[-1].insert_empty_row("below", height=2.5)
-    >>> chart_row.add_row_axes()
+    >>> t.iloc[-1].insert_empty_row("below", height=2.5, key="_chart")
+    >>> t.rows["_chart"].add_row_axes()
     """
     table = selection.get_table()
-    row = table._insert_row(selection, "insert_empty_row", where, height=height)
+    row = table._insert_row(
+        selection, "insert_empty_row", where, height=height, key=key
+    )
     return row

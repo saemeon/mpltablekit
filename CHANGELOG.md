@@ -14,9 +14,12 @@ Before 1.0, a minor release can break the API.
   `indent(sel, steps=1)` changes the indent level of the selected rows
   (relative, never below 0) at any time; without a row style one step is
   1 em and the labels are left-aligned. `insert_title_row(sel, text,
-  where="above")` and `insert_empty_row(sel, where="above", height=1.0)`
+  where="above")` and `insert_empty_row(sel, where="above", height=1.0,
+  key=None)`
   insert one row above the first selected row, or below the last, and return
-  the new row as a `Selection`. The table draws its grid again with the
+  the new row as a `Selection`. An inserted title is bold in every row style
+  unless the style sets `fontweight`. An inserted empty row with a `key` is
+  reached by `t.rows[key]`, e.g. a chart row. The table draws its grid again with the
   arguments of `table`, so insert rows before you style the table: after a
   `Selection.set`, a layer or an `align_*` call they raise `RuntimeError`,
   and a selection taken before an insert raises `ValueError` when used.

@@ -12,7 +12,10 @@ import numbers
 from collections.abc import Sequence
 from typing import TYPE_CHECKING, Any
 
+import pandas as pd
+
 from . import _styles
+from ._select.keys import _is_label
 from ._select.rows import RowLayout
 from ._select.spec import Region, TableSpec, Track
 
@@ -84,7 +87,10 @@ def indent(t: Table, selection: Selection, steps: int) -> None:
 def insert_row(
     t: Table, selection: Selection, verb: str, where: str, **row: Any
 ) -> Selection:
-    """Insert a title row (``text=``) or an empty row (``height=``); return it."""
+    """Insert a title row (``text=``) or an empty row (``height=``); return it.
+
+    An empty row may get a ``key=``, which `t.rows` and `t.loc` reach.
+    """
     parts = _parts(t, verb)
     t._use(selection)
     if where not in ("above", "below"):
@@ -134,6 +140,7 @@ def insert_row(
     titles, flags = list(layout.title_rows), list(parts.inserted_titles)
     empty = list(layout.empty_rows)
     heights = list(t._empty_heights)
+    keys, entries = _empty_keys(layout)
     if "text" in row:
         if track.region == Region.TITLE:
             # before the selected title, which stands above the same data row
@@ -143,12 +150,22 @@ def insert_row(
         titles.insert(at, (pos, str(row["text"])))
         flags.insert(at, True)
     else:
-        # the inserted rows come first: the keys of the index belong to the
-        # last entries (`TableSpec`)
+        # the inserted rows come first, so `t._empty_heights` holds one height
+        # per entry from the first; the keys of the index follow their entries
         at = len(heights)
         empty.insert(at, pos)
         heights.append(float(row["height"]))
-    new = dataclasses.replace(layout, title_rows=titles, empty_rows=empty)
+        entries = [entry + (entry >= at) for entry in entries]
+        if row.get("key") is not None:
+            keys = _add_key(keys, row["key"], spec.index)
+            entries.append(at)
+    new = dataclasses.replace(
+        layout,
+        title_rows=titles,
+        empty_rows=empty,
+        empty_index=keys,
+        empty_entries=entries,
+    )
     _redraw(t, new, flags, heights)
     t._last_insert = verb
 
@@ -160,6 +177,45 @@ def insert_row(
     else:
         new_row = _inserted_empty_rows(t.spec, drawn_layout, new)[at]
     return t.cells[new_row, :]
+
+
+def _empty_keys(layout: RowLayout) -> tuple[pd.Index, list[int]]:
+    """Return the keys of the empty rows of a layout and the entry of each."""
+    keys = layout.empty_index
+    if keys is None:
+        keys = pd.Index([])
+    entries = layout.empty_entries
+    if entries is None:
+        # the keys of the index belong to the last entries (`TableSpec`)
+        n = len(layout.empty_rows)
+        entries = range(n - len(keys), n)
+    return keys, list(entries)
+
+
+def _add_key(keys: pd.Index, key: Any, index: pd.Index) -> pd.Index:
+    """Return `keys` with the key of a new empty row; raise if it is taken."""
+    if not _is_label(key):
+        msg = f"key {key!r}: a label, as in the row index (str, number or tuple)"
+        raise TypeError(msg)
+    for taken, what in ((index, "a data row"), (keys, "an empty row")):
+        # in a MultiIndex, a key of the first levels reaches every row under it
+        if key in taken:
+            msg = (
+                f"key {key!r} already reaches {what}; give the empty row a key "
+                'of its own, e.g. "_chart"'
+            )
+            raise ValueError(msg)
+    if not len(keys) and isinstance(index, pd.MultiIndex):
+        keys = index[[]]
+    try:
+        added = keys.insert(len(keys), key)
+    except ValueError as error:
+        msg = (
+            f"key {key!r}: a label of the first level, or a tuple of one label "
+            f"per level of the row MultiIndex ({index.nlevels})"
+        )
+        raise ValueError(msg) from error
+    return added
 
 
 def _title_entry(spec: TableSpec, titles: Sequence[tuple[int, str]], row: int) -> int:
