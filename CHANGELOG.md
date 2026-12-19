@@ -10,6 +10,11 @@ Before 1.0, a minor release can break the API.
 
 ### Added
 
+- `Selection.map(func, na_action="ignore")`: as `Series.map`, `func` gets each
+  cell's value (the label of a header or row-label cell) and returns a
+  `matplotlib.offsetbox` box, drawn in the cell as `CellContent`, or None to
+  leave the cell. A method only: there is no `mtl.map`.
+
 - Row structure verbs, so a plain row index needs no fillers or title levels.
   `indent(sel, steps=1)` changes the indent level of the selected rows
   (relative, never below 0) at any time; without a row style one step is

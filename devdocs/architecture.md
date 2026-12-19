@@ -3,7 +3,7 @@
 ## Public interface
 
 - Every public name is importable from `mpltablelayers`; modules are internal.
-- A public function whose first parameter is a selection or a table also exists as a method of the same name: `mtl.shade(sel)` is `sel.shade()`, `mtl.align_below(t, ax)` is `t.align_below(ax)`. The method is a one-line delegate that imports the module inside it. `tests/test_public_api.py` checks this. Exceptions: `selection_transform` (the property `Selection.transform`), `map_cells` (its first parameter is the layer) and the short `Table.plot` for `plot_column`. (owner, 2026-12-18)
+- A public function whose first parameter is a selection or a table also exists as a method of the same name: `mtl.shade(sel)` is `sel.shade()`, `mtl.align_below(t, ax)` is `t.align_below(ax)`. The method is a one-line delegate that imports the module inside it. `tests/test_public_api.py` checks this. Exceptions: `selection_transform` (the property `Selection.transform`), `map_cells` (its first parameter is the layer) and the short `Table.plot` for `plot_column`. One method has no function: `Selection.map`, since `mtl.map` would shadow the builtin on a star import. (owner, 2026-12-18)
 
 The pandas Styler stays apart (owner, 2026-12-18): `styler.py` reads a Styler, `_styled.py` applies what it read through `Selection.set`. Selections (`where`), the layers and the highlight family do not import or know about the Styler.
 

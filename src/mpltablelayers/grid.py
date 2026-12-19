@@ -448,6 +448,57 @@ class Selection(Cells):
 
         return layers.rule(self, *args, **kwargs)
 
+    def map(self, func: Any, na_action: str | None = "ignore") -> Selection:
+        """Draw in each cell what a function returns for its value.
+
+        Natural mode: per cell, so there is no ``per=``. As ``Series.map``,
+        `func` is called once per selected cell with its value: the data of a
+        body cell, the label of a header or row-label cell, as in `set`. It
+        returns a ``matplotlib.offsetbox`` box (``TextArea``, ``HPacker``,
+        ``VPacker``, ``OffsetImage`` and so on), which is drawn in the cell as
+        `CellContent`: it hides the cell text, makes room for itself and
+        follows the cell font size. If it returns None, the cell
+        keeps its text.
+
+        The box is made when `map` is called: style the cells first, as with
+        `CellContent`. There is no function ``mtl.map``, so that a star
+        import does not shadow the builtin.
+
+        Parameters
+        ----------
+        func : callable
+            Function of a cell's value that returns a box or None.
+        na_action : {"ignore", None}
+            If "ignore", skip the cells without a value, as
+            ``DataFrame.map``. If None, call `func` on them too.
+
+        Returns
+        -------
+        Selection
+            The selection itself, so calls chain.
+
+        Raises
+        ------
+        TypeError
+            If `func` returns something other than a box or None.
+        ValueError
+            If `na_action` is not one of the values above.
+
+        Examples
+        --------
+        >>> from matplotlib.offsetbox import HPacker, TextArea
+        >>> def split(text):
+        ...     main, _, rest = text.partition(" (")
+        ...     if not rest:
+        ...         return None
+        ...     note = TextArea("(" + rest, textprops={"color": "0.5"})
+        ...     return HPacker(children=[TextArea(main), note], sep=3)
+        >>> t.loc[:, "Name"].map(split)
+        """
+        from . import layers
+
+        return layers._map(self, func, na_action)
+
     def heat(self, *args: Any, **kwargs: Any) -> Selection:
         """Fill each cell by its value; see `mpltablelayers.heat`."""
         from . import layers

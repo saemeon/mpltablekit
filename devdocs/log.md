@@ -454,3 +454,6 @@ Owner: `CellContent` stays `in_layout=True` by default (content by name; `TextLa
 
 ## [2026-12-19] done | Content layers B2
 `CellContent` (7d30b34), then the owner's follow-ups: text keys of `set` raise on cells marked by `icons`/`delta_arrows(in_layout=True)` (`ha` and `fontsize` still work: placement and font follow read them at each draw), and `align={"text", "edge"}` on both verbs. 1601 passed, 1 xfailed; ty, prek clean; strict docs build exit 0; one figure changed (`layers/plot_4_images_and_content_005`, arrows now at the edge), viewed.
+
+## [2026-12-19] decision | Selection.map
+Owner: content from the cell's own value should be possible without new pattern interfaces, through a `map` on a selection that takes a function and returns the selection. Built: `Selection.map(func, na_action="ignore")`, as `Series.map`; `func` gets the cell value (labels for header and row-label cells, as `set`) and returns an offsetbox, drawn as `CellContent`, or None. Method only (coordinator): `mtl.map` would shadow the builtin; listed in `architecture.md`. New cell "Content from the cell's own value" in `layers/plot_4_images_and_content` (notes in brackets moved under the label). 1609 passed, 1 xfailed (8 new tests, 6 seen failing first); ty, prek clean; strict docs build exit 0; 103 figures unchanged, 1 new, viewed.

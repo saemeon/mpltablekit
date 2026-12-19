@@ -244,3 +244,49 @@ air.loc[:, ["Air score"]].icons(
 )
 
 _ = plt.tight_layout()
+
+# %%
+# Content from the cell's own value
+# ---------------------------------
+# ``Selection.map`` calls a function once per cell with the cell's value, as
+# ``Series.map`` does, and draws the box it returns as ``CellContent``. A
+# function that returns None leaves the cell as it is. Here a note in brackets
+# after a product name moves into a smaller grey text below the name.
+
+
+def note_below(name):
+    main, _, note = name.partition(" (")
+    if not note:
+        return None
+    small = TextArea("(" + note, textprops={"color": "0.45", "size": "small"})
+    return VPacker(children=[TextArea(main), small], align="left", sep=1)
+
+
+products = pd.DataFrame(
+    {
+        "Product": [
+            "Oat bar (new recipe)",
+            "Rye loaf",
+            "Seed roll (trial in two shops)",
+            "Spelt bun",
+            "Fruit loaf (seasonal)",
+        ],
+        "Units": [1240, 985, 412, 760, 538],
+        "Price": [2.40, 4.80, 1.90, 1.60, 5.20],
+    },
+)
+
+fig, ax = plt.subplots(figsize=(6, 4.2))
+ax.axis("off")
+t = mtl.table(
+    products.set_index("Product"),
+    ax=ax,
+    bbox=(0, 0, 1, 1),
+    fontsize=11,
+    header=mtl.booktabs,
+    rows=mtl.title_rows,
+    formats={"Units": "{:,}", "Price": "{:.2f}"},
+)
+t.labels[:].map(note_below)
+
+_ = plt.tight_layout()

@@ -621,6 +621,9 @@ class CellContent(Layer):
     a content layer (`Layer.set_in_layout`): it replaces the cell text, and
     its row and column make room for the box.
 
+    To build the box from each cell's value, as splitting a note in brackets
+    off a label, use `Selection.map`.
+
     The texts follow the cell font size. A size in `box` is read at
     matplotlib's default font size (``rcParams["font.size"]`` when the layer is
     made) and scales with the cell font: with the default 10 pt, a
@@ -1192,6 +1195,39 @@ def map_cells(
         # a verb as `layer` returns its selection; its layer is the last one made
         layers.append(made if isinstance(made, Layer) else _last_layer(cell))
     LayerGroup(selection, layers, label="map_cells")
+    return selection
+
+
+def _map(
+    selection: Selection,
+    func: Callable[[Any], Any],
+    na_action: str | None = "ignore",
+) -> Selection:
+    """Draw what `func` returns for each cell; the body of `Selection.map`."""
+    from matplotlib.offsetbox import OffsetBox
+
+    if na_action not in ("ignore", None):
+        raise ValueError(f"na_action {na_action!r}: use 'ignore' or None")
+    layers = []
+    # as `set`: header and label cells give their labels, body cells their data
+    values = selection.values
+    for position, value in zip(selection.positions, values, strict=True):
+        if na_action == "ignore" and _is_missing(value):
+            continue
+        box = func(value)
+        if box is None:
+            continue
+        if not isinstance(box, OffsetBox):
+            msg = (
+                f"map: the function returned {type(box).__name__} for cell "
+                f"{position}; return a matplotlib.offsetbox box (e.g. TextArea, "
+                "HPacker, VPacker) or None"
+            )
+            raise TypeError(msg)
+        cell = replace(selection, positions=(position,))
+        layers.append(CellContent(cell, box))
+    if layers:
+        LayerGroup(selection, layers, label="map")
     return selection
 
 

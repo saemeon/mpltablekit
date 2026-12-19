@@ -46,6 +46,7 @@ What surrounds the grid: title, notes, footnote list and source, reached as `t.f
 .. autoclass:: Region
 .. autoclass:: Track
 .. autoclass:: Selection
+   :members: map
 ```
 
 `Cells` is the selection engine's set of drawn cells, without matplotlib; a `Selection` is a `Cells` bound to a drawn table. The engine reads a grid through the members of `GridLike`, so another table builder can select cells on its own grid object. `Cells.rects` gives the cells as disjoint rectangles of drawn positions, for a back end that draws or merges cells by rectangle.
