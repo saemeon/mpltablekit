@@ -1645,8 +1645,9 @@ def outline(
         Corner radius of ``"round"``, in points.
     inside : bool
         If True, the circle is the largest one in the padded box (diameter: its
-        shorter side), so it stays in a wide cell; only with ``kind="circle"``. It is in the
-        middle of the cell: centre the text (``ha="center"``) to circle a number.
+        shorter side), so it stays in a wide cell; only with ``kind="circle"``.
+        It is in the middle of the cell: centre the text (``ha="center"``) to
+        circle a number.
     **props
         Patch properties, as ``Patch.set``, but ``color`` is the colour of the
         edge only. Not filled unless ``fill=True`` or a ``facecolor`` is given.
