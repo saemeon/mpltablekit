@@ -13,7 +13,14 @@ Before 1.0, a minor release can break the API.
 - `Selection.map(func, na_action="ignore")`: as `Series.map`, `func` gets each
   cell's value (the label of a header or row-label cell) and returns a
   `matplotlib.offsetbox` box, drawn in the cell as `CellContent`, or None to
-  leave the cell. A method only: there is no `mtl.map`.
+  leave the cell. With `pass_cell=True`, `func` gets the cell, a selection of
+  one cell, and acts on it with the verbs. A method only: there is no `mtl.map`.
+- `apply(sel, func, axis=0, **kwargs)`: calls `func` on each column (0), each
+  row (1) or the whole selection (None), as `Styler.apply`, but with a
+  `Selection`, so `func` can use every verb: `sel.apply(mtl.data_bars)` gives
+  each column its own scale.
+- `add_content(sel, box)`: draws a `matplotlib.offsetbox` box in a cell in place
+  of its text and returns the `CellContent` layer.
 
 - Row structure verbs, so a plain row index needs no fillers or title levels.
   `indent(sel, steps=1)` changes the indent level of the selected rows

@@ -97,6 +97,12 @@ Selections of the same table combine as `pandas.Index` does: `a | b` (cells of e
 .. automethod:: Selection.iter_cells
 ```
 
+`Selection.map` calls a function for each cell, with its value or, with `pass_cell=True`, with the cell itself. `apply` calls a function on each column (`axis=0`), each row (`axis=1`) or the whole selection (`axis=None`), each as a `Selection`; see [Your own function on cells](#own-function).
+
+```{eval-rst}
+.. autofunction:: apply
+```
+
 `t.rows[key]` selects whole drawn rows, row-label columns included, by keys as `.loc` takes for the rows. An empty row (a key without drawn label and values, e.g. `"_chart"` or `("_", None)`) is not in `t.data`, but `t.rows`, `t.loc` and `t.labels` reach it by its key.
 
 ```{eval-rst}
@@ -187,6 +193,7 @@ A plain row index needs no fillers or title levels: `indent` sets the indent ste
 .. autoclass:: LinkLayer
 .. autoclass:: LayerGroup
    :members: layers, labels, add, set_in_layout, get_in_layout
+.. autofunction:: add_content
 .. autofunction:: map_cells
 .. autofunction:: shade
 .. autofunction:: span

@@ -47,6 +47,39 @@ Layers draw in fixed bands, so a fill stays below the cell text and an outline s
 
 `t.layers[label]` holds one entry for each call of that verb, in order, so `t.layers["shade"][-1]` is the last shade. A verb that draws several parts gives a `LayerGroup`, whose parts are found by their own labels. `sel.layers` gives the layers that overlap a selection. Each layer has `.remove()`.
 
+(own-function)=
+## Your own function on cells
+
+Most changes need no verb of your own. A function on a selection is enough:
+
+| You want to | Use | Your function gets |
+|---|---|---|
+| style the cells that meet a condition | `sel.where(cond).set(...)` | the data, as a DataFrame |
+| turn each value into content | `sel.map(func)` | the value; it returns a box or None |
+| do anything to each cell | `sel.map(func, pass_cell=True)` | the cell |
+| do anything to each column or row | `sel.apply(func, axis=0)` or `axis=1` | the column or row |
+
+A cell, a column and a row are selections too, so your function uses the same verbs on them as you use on the whole table:
+
+```python
+from matplotlib.offsetbox import TextArea
+
+
+def mark(cell):
+    if cell.value < 0:
+        cell.set(color="C3").outline(edgecolor="C3")
+    if cell.value > 40:
+        cell.add_content(TextArea("> 40"))
+
+
+t.loc[:, "Change"].map(mark, pass_cell=True)
+
+# a scale of its own for each column
+t.loc[:, ["Sales", "Margin"]].apply(mtl.data_bars, axis=0)
+```
+
+`map` with values works as pandas' `Series.map`. `apply` takes `axis` as pandas' `Styler.apply` does, but it passes a selection, not a Series: the data is in `part.values`. Both return the selection, so they chain. A plain loop over `sel.iter_cells()` does the same as `map` with `pass_cell=True`, but it also visits cells without a value.
+
 ## A verb of your own
 
 A verb is a function that takes a selection. This one draws an ellipse around each selected cell:

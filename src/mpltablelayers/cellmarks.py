@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import math
 import os
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any, Literal, cast
 
@@ -59,8 +59,14 @@ def _numbers(selection: Selection) -> list[float]:
     return numbers
 
 
-def _cell(selection: Selection, position: tuple[int, int]) -> Selection:
-    return replace(selection, positions=(position,))
+def _valued_cells(
+    selection: Selection, values: Sequence[Any]
+) -> Iterator[tuple[Selection, Any]]:
+    """Yield each cell that has a value, with its item of `values`."""
+    for position, value in zip(selection.positions, values, strict=True):
+        if value is None or pd.isna(value):
+            continue
+        yield replace(selection, positions=(position,)), value
 
 
 def data_bars(
@@ -137,10 +143,7 @@ def data_bars(
     props.setdefault("linewidth", 0)
     bottom = (1 - height) / 2
     bars, lines = [], []
-    for position, value in zip(selection.positions, numbers, strict=True):
-        if math.isnan(value):
-            continue
-        cell = _cell(selection, position)
+    for cell, value in _valued_cells(selection, numbers):
         x0, x1 = sorted((zero, frac(value)))
         patch = Rectangle((x0, bottom), x1 - x0, height)
         fill = negative_color if value < 0 else color
@@ -174,14 +177,11 @@ def _icon_layers(
     if not in_layout:
         props.setdefault("ha", loc)
     layers: list[Layer] = []
-    for position, value in zip(selection.positions, _numbers(selection), strict=True):
-        if math.isnan(value):
-            continue
+    for cell, value in _valued_cells(selection, _numbers(selection)):
         mark = pick(value)
         if mark is None:
             continue
         glyph, color = mark
-        cell = _cell(selection, position)
         style = props if color is None else {**props, "color": color}
         if in_layout:
             layer = _icon_beside_text(cell, glyph, loc, offset, align, style)
@@ -497,15 +497,10 @@ def images(
         return mapping(value)
 
     layers = []
-    for position, value in zip(
-        selection.positions, _data_values(selection), strict=True
-    ):
-        if value is None or pd.isna(value):
-            continue
+    for cell, value in _valued_cells(selection, _data_values(selection)):
         image = pick(value)
         if image is None:
             continue
-        cell = _cell(selection, position)
         layer = ImageLayer(
             cell, image, pad=pad, aspect=aspect, in_layout=in_layout, **props
         )

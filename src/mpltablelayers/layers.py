@@ -65,7 +65,9 @@ __all__ = [
     "PatchLayer",
     "PathLayer",
     "TextLayer",
+    "add_content",
     "add_note",
+    "apply",
     "outline",
     "annotate",
     "heat",
@@ -621,8 +623,9 @@ class CellContent(Layer):
     a content layer (`Layer.set_in_layout`): it replaces the cell text, and
     its row and column make room for the box.
 
-    To build the box from each cell's value, as splitting a note in brackets
-    off a label, use `Selection.map`.
+    `Selection.add_content` is the same as a method. To build the box from each
+    cell's value, as splitting a note in brackets off a label, use
+    `Selection.map`.
 
     The texts follow the cell font size. A size in `box` is read at
     matplotlib's default font size (``rcParams["font.size"]`` when the layer is
@@ -1184,11 +1187,7 @@ def map_cells(
     if na_action not in ("ignore", None):
         raise ValueError(f"na_action {na_action!r}: use 'ignore' or None")
     layers = []
-    values = _data_values(selection)
-    for position, value in zip(selection.positions, values, strict=True):
-        if na_action == "ignore" and _is_missing(value):
-            continue
-        cell = replace(selection, positions=(position,))
+    for cell, value in _valued_cells(selection, _data_values(selection), na_action):
         cell_args = [_resolve(a, value) for a in args]
         cell_params = {k: _resolve(v, value) for k, v in params.items()}
         made = layer(cell, *cell_args, **cell_params)
@@ -1202,33 +1201,175 @@ def _map(
     selection: Selection,
     func: Callable[[Any], Any],
     na_action: str | None = "ignore",
+    pass_cell: bool = False,
 ) -> Selection:
-    """Draw what `func` returns for each cell; the body of `Selection.map`."""
-    from matplotlib.offsetbox import OffsetBox
-
+    """Call `func` for each cell; the body of `Selection.map`."""
     if na_action not in ("ignore", None):
         raise ValueError(f"na_action {na_action!r}: use 'ignore' or None")
     layers = []
     # as `set`: header and label cells give their labels, body cells their data
-    values = selection.values
-    for position, value in zip(selection.positions, values, strict=True):
-        if na_action == "ignore" and _is_missing(value):
-            continue
-        box = func(value)
-        if box is None:
-            continue
-        if not isinstance(box, OffsetBox):
+    for cell, value in _valued_cells(selection, selection.values, na_action):
+        result = func(cell if pass_cell else value)
+        if isinstance(result, OffsetBox):
+            layers.append(CellContent(cell, result))
+        elif isinstance(result, dict) or (result is not None and not pass_cell):
+            hint = (
+                "call cell.set(...) in the function"
+                if pass_cell
+                else "return a matplotlib.offsetbox box (e.g. TextArea, HPacker, "
+                "VPacker) or None, or act on the cell with pass_cell=True"
+            )
             msg = (
-                f"map: the function returned {type(box).__name__} for cell "
-                f"{position}; return a matplotlib.offsetbox box (e.g. TextArea, "
-                "HPacker, VPacker) or None"
+                f"map: the function returned {type(result).__name__} for cell "
+                f"{cell.positions[0]}; {hint}"
             )
             raise TypeError(msg)
-        cell = replace(selection, positions=(position,))
-        layers.append(CellContent(cell, box))
     if layers:
         LayerGroup(selection, layers, label="map")
     return selection
+
+
+_APPLY_AXES = {0: 0, "index": 0, 1: 1, "columns": 1, None: None}
+
+
+def apply(
+    selection: Selection,
+    func: Callable[..., Any],
+    axis: int | str | None = 0,
+    **kwargs: Any,
+) -> Selection:
+    """Call a function on each column, each row or the whole selection.
+
+    Natural mode: per column or row, by `axis`; no ``per=``.
+
+    The function gets a `Selection`, not a Series as in ``Styler.apply``, so it
+    can use every verb on it: each part is of the kind of the whole, as in
+    ``DataFrame.groupby(...).apply``. The data is in ``part.values``. For a
+    function of each cell, use `Selection.map`.
+
+    Parameters
+    ----------
+    selection : Selection
+        Cells to work on. A column or row holds only its selected cells.
+    func : callable
+        Function ``func(part, **kwargs)`` that acts on the part with the verbs,
+        e.g. a verb itself (``mtl.data_bars``). What it returns is not used.
+    axis : {0, "index", 1, "columns", None}
+        Parts, as in ``Styler.apply``: each column (0 or "index"), from the
+        left; each row (1 or "columns"), from the top; or the whole selection
+        at once (None). An empty selection has no part.
+    **kwargs
+        Keyword arguments of `func`.
+
+    Returns
+    -------
+    Selection
+        `selection`, so verbs chain.
+
+    Raises
+    ------
+    ValueError
+        If `axis` is not one of the values above.
+    TypeError
+        If `func` returns a dict of properties or an offsetbox, which would be
+        lost: call ``part.set(...)`` or ``cell.add_content(box)`` instead.
+
+    Examples
+    --------
+    Data bars with a scale of their own in each column:
+
+    >>> t.loc[:, ["Sales", "Margin"]].apply(mtl.data_bars, axis=0)
+
+    An outline around each row whose sum is above 10:
+
+    >>> def outline_large(row):
+    ...     if sum(row.values) > 10:
+    ...         row.outline()
+    >>> t.loc[:, :].apply(outline_large, axis=1)
+    """
+    try:
+        direction = _APPLY_AXES[axis]
+    except (KeyError, TypeError):
+        msg = f"axis {axis!r}: use 0 or 'index', 1 or 'columns', or None"
+        raise ValueError(msg) from None
+    groups: dict[int, list[tuple[int, int]]] = {}
+    for position in selection.positions:
+        # axis 0 gives columns: group by the column of the position
+        key = 0 if direction is None else position[1 - direction]
+        groups.setdefault(key, []).append(position)
+    for key in sorted(groups):
+        part = replace(selection, positions=tuple(groups[key]))
+        result = func(part, **kwargs)
+        if isinstance(result, dict | OffsetBox):
+            msg = (
+                f"apply: the function returned {type(result).__name__}, which is not "
+                "used; call part.set(...) or cell.add_content(box) in the function"
+            )
+            raise TypeError(msg)
+    return selection
+
+
+def add_content(
+    selection: Selection,
+    box: OffsetBox,
+    *,
+    xy: tuple[float, float] | None = None,
+    box_alignment: tuple[float, float] | None = None,
+    fontsize: float | None = None,
+    in_layout: bool = True,
+    **props: Any,
+) -> CellContent:
+    """Draw a box of texts, images or drawings in a cell, in place of its text.
+
+    Natural mode: per group; one box on the selection, no ``per=``. A box is
+    drawn once, so for one box per cell use `Selection.map`.
+
+    Parameters
+    ----------
+    selection : Selection
+        Cells to place on, most often one cell. The first cell gives the font
+        size, the alignment and the padding, so style the cells first.
+    box : matplotlib.offsetbox.OffsetBox
+        Content to draw, e.g. a ``TextArea``, or an ``HPacker`` or ``VPacker``
+        of several boxes.
+    xy, box_alignment, fontsize, in_layout
+        As in `CellContent`.
+    **props
+        Artist properties of the ``AnnotationBbox``, e.g. ``alpha`` or
+        ``zorder``.
+
+    Returns
+    -------
+    CellContent
+        The layer, labelled ``"add_content"``.
+
+    Examples
+    --------
+    >>> from matplotlib.offsetbox import TextArea
+    >>> t.loc["Oslo", "Sales"].add_content(TextArea("12.3"))
+    """
+    refuse_per("add_content", props)
+    layer = CellContent(
+        selection,
+        box,
+        xy=xy,
+        box_alignment=box_alignment,
+        fontsize=fontsize,
+        in_layout=in_layout,
+        **props,
+    )
+    layer.set_label("add_content")
+    return layer
+
+
+def _valued_cells(
+    selection: Selection, values: Sequence[Any], na_action: str | None = "ignore"
+) -> Iterator[tuple[Selection, Any]]:
+    """Yield each cell with its item of `values`; "ignore" skips missing items."""
+    for position, value in zip(selection.positions, values, strict=True):
+        if na_action == "ignore" and _is_missing(value):
+            continue
+        yield replace(selection, positions=(position,)), value
 
 
 def _data_values(selection: Selection) -> list[Any]:
@@ -1785,13 +1926,14 @@ def heat(
             norms[key] = Normalize(group.min(), group.max())
     props.setdefault("edgecolor", "none")
     props.setdefault("linewidth", 0)
-    layers = []
-    for position, value, key in zip(selection.positions, values, keys, strict=True):
-        if math.isnan(value):
-            continue
-        cell = replace(selection, positions=(position,))
-        color = cmap(norms[key](value))
-        layers.append(PatchLayer(cell, facecolor=color, **props))
+    colors = [
+        None if math.isnan(value) else cmap(norms[key](value))
+        for value, key in zip(values, keys, strict=True)
+    ]
+    layers = [
+        PatchLayer(cell, facecolor=color, **props)
+        for cell, color in _valued_cells(selection, colors)
+    ]
     group = LayerGroup(selection, layers, label="heat")
     if by == "all":
         mappable = ScalarMappable(norm=norms.get(0, norm), cmap=cmap)

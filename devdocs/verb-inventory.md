@@ -86,3 +86,7 @@ Read from the code on main at 97456a9: every public function whose first paramet
 | C. B plus a wider `map` | `map(func, per="cell")` accepts an offsetbox, a dict of cell properties, a function of the part, or None; `per=` makes it the public face of the primitive. `map_cells` stays as the long form, or is deprecated later. | B plus about 1 hour | Low to medium: one public method grows; `map` then explains `map_cells` away, which is a separate decision. |
 
 Recommendation: C, done as B first (no API change, checked by pixel-equal figures), then the wider `map` on top of it.
+
+## Outcome (2026-12-21)
+
+Neither B nor C as written. The private-name rule for verb modules (`tests/test_verb_imports.py`) rules out one shared private primitive, so the loops of `heat`, `map_cells`, `map` (in `layers.py`) and of `data_bars`, `icons`, `delta_arrows`, `images` (in `cellmarks.py`) share one helper per module, `_valued_cells`. The public side became `map(pass_cell=True)`, `apply` and `add_content`; see the log.

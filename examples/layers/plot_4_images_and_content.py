@@ -290,3 +290,47 @@ t = mtl.table(
 t.labels[:].map(note_below)
 
 _ = plt.tight_layout()
+
+# %%
+# A function that acts on the cell
+# --------------------------------
+# With ``pass_cell=True`` the function gets the cell, a selection of one cell,
+# and uses any verb on it: here ``shade`` marks a loss, and ``add_content`` puts
+# a small unit after the number. ``apply`` calls a function on each column or row:
+# here ``data_bars`` on each column, so each column has a scale of its own.
+
+
+def mark_change(cell):
+    if cell.value < 0:
+        cell.shade("#f6dedc")
+    unit = TextArea("pts", textprops={"color": "0.5", "size": "small"})
+    number = TextArea(cell.text)
+    cell.add_content(HPacker(children=[number, unit], align="baseline", sep=2))
+
+
+branches = pd.DataFrame(
+    {
+        "Visitors": [5200, 3100, 4400, 1900],
+        "Orders": [310, 280, 190, 120],
+        "Change": [1.8, -0.6, 2.4, -1.1],
+    },
+    index=["Harbour", "Station", "Old town", "Campus"],
+)
+
+fig, ax = plt.subplots(figsize=(6, 4.2))
+ax.axis("off")
+t = mtl.table(
+    branches,
+    ax=ax,
+    bbox=(0, 0, 1, 1),
+    fontsize=11,
+    header=mtl.booktabs,
+    formats={
+        "Visitors": "{:,}",
+        "Change": mtl.fmt_number(1, sign=True),
+    },
+)
+t.loc[:, ["Visitors", "Orders"]].apply(mtl.data_bars, axis=0, vmin=0)
+t.loc[:, "Change"].map(mark_change, pass_cell=True)
+
+_ = plt.tight_layout()

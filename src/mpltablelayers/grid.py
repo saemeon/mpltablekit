@@ -448,8 +448,13 @@ class Selection(Cells):
 
         return layers.rule(self, *args, **kwargs)
 
-    def map(self, func: Any, na_action: str | None = "ignore") -> Selection:
-        """Draw in each cell what a function returns for its value.
+    def map(
+        self,
+        func: Any,
+        na_action: str | None = "ignore",
+        pass_cell: bool = False,
+    ) -> Selection:
+        """Call a function for each cell, with its value or with the cell itself.
 
         Natural mode: per cell, so there is no ``per=``. As ``Series.map``,
         `func` is called once per selected cell with its value: the data of a
@@ -460,17 +465,30 @@ class Selection(Cells):
         follows the cell font size. If it returns None, the cell
         keeps its text.
 
-        The box is made when `map` is called: style the cells first, as with
+        With ``pass_cell=True``, `func` gets the cell, a `Selection` of one
+        cell, and acts on it with any verb: ``cell.set(...)``,
+        ``cell.outline()``, ``cell.add_content(box)``, ``cell.add_axes()``. The
+        value is ``cell.value``.
+
+        A box is made when `map` is called: style the cells first, as with
         `CellContent`. There is no function ``mtl.map``, so that a star
-        import does not shadow the builtin.
+        import does not shadow the builtin. For a function of each column or
+        row, use `apply`; to style the cells that meet a condition, `where`
+        and `set`.
 
         Parameters
         ----------
         func : callable
-            Function of a cell's value that returns a box or None.
+            Function of a cell's value that returns a box or None. With
+            `pass_cell`, a function of the cell; a box it returns is drawn too,
+            and any other result is not used, so it may return what a verb
+            returns.
         na_action : {"ignore", None}
             If "ignore", skip the cells without a value, as
             ``DataFrame.map``. If None, call `func` on them too.
+        pass_cell : bool
+            If True, call `func` with the cell instead of its value, as in
+            `set`.
 
         Returns
         -------
@@ -480,7 +498,8 @@ class Selection(Cells):
         Raises
         ------
         TypeError
-            If `func` returns something other than a box or None.
+            If `func` returns something other than a box or None; with
+            `pass_cell`, if it returns a dict (call ``cell.set`` instead).
         ValueError
             If `na_action` is not one of the values above.
 
@@ -494,10 +513,27 @@ class Selection(Cells):
         ...     note = TextArea("(" + rest, textprops={"color": "0.5"})
         ...     return HPacker(children=[TextArea(main), note], sep=3)
         >>> t.loc[:, "Name"].map(split)
+
+        >>> def mark(cell):
+        ...     if cell.value < 0:
+        ...         cell.set(color="C3").outline(edgecolor="C3")
+        >>> t.loc[:, "Change"].map(mark, pass_cell=True)
         """
         from . import layers
 
-        return layers._map(self, func, na_action)
+        return layers._map(self, func, na_action, pass_cell)
+
+    def apply(self, *args: Any, **kwargs: Any) -> Selection:
+        """Call a function on each column or row; see `mpltablelayers.apply`."""
+        from . import layers
+
+        return layers.apply(self, *args, **kwargs)
+
+    def add_content(self, *args: Any, **kwargs: Any) -> Any:
+        """Draw a box in the cell; see `mpltablelayers.add_content`."""
+        from . import layers
+
+        return layers.add_content(self, *args, **kwargs)
 
     def heat(self, *args: Any, **kwargs: Any) -> Selection:
         """Fill each cell by its value; see `mpltablelayers.heat`."""
