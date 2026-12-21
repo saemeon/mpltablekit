@@ -484,3 +484,6 @@ Owner: rename before 0.3.0; it is a table library now, not only layers over tabl
 
 ## [2026-12-21] done | GitHub repo renamed to mpltablekit
 Owner renamed the repo. The docs site answers at `saemeon.github.io/mpltablekit` (200); the old address gives 404. The links in README, CONTRIBUTING, `docs/conf.py`, `pyproject.toml` and the changelog use the new address. Open: the PyPI publisher (roadmap).
+
+## [2026-12-21] decision | mpltablelayers deleted from PyPI, 0.3.0 prepared
+Owner: the pending publisher for `mpltablekit` is set up and the old PyPI project is deleted, so there is no last release that points to the new name. PyPI answers 404 for `mpltablelayers`; the 0.2.0 wheel file itself still downloads (200), so an existing lock installs, but a new resolve fails. 0.3.0 is a minor release with breaking changes (alpha). Compared with 0.2.0: 28 new top-level names, none removed.

@@ -8,6 +8,14 @@ Before 1.0, a minor release can break the API.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-21
+
+The package has a new name, `mpltablekit`, and plain verbs return the selection,
+so they chain. New: a report theme and number formats, content that makes room
+for itself in a cell, rows inserted after the table is drawn, a title, notes and
+a source around the table, and your own functions on cells with `map` and
+`apply`.
+
 ### Added
 
 - `Selection.map(func, na_action=None)`: as `Series.map`, `func` gets each
@@ -94,7 +102,9 @@ Before 1.0, a minor release can break the API.
   methods: shortcuts for `set(fontweight=)`, `set(fontstyle=)` and
   `set(color=)`. Each takes a value, a mapping of cell values (a missing key
   leaves the cell unchanged) or a function of the cell value, and returns the
-  selection. `bold(False)` and `italic(False)` undo.
+  selection. They take `na_action` and `pass_cell`, as `set`:
+  `row.color("red", na_action="ignore")` colours the cells with a value.
+  `bold(False)` and `italic(False)` undo.
 - `mtk.ratings` (and `Selection.ratings`) shows each cell's number as a row
   of symbols, e.g. ★★★☆☆, with whole, half or finer steps; with `scale=1`, one
   symbol per level (○◐●). `mtk.status` (and `Selection.status`) marks each
@@ -163,8 +173,8 @@ Before 1.0, a minor release can break the API.
   cell with the cell's value, as `DataFrame.map`, and None leaves the cell
   unchanged. On a selection with body cells it runs on the body cells only;
   on a selection of header, label or title cells only, on their labels.
-  `na_action="ignore"` (default) skips cells without a value; `None` calls
-  the function on them too. With `pass_cell=True` each function gets the
+  The function gets missing values too, as in pandas; `na_action="ignore"`
+  skips the cells without a value, for a function and for a plain value. With `pass_cell=True` each function gets the
   cell as a `Selection` of one cell instead of its value.
 - `Selection.texts` gives the text of each cell as drawn (after `formats`;
   a spanning label for each cell it covers), and `Cells.regions` the region
@@ -181,23 +191,23 @@ Before 1.0, a minor release can break the API.
 
 ### Changed
 
-- The package is renamed from `mpltablelayers` to `mpltablekit`, imported as
-  `import mpltablekit as mtk`. Install `mpltablekit` and change the import; the
-  public names are the same. The last release under the old name is 0.2.0. The
+- **Breaking:** the package is renamed from `mpltablelayers` to `mpltablekit`,
+  imported as `import mpltablekit as mtk`. Install `mpltablekit` and change the
+  import; the public names are the same. The old name is no longer on PyPI. The
   gids of the drawn parts start with `mtk-` instead of `mtl-`.
-- `Selection.set` with a function, and `map_cells`, now call the function on
-  missing values too (`na_action=None`), as `DataFrame.map`; before, they
-  skipped them. So do `bold`, `italic` and `color` with a function. Pass
-  `na_action="ignore"` to `set` or `map_cells` for the old behaviour. A
-  function that cannot take NaN, None or `pd.NA` now raises on them. A
-  `fmt_number` or `fmt_percent` without `na_rep` leaves the text of a missing
-  value as it is. `map_cells` on a selection with body cells still skips the
-  header and label cells; on header or label cells alone it now draws a layer
-  on each.
-- `Selection.set(na_action="ignore")` now skips the cells without a value for
-  properties given as a value too, not only for functions.
-  `bold`, `italic` and `color` take `na_action` and `pass_cell`, as `set`:
-  `row.color("red", na_action="ignore")` colours the cells with a value.
+- **Breaking:** a plain verb returns the selection it was called on, so verbs
+  chain: `t.loc[...].shade().outline()`. This holds for `shade`, `outline`,
+  `rule`, `span`, `heat`, `annotate`, `data_bars`, `icons`, `delta_arrows`,
+  `images`, the `highlight_*` verbs and `map_cells`, as functions and as
+  `Selection` methods. An `add_*` verb still returns what it adds (its `Axes`
+  or its layer). Migration: replace `layer = sel.shade()` with
+  `layer = sel.shade().layers[-1]`, or `t.layers["shade"][-1]`; for a colour
+  bar, `heat(colorbar=True)` or `sel.layers["heat"][-1].mappable`.
+- **Breaking:** `map_cells` calls the layer on missing values too
+  (`na_action=None`), as `DataFrame.map`; before, it skipped them. Pass
+  `na_action="ignore"` for the old behaviour. On a selection with body cells it
+  still skips the header and label cells; on header or label cells alone it now
+  draws a layer on each.
 - With a fixed font size, each data column is at least as wide as its texts
   need, and the columns that need less share the rest of the box equally.
   Before, a column that needed more than an equal share widened the table past
@@ -222,15 +232,6 @@ Before 1.0, a minor release can break the API.
   of numbers or dates without such bars, the layout raises a `ValueError`;
   before, the default assumed categories at 0, 1, ..., n - 1 and was wrong
   without a warning on a date axis.
-- `data_bars` returns a plain `LayerGroup`: `group["bars"]` and
-- **Breaking:** a plain verb returns the selection it was called on, so verbs
-  chain: `t.loc[...].shade().outline()`. This holds for `shade`, `outline`,
-  `rule`, `span`, `heat`, `annotate`, `data_bars`, `icons`, `delta_arrows`,
-  `images`, the `highlight_*` verbs and `map_cells`, as functions and as
-  `Selection` methods. An `add_*` verb still returns what it adds (its `Axes`
-  or its layer). Migration: replace `layer = sel.shade()` with
-  `layer = sel.shade().layers[-1]`, or `t.layers["shade"][-1]`; for a colour
-  bar, `heat(colorbar=True)` or `sel.layers["heat"][-1].mappable`.
 - The layer of `data_bars` is a plain `LayerGroup`: `group["bars"]` and
   `group["zero_lines"]` replace the attributes `bars` and `zero_lines`.
 - `LayerGroup.artists` and `LayerGroup.layers` are computed on each access, so
@@ -247,8 +248,8 @@ Before 1.0, a minor release can break the API.
 - `span` takes the font of the text it covers (weight, slant and family), not
   only its colour and size. Over a spanning header label or a title text it takes
   the text and look of that label and covers it; before, the label of the table
-  showed through in its old look. Such labels now draw at `CONTENT_ZORDER`, not
-  at `TEXT_ZORDER`.
+  showed through in its old look. Such labels now draw at z-order
+  2.51 (`CONTENT_ZORDER`), not 3.
 
 ## [0.2.0] - 2026-12-18
 
@@ -571,7 +572,8 @@ First release.
 - `Table.loc[:, col]` and `Table.plot(col, ...)` work on a table whose rows
   have a MultiIndex; before, pandas 3 raised `InvalidIndexError`.
 
-[Unreleased]: https://github.com/saemeon/mpltablekit/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/saemeon/mpltablekit/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/saemeon/mpltablekit/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/saemeon/mpltablekit/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/saemeon/mpltablekit/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/saemeon/mpltablekit/releases/tag/v0.1.0
