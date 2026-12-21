@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 470" role="img" aria-label="The model: draw a table, select cells, say what happens to them; most verbs return the selection, so calls chain">
+<style>text{font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;}.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;}</style>
+  <defs>
+    <marker id="m1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#57606a"/></marker>
+  </defs>
+
+  <!-- 1 table -->
+  <rect x="20" y="60" width="210" height="150" rx="9" fill="#eaf4ec" stroke="#3f8a52"/>
+  <text x="36" y="88" font-size="16" font-weight="700" fill="#3f8a52">1  Draw the table</text>
+  <text x="36" y="118" font-size="13" class="mono">t = mtl.table(df)</text>
+  <text x="36" y="148" font-size="13">Add rows now, if needed:</text>
+  <text x="36" y="170" font-size="12.5" class="mono">insert_title_row</text>
+  <text x="36" y="190" font-size="12.5" class="mono">insert_empty_row</text>
+
+  <!-- frame -->
+  <rect x="20" y="300" width="210" height="90" rx="9" fill="#f3f4f6" stroke="#8a939c"/>
+  <text x="36" y="326" font-size="14" font-weight="700" fill="#57606a">Around the table</text>
+  <text x="36" y="350" font-size="12.5" class="mono">t.frame</text>
+  <text x="36" y="372" font-size="13">title, notes, source</text>
+  <line x1="125" y1="210" x2="125" y2="298" stroke="#57606a" stroke-width="1.6" marker-end="url(#m1)"/>
+
+  <!-- 2 select -->
+  <rect x="285" y="60" width="240" height="270" rx="9" fill="#e8eef7" stroke="#4a72b0"/>
+  <text x="301" y="88" font-size="16" font-weight="700" fill="#4a72b0">2  Which cells?</text>
+  <text x="301" y="118" font-size="13">By label or position</text>
+  <text x="301" y="138" font-size="12.5" class="mono">t.loc · t.iloc</text>
+  <text x="301" y="166" font-size="13">By part of the table</text>
+  <text x="301" y="186" font-size="12.5" class="mono">t.rows · t.header · t.labels</text>
+  <text x="301" y="214" font-size="13">By condition</text>
+  <text x="301" y="234" font-size="12.5" class="mono">.where(cond)</text>
+  <text x="301" y="262" font-size="13">Combined</text>
+  <text x="301" y="282" font-size="12.5" class="mono">a | b · a &amp; b · a - b</text>
+  <text x="301" y="314" font-size="14" font-weight="700" fill="#4a72b0">→ a Selection</text>
+  <line x1="230" y1="135" x2="283" y2="135" stroke="#57606a" stroke-width="1.6" marker-end="url(#m1)"/>
+
+  <!-- 3 act -->
+  <rect x="580" y="60" width="360" height="270" rx="9" fill="#fbf1e3" stroke="#b9772a"/>
+  <text x="596" y="88" font-size="16" font-weight="700" fill="#b9772a">3  What happens to them?</text>
+  <text x="596" y="118" font-size="13">Change the cells</text>
+  <text x="596" y="138" font-size="12.5" class="mono">set · bold · italic · color · indent</text>
+  <text x="596" y="166" font-size="13">Draw by value</text>
+  <text x="596" y="186" font-size="12.5" class="mono">heat · data_bars · icons · highlight_max</text>
+  <text x="596" y="214" font-size="13">Draw a shape</text>
+  <text x="596" y="234" font-size="12.5" class="mono">shade · outline · rule · span</text>
+  <text x="596" y="262" font-size="13">Run your own function</text>
+  <text x="596" y="282" font-size="12.5" class="mono">map · apply</text>
+  <text x="596" y="314" font-size="13" fill="#57606a">and more, see the gallery</text>
+  <line x1="525" y1="135" x2="578" y2="135" stroke="#57606a" stroke-width="1.6" marker-end="url(#m1)"/>
+
+  <!-- chain -->
+  <path d="M 760 60 C 760 12, 405 12, 405 57" fill="none" stroke="#57606a" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#m1)"/>
+  <text x="582" y="16" font-size="13" text-anchor="middle" fill="#57606a">returns the selection, so calls chain</text>
+
+  <!-- add -->
+  <rect x="580" y="370" width="360" height="80" rx="9" fill="#f5e9f3" stroke="#9a4f8c"/>
+  <text x="596" y="396" font-size="14" font-weight="700" fill="#9a4f8c">Or add an object to them</text>
+  <text x="596" y="418" font-size="12.5" class="mono">add_axes · add_content · add_badge</text>
+  <text x="596" y="439" font-size="13">returns the new object</text>
+  <path d="M 405 330 L 405 410 L 578 410" fill="none" stroke="#57606a" stroke-width="1.6" marker-end="url(#m1)"/>
+</svg>

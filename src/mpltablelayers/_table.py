@@ -329,6 +329,11 @@ class Table:
     def _content_text_height(self, text: Any, renderer) -> float:
         return _content.text_height(text, renderer)
 
+    def _shown_text(self, row: int, col: int) -> Any:
+        """Return the text artist seen in a cell: a label over it, or its own."""
+        covering = self._span_texts.get((row, col), [])
+        return covering[0].text if covering else self.backend.cell(row, col).get_text()
+
     def _content_text(self, row: int, col: int) -> Any:
         return _content.cell_text(self, row, col)
 

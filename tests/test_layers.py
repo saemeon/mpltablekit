@@ -215,6 +215,54 @@ def test_span_takes_the_corner_cell_text_and_fill(drawn):
     np.testing.assert_allclose(rect.get_facecolor(), (1, 1, 0, 1))
 
 
+def _look(text):
+    return (
+        text.get_text(),
+        text.get_color(),
+        text.get_fontweight(),
+        text.get_fontstyle(),
+        text.get_fontfamily(),
+        text.get_fontsize(),
+    )
+
+
+def test_span_takes_the_font_and_colour_of_the_corner_cell_text(drawn):
+    t, _, _ = drawn
+    header = t.cells[0, 1:3]
+    header.set(color="red", fontweight="bold", fontstyle="italic", family="serif")
+    _, text = mtl.span(header).layers[-1].artists
+    size = t.artist[0, 1].get_text().get_fontsize()
+    assert _look(text) == ("a", "red", "bold", "italic", ["serif"], size)
+    # the span has a font of its own: a later change does not reach the cell
+    text.set_fontweight("light")
+    assert t.artist[0, 1].get_text().get_fontweight() == "bold"
+
+
+def test_span_properties_win_over_the_cell_text(drawn):
+    t, _, _ = drawn
+    header = t.cells[0, 1:3]
+    header.set(fontweight="bold", fontstyle="italic")
+    mtl.span(header, "both", weight="light", color="blue", fontsize=7)
+    _, text = t.layers["span"][-1].artists
+    assert _look(text)[:4] == ("both", "blue", "light", "italic")
+    assert text.get_fontsize() == 7
+
+
+@pytest.mark.parametrize("header", [None, mtl.boxed, mtl.booktabs])
+def test_span_over_a_spanning_header_label_shows_the_label(header):
+    columns = pd.MultiIndex.from_product([["2025"], ["Q1", "Q2"]])
+    fig, ax = plt.subplots()
+    t = mtl.table(pd.DataFrame([[1, 2]], columns=columns), ax=ax, header=header)
+    label = t.header[0, "2025"]
+    label.set(color="red", fontweight="bold")
+    rect, text = mtl.span(label).layers["span"][-1].artists
+    (covered,) = [a for a in ax.texts if a is not text and a.get_text() == "2025"]
+    plt.close(fig)
+    # the span hides the label of the table, or both texts would show
+    assert covered.get_zorder() < rect.get_zorder()
+    assert _look(text)[:3] == ("2025", "red", "bold")
+
+
 @pytest.mark.parametrize("backend", BACKENDS)
 def test_span_keeps_the_booktabs_top_rule_visible(backend):
     fig = plt.figure(figsize=(4, 3), dpi=300)

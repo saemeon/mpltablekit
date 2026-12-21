@@ -397,6 +397,8 @@ def _span_text(t: _table.Table, label: str, sel, gid: str = "mtl-span-text") -> 
         0.5, 0.5, label, horizontalalignment="center", verticalalignment="center",
         fontproperties=cell_text.get_fontproperties(), color=cell_text.get_color(),
         clip_on=False, gid=gid,
+        # it stands for the cell texts, so a `span` covers it as it covers those
+        zorder=_backend.CONTENT_ZORDER,
     )  # fmt: skip
     _backend.get_axes(t.artist).add_artist(text)
     _cellprops.SpanText(t, text, sel)

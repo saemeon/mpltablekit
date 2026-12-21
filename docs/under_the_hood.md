@@ -1,6 +1,6 @@
 # Under the hood
 
-This page shows how mpltablelayers is built: five levels, one call traced through them, and a verb of your own. You need it only to write your own verbs or to find out why something is drawn where it is.
+[The model](#the-model) on the start page shows how you use the library. This page shows how mpltablelayers is built: five levels, one call traced through them, and a verb of your own. You need it only to write your own verbs or to find out why something is drawn where it is.
 
 ## Five levels
 

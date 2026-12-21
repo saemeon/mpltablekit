@@ -10,7 +10,6 @@ Styled overlay layers (span cells, shading, multi-level headers) for matplotlib,
 - Layers: a `two_line` verb (a value over a muted line); a live cell-text piece in `CellContent` (with step C); `Selection.map` with a dict of cell properties as result, as `Styler.map` (left out by the owner for now).
 - Docs: a README example of the row verbs (`indent`, `insert_title_row`, `insert_empty_row`).
 - Backends: blume's label pad is `fontsize * 0.7` used as pixels, so it changes with dpi (about 0.5 em at 100 dpi). From the label-pad worker.
-- Bug (gallery worker, 2026-12-18, on main): a `span` over a header cell draws its label in black, normal weight, losing the header's text style; the span text should take the covered header cell's text properties. Needs a regression test.
 - Column widths with auto font size still share equally (the font shrinks); applying the content rule there changes every auto-font table whose texts do not fit at the base size (widths worker).
 - Core: shared scales: one `Normalize` plus colormap object shared by `heat`, `data_bars`, `icons`, `cell_bar` and across tables, with one legend or colorbar. Coordinator idea (2026-12-18), owner sees the direction as right.
 - Core: placement inside a cell: a sub-box of a selection (`loc`, `size`, `pad`) that every layer can use, e.g. `sel.subbox("right", width=12)`, for badges in a corner, icon beside text, image plus text. Coordinator idea (2026-12-18).

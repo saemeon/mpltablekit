@@ -37,6 +37,23 @@ t.loc[:, :].where(lambda d: d < 70).set(color="C3")
 plt.show()
 ```
 
+(the-model)=
+## The model
+
+You select cells, then you say what happens to them.
+
+![The model: draw the table, select cells, say what happens to them. Most verbs return the selection, so calls chain.](_static/model.svg)
+
+```python
+t.loc[:, "Q3"].where(lambda d: d > 100).bold().outline(edgecolor="C3")
+```
+
+1. **Draw the table.** `mtl.table(df)` draws the DataFrame. Title rows and empty rows come right after, before any styling.
+2. **Which cells?** Select them as in pandas. The result is a `Selection`.
+3. **What happens to them?** Call a verb on the selection. Most verbs return the selection, so calls chain. An `add_*` verb returns what it adds, for example the new axes. For anything else, `map` and `apply` run [your own function](#own-function) on each cell, column or row.
+
+The title, notes and source belong to the table as a whole: `t.frame`.
+
 ## Selections
 
 `t.loc` and `t.iloc` take what pandas' `.loc` and `.iloc` take: labels, positions, slices, lists, boolean masks and functions of the data; `t.loc` also takes `pd.col` expressions, on data columns and row-index levels in the row position and on column levels in the column position. Selections combine with `|`, `&` and `-`. `t.cells` selects drawn cells, header rows included; `t.rows`, `t.header` and `t.labels` select whole rows, header cells and row labels. `Selection.where` narrows a selection by a condition, as pandas' `where`. On any selection, `set` changes the look of the cells, and the layers draw on them: `shade`, `outline`, `rule`, `heat`, `data_bars`, `add_footnote` and more.

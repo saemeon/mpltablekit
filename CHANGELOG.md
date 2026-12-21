@@ -238,6 +238,14 @@ Before 1.0, a minor release can break the API.
   table's axes, unclipped, as the other layers do. Before, it took only
   artists already added.
 
+### Fixed
+
+- `span` takes the font of the text it covers (weight, slant and family), not
+  only its colour and size. Over a spanning header label or a title text it takes
+  the text and look of that label and covers it; before, the label of the table
+  showed through in its old look. Such labels now draw at `CONTENT_ZORDER`, not
+  at `TEXT_ZORDER`.
+
 ## [0.2.0] - 2026-12-18
 
 ### Added

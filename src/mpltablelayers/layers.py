@@ -1519,16 +1519,18 @@ def span(selection: Selection, text: str | None = None, **props: Any) -> Selecti
 
     Natural mode: per group; one span over the whole selection, no ``per=``.
 
-    The span covers the texts and inner edges of the cells below it. Its fill
-    and font come from the top-left cell of the box unless given; it has an edge
-    only if that cell shows all four edges.
+    The span covers the texts and inner edges of the cells below it. Its fill,
+    text colour and font (family, size, weight, slant) come from the top-left
+    cell of the box unless given; it has an edge only if that cell shows all
+    four edges. If a label over several cells (a spanning header label, a title
+    text) covers that cell, the text and its look come from the label.
 
     Parameters
     ----------
     selection : Selection
         Cells to span, without gaps.
     text : str or None
-        Text of the span. If None, the text of the top-left cell.
+        Text of the span. If None, the text shown in the top-left cell.
     **props
         ``facecolor``, ``edgecolor``, ``linewidth`` and ``zorder`` go to the
         rectangle; the rest are text properties, as ``Text.set`` (``ha`` sets the
@@ -1559,7 +1561,8 @@ def span(selection: Selection, text: str | None = None, **props: Any) -> Selecti
         msg = "span needs a box of cells without gaps; select the cells to join"
         raise ValueError(msg)
     table = selection.get_table()
-    corner = table.backend.cell(min(selection.rows), min(selection.cols))
+    row, col = min(selection.rows), min(selection.cols)
+    corner = table.backend.cell(row, col)
     if not hasattr(corner, "visible_edges"):
         # plottable's cells are no artists: no edges, fill or text to copy
         msg = "span needs a table drawn by mtl.table; on plottable, use shade"
@@ -1573,9 +1576,12 @@ def span(selection: Selection, text: str | None = None, **props: Any) -> Selecti
         # below the rules of a header style, which stay visible
         "zorder": props.pop("zorder", SPAN_ZORDER),
     }
-    cell_text = corner.get_text()
+    cell_text = table._shown_text(row, col)
     if text is None:
         text = cell_text.get_text()
+    if not {"fontproperties", "font_properties", "font"} & props.keys():
+        # first, so that a weight or style in `props` changes it
+        props = {"fontproperties": cell_text.get_fontproperties().copy(), **props}
     props.setdefault("fontsize", cell_text.get_fontsize())
     props.setdefault("color", cell_text.get_color())
     props.setdefault("zorder", rect_props["zorder"] + 0.01)

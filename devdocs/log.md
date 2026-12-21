@@ -472,3 +472,9 @@ Owner: match pandas in `set` and `map_cells` as in `map`; supersedes the "keep i
 
 ## [2026-12-21] decision | na_action is symmetric in set, bold, italic and color
 Owner: one mental model for all. `set(na_action="ignore")` leaves the cells without a value alone, also for a fixed value (it silently had no effect there), and `bold`, `italic` and `color` take `na_action` and `pass_cell`, so `color(x, ...)` is `set(color=x, ...)` plus mappings. A mapping is looked up by the value also with `pass_cell`. `where` stays the general way to choose cells. The model: select cells, then say what happens to them. `indent` counts as "change the cells" (it moves label texts and keeps the grid); `insert_*` changes the rows and stays outside.
+
+## [2026-12-21] done | span takes the look of the text it covers
+`span` lost weight, slant and family of the cell text (the roadmap note said colour too; colour was kept already), and over a spanning header label it drew an empty text while the table's own label (z-order 3) showed on top, so in `headers/plot_2_coloured_groups` the white bold group names never appeared. Now the text, colour and font come from the text shown in the top-left cell, and such labels draw at `CONTENT_ZORDER`, under a span. Private `Table._shown_text`, one more exception in `tests/test_verb_imports.py`. 7 new test cases, all failing on the old source.
+
+## [2026-12-21] done | The model on the start page of the docs
+"Select cells, then say what happens to them", as a section with a diagram (`docs/_static/model.svg`) after the quickstart in `docs/index.md`; the Under the hood page links to it.
