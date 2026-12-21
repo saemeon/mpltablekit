@@ -224,7 +224,8 @@ class Selection(Cells):
         "vertical" or a substring of "BRTL") and ``pad`` (horizontal text padding,
         in em of the cell's font size). Text keys: any property of
         `matplotlib.text.Text`, e.g. ``color``, ``fontweight``, ``fontsize``,
-        ``ha``, ``va``, ``visible`` or ``text``. A key that a cell and a text both
+        ``ha``, ``va``, ``visible``, ``text`` or ``url`` (a link on the text in SVG
+        and PDF files). A key that a cell and a text both
         have (``color``, ``alpha``, ``visible``, ``zorder``) goes to the text.
         Row and column keys: ``height`` and ``width``. matplotlib's aliases work
         (``fc``, ``lw``, ``ha``, ``va``, ...).
@@ -291,6 +292,7 @@ class Selection(Cells):
         >>> t.header[0, :].set(fontweight="bold", height=1.4, va="bottom")
         >>> t.loc["Total", :].set(facecolor="0.9", linewidth=1.5, visible_edges="T")
         >>> t.labels[:].set(visible=False)
+        >>> t.labels["Oslo"].set(url="https://example.org/oslo")
         >>> t.loc[:, :].set(color=lambda v: "C3" if v < 0 else None)
         >>> t.header[0, :].set(fontweight=lambda s: "bold" if s == "A" else None)
         >>> t.loc[:, :].set(

@@ -109,4 +109,22 @@ circle(t.body.where(lambda d: d > 40), edgecolor="C3", linewidth=1.5)
 - `LayerGroup(..., label="circle")` registers the parts, so `t.layers["circle"][-1]` finds them and `.remove()` removes them in one step.
 - The function returns the selection, as the plain verbs do, so it chains with them.
 
+`mtk.Selection.circle = circle` makes it a method: `t.loc["Bread", :].circle(edgecolor="C3")`.
+
+### Build on another verb
+
+A verb can call other verbs. The layer that a verb just made is the last one under its label, so take it from there to change it or to group it:
+
+```python
+def flag(sel, text, **props):
+    sel.shade(facecolor="#fbe3b8").outline("round", **props)
+    outline = sel.layers["outline"][-1]
+    outline.set(linestyle="--")
+    sel.add_badge(text)
+    return sel
+
+
+flag(t.loc["Bread", ["Q2"]], "check", edgecolor="C1")
+```
+
 The gallery example [A verb of your own](auto_examples/own/plot_0_own_verb.rst) builds this verb further: a property that is a function of the values, and a drawing-order band.

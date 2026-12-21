@@ -81,11 +81,11 @@ _ = plt.tight_layout()
 # cell's value. The value of a body cell is its data value, of a header cell its
 # column label at its level, and of a row-label cell its row label. On a selection
 # with body cells, a function runs on the body cells only. A function that returns
-# None leaves the cell unchanged, and a cell without a value (NaN) is skipped, as in
-# pandas' ``DataFrame.map``.
+# None leaves the cell unchanged. It also gets the missing values (NaN), as in
+# pandas' ``DataFrame.map``; ``na_action="ignore"`` skips them.
 #
-# Here ``t.body`` gets each temperature, and the cell of the missing reading is
-# skipped. ``t.header[0, :]`` gets each label of the top header row; the text
+# Here ``t.body`` gets each temperature; the missing reading is not below zero, so it
+# keeps its colour. ``t.header[0, :]`` gets each label of the top header row; the text
 # ``Winter`` spans three columns, and setting it on any of them sets it.
 # ``t.labels[:]`` gets each city.
 
@@ -164,7 +164,7 @@ t = mtk.table(
     orders,
     ax=ax,
     header=mtk.booktabs,
-    formats={"Change (%)": "{:+.1f}"},
+    formats={"Change (%)": mtk.fmt_number(1, sign=True)},
     fontsize=11,
     bbox=(0, 0, 1, 1),
 )

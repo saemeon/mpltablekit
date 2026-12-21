@@ -51,7 +51,7 @@ presets = {
     "boxed": mtk.boxed,
     "grouped": mtk.grouped,
 }
-fig, axs = plt.subplots(2, 2, figsize=(9, 6.2))
+fig, axs = plt.subplots(2, 2, figsize=(7.6, 5.4))
 for ax, (name, style) in zip(axs.flat, presets.items(), strict=True):
     ax.axis("off")
     ax.set_title(name, loc="left", fontsize=11, family="monospace")

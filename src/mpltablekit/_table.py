@@ -543,7 +543,8 @@ def table(
         auto font size and text padding; needs the blume package).
     theme : {"report"}, optional
         Named set of defaults. "report": `booktabs` rules; `fmt_number` on the
-        number columns (integers with 0 decimals, floats with the fewest decimals,
+        number columns (integers with 0 decimals, and without a thousands
+        separator if all are years from 1900 to 2100; floats with the fewest decimals,
         at most 2, that show every value, else 3 significant digits of the median);
         an en dash for missing values (give ``na_rep="[x]"`` for another
         symbol); numbers right-aligned and other values

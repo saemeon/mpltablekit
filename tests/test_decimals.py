@@ -277,3 +277,9 @@ def test_outline_color_is_the_edge_colour(fig, kind):
 def test_report_theme_writes_years_without_separator(fig, values, texts):
     t = _table(fig, values, theme="report")
     assert t.body.texts == texts
+
+
+def test_url_of_a_cell_text_is_a_link_in_svg(fig):
+    t = _table(fig, [1.0])
+    t.body.set(url="https://example.org/a")
+    assert 'href="https://example.org/a"' in _svg(fig)

@@ -3,7 +3,7 @@
 ## Public interface
 
 - Every public name is importable from `mpltablekit`; modules are internal.
-- A public function whose first parameter is a selection or a table also exists as a method of the same name: `mtk.shade(sel)` is `sel.shade()`, `mtk.align_below(t, ax)` is `t.align_below(ax)`. The method is a one-line delegate that imports the module inside it. `tests/test_public_api.py` checks this. Exceptions: `selection_transform` (the property `Selection.transform`), `map_cells` (its first parameter is the layer) and the short `Table.plot` for `plot_column`. One method has no function: `Selection.map`, since `mtk.map` would shadow the builtin on a star import. (owner, 2026-12-18)
+- A public function whose first parameter is a selection or a table also exists as a method of the same name: `mtk.shade(sel)` is `sel.shade()`, `mtk.align_below(t, ax)` is `t.align_below(ax)`. The method is a delegate with the function's signature that imports the module inside it; `tools/write_methods.py` writes these methods, so run it after a change of a signature. `tests/test_public_api.py` checks this. Exceptions: `selection_transform` (the property `Selection.transform`), `map_cells` (its first parameter is the layer) and the short `Table.plot` for `plot_column`. One method has no function: `Selection.map`, since `mtk.map` would shadow the builtin on a star import. (owner, 2026-12-18)
 
 The package does not read a pandas Styler (owner, 2026-12-21; it did until 0.2.0): `table` takes a DataFrame, and `formats=`, `set` and the verbs do what a Styler does. The vocabulary (`highlight_*`, `axis`, `na_rep`, `apply`) still follows pandas' `Styler`.
 
@@ -44,7 +44,7 @@ One pattern under every verb, built in or written by a user.
 - **Stacks by the public bands.** `FILL_ZORDER` (0.5), `TABLE_ZORDER` (2.5, cell edges and texts), `CONTENT_ZORDER` (2.51, content layers), `SPAN_ZORDER` (2.55), `HEADER_RULE_ZORDER` (2.6), `OUTLINE_ZORDER` (2.7), `TEXT_ZORDER` (3), defined in `_backend.py`; never a literal z-order.
 - **Returns the selection** (owner, 2026-12-18), so verbs chain: `t.loc[...].shade().outline()`. The layer stays reachable through the table: `t.layers["shade"][-1]`, or `sel.layers`, the layers whose selection shares at least one cell with `sel` (overlap, not containment, so a layer over the whole table is found from any of its cells). An `add_*` verb returns what it adds: `add_axes`, `add_row_axes`, `add_column_axes` their `Axes`, `add_bracket`, `add_badge`, `add_footnote`, `add_color_key`, `add_connection` (and `Table.add_note`) their layer.
 - **Shortcuts for `set`.** `bold`, `italic` and `color` set one `set` property each and take a value, a mapping of cell values (missing key: cell unchanged) or a function; a mapping only here, not in `set`, where some properties take a dict.
-- **Is a method too.** Each built-in verb is a `Selection` method of the same name (function = method rule). A user verb stays a function; one mechanism for both is an idea (owner: maybe).
+- **Is a method too.** Each built-in verb is a `Selection` method of the same name (function = method rule). A user verb becomes one by `mtk.Selection.name = verb`.
 Not verbs: cell painters `cell_*(ax, value, ...)` draw into an axes from `add_axes`; table operations (`add_note`, `align_*`) take a `Table`; `expand_*` and `breaks_*` produce keys.
 
 ## Modules of the engine

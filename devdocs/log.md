@@ -496,3 +496,15 @@ Owner: the framing follows the API. Tagline "Tables for matplotlib, styled the w
 
 ## [2026-12-21] done | Two dpi bugs found before 0.3.0
 Found by a downstream session that rendered its table examples with both versions. (1) Regression since 0.2.0: `align_columns`, `align_rows`, `align_below` and `align_beside` turned `pad` into pixels at the call, so a figure of 600 dpi saved at 100 dpi got six times the gap; `pad` is read at each layout again. (2) Also in 0.2.0: `add_row_axes(pad=(0, -6))` raised `LinAlgError` at some dpi, since the box had no height before the first layout; the gallery example "Charts on the cell centres" failed at 150 dpi. Check: every gallery figure made at 300 and at 1200 dpi and saved at 300 dpi agrees within 4 px, except for that example, which failed.
+
+## [2026-12-21] decision | The pandas Styler import is removed
+Owner: remove it all before 0.3.0 (option not taken: keep the import, cut the 377 lines that only tests used). `styler.py`, `_styled.py`, the docs page, the example and the extra `styler` are gone; `table` raises `TypeError` for anything but a DataFrame, with a hint. No downstream package used it (checked in the sibling repos).
+
+## [2026-12-21] decision | Ideas sorted with the owner
+Built for 0.3.0: decimal alignment, text contrast, years in the report theme, `outline(color=)`, `t.body`, real method signatures, no covered texts in vector files, four docs gaps. Dropped: image beside text, `highlight_quantile`, `map_cells(data=)`, `Table.clear_layers()`, the engine without matplotlib, a `TableSpec` constructor without pandas, `Styler.bar`. Kept as ideas: the `CellContent` fill option and point offsets, the layer-group helper with the header split, the API mini-gallery. Open: the four small visual details.
+
+## [2026-12-21] decision | Names and rules of the new options
+Coordinator, within the owner's choices. `align_decimals(sel, decimal=".")` is a verb, not `ha="decimal"`: the place depends on the other texts of the column, while `set` acts per cell. A text without a mark ends its first number at the mark; a dash ends there too. It shifts each text by a transform in em, measured in the table layout before the widths (`_decimals.py`). Text contrast is `color("auto")`, not a new verb: the higher WCAG contrast of white and `rcParams["text.color"]`, against the fill in the middle of the cell at the call. Years: whole numbers, all from 1900 to 2100. A text under an opaque `span` is skipped at the draw only, so sizes do not change.
+
+## [2026-12-21] decision | One mechanism for the methods: written signatures
+`tools/write_methods.py` writes the methods of `Selection` and `Table` from the functions, with full signatures in the source, since editors read source and not attributes set at import. Tests compare each signature and check that every argument arrives. A user's verb becomes a method by `mtk.Selection.name = verb`; no registration function is needed.

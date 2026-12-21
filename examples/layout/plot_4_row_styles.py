@@ -73,7 +73,7 @@ styles = {
     "label_columns": mtk.label_columns,
     "RowStyle(indent=2.0, ...)": custom,
 }
-fig, axs = plt.subplots(2, 2, figsize=(9, 6.6))
+fig, axs = plt.subplots(2, 2, figsize=(7.6, 5.7))
 for ax, (name, style) in zip(axs.flat, styles.items(), strict=True):
     ax.axis("off")
     ax.set_title(name, loc="left", fontsize=11, family="monospace")

@@ -47,6 +47,12 @@ Index levels count as names, where pandas has no answer. In the row position, `p
 .. autoclass:: Selection
 ```
 
+`t.body` is every body cell, as `t.loc[:, :]`, e.g. `t.body.heat()`.
+
+```{eval-rst}
+.. autoproperty:: Table.body
+```
+
 `t.rows[key]` selects whole drawn rows, row-label columns included, by keys as `.loc` takes for the rows. An empty row (a key without drawn label and values, e.g. `"_chart"` or `("_", None)`) is not in `t.data`, but `t.rows`, `t.loc` and `t.labels` reach it by its key.
 
 ```{eval-rst}
@@ -90,6 +96,14 @@ Selections of the same table combine as `pandas.Index` does: `a | b` (cells of e
 .. autofunction:: bold
 .. autofunction:: italic
 .. autofunction:: color
+```
+
+`color("auto")` makes a text white or dark by the fill of its cell: `t.body.heat().color("auto")`.
+
+`align_decimals` lines up the numbers of each column on their decimal marks; stars, percent signs and parentheses do not move the digits.
+
+```{eval-rst}
+.. autofunction:: align_decimals
 ```
 
 ## Draw by value
@@ -164,7 +178,14 @@ What surrounds the grid: title, notes, footnote list and source, reached as `t.f
 .. autoclass:: HeaderStyle
 ```
 
-The presets `plain_header`, `booktabs`, `boxed` and `grouped` are `HeaderStyle` values.
+The presets are `HeaderStyle` values; fields that are not named have their default. `dataclasses.replace(mtk.booktabs, bold_levels=[0])` gives a variant.
+
+| Preset | Value | Look |
+|---|---|---|
+| `plain_header` | `HeaderStyle()` | One rule under the header |
+| `booktabs` | `HeaderStyle(top_rule=True, bottom_rule=True, span_rules=True, trim_span_rules=True)` | Rules above and below the table and under the header, and trimmed rules under the spans |
+| `boxed` | `HeaderStyle(box_spans=True, vertical_lines="all")` | A box around each header cell |
+| `grouped` | `HeaderStyle(vertical_lines="groups")` | One rule under the header, and lines between the top-level groups |
 
 ### Header layout
 
@@ -195,7 +216,13 @@ The presets `plain_header`, `booktabs`, `boxed` and `grouped` are `HeaderStyle` 
    :members: from_frame
 ```
 
-The presets `indented_rows`, `title_rows` and `label_columns` are `RowStyle` values.
+The presets are `RowStyle` values; fields that are not named have their default.
+
+| Preset | Value | Look |
+|---|---|---|
+| `indented_rows` | `RowStyle()` | One label column; each level is indented one step more |
+| `title_rows` | `RowStyle(mode="titles", title_props={"fontweight": "bold"})` | The first level as a title row above its rows |
+| `label_columns` | `RowStyle(mode="columns", indent=0.0)` | One label column per level |
 
 ## Tables and charts
 

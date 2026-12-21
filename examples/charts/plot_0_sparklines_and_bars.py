@@ -79,3 +79,22 @@ _ = t.plot("Share", mtk.cell_bar, pad=(-4, 0), color="#4a7ab5")
 _ = t.plot("Daily (k)", mtk.cell_range, pad=(-8, 0), color="#6a6a6a")
 
 _ = plt.tight_layout()
+
+# %%
+# Dots on one scale
+# -----------------
+# ``cell_dot`` marks one value per row. A dot shows the place on a scale, so the
+# scale need not start at zero as for a bar. ``xlim`` of the axes sets the scale.
+
+ratings = pd.DataFrame(
+    {"Rating": [4.6, 4.1, 3.8, 4.4, 3.5], "1 to 5": [4.6, 4.1, 3.8, 4.4, 3.5]},
+    index=["Harbour", "Station", "Old town", "Market", "Airport"],
+)
+
+fig, ax = plt.subplots(figsize=(6, 4.2))
+ax.axis("off")
+t = mtk.table(ratings, ax=ax, bbox=(0, 0, 1, 1), fontsize=11)
+for dots in t.plot("1 to 5", mtk.cell_dot, pad=(-8, 0), color="#4a7ab5", markersize=8):
+    dots.set_xlim(1, 5)
+
+_ = plt.tight_layout()

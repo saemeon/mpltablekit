@@ -24,6 +24,8 @@ a source around the table, and your own functions on cells with `map` and
 - `color(sel, "auto")` makes each text white or dark, whichever contrasts more
   with the fill of its cell: `t.body.heat().color("auto")`.
 - `Table.body` selects every body cell, as `t.loc[:, :]`.
+- The `Selection` and `Table` methods show the parameters of their functions, in
+  editors and in `help`; before, they showed `*args, **kwargs`.
 - `Selection.map(func, na_action=None)`: as `Series.map`, `func` gets each
   cell's value (the label of a header or row-label cell) and returns a
   `matplotlib.offsetbox` box, drawn in the cell as `CellContent`, or None to
@@ -94,7 +96,8 @@ a source around the table, and your own functions on cells with `map` and
   decimals, floats with the fewest decimals up to 2 that show every value);
   an en dash for missing values; numbers right-aligned and text left-aligned
   in the body, the label columns and the header cells over one column; the
-  index names in the corner cells. Arguments passed to `table` win over the
+  index names in the corner cells. A column of whole numbers from 1900 to 2100
+  holds years: no thousands separator. Arguments passed to `table` win over the
   theme for what they set. Without `theme`, the output is unchanged.
 - `fmt_number` and `fmt_percent` return functions that write a value with
   fixed decimals, a thousands separator, an optional plus sign and a true
