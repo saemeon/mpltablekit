@@ -114,9 +114,11 @@ def test_marks_line_up_with_the_auto_font_size(fig):
     t.body.align_decimals()
     fig.canvas.draw()
     assert t.backend.cell(1, 1).get_fontsize() < 10
-    assert _mark_x(t, 1, 1) == pytest.approx(_mark_x(t, 2, 1), abs=1)
+    # measured at the drawn size, not scaled from the base size
+    assert _mark_x(t, 1, 1) == pytest.approx(_mark_x(t, 2, 1), abs=0.01)
     text = t.backend.cell(1, 1).get_text().get_window_extent()
-    assert text.x0 >= t.backend.cell(1, 1).get_window_extent().x0
+    # matplotlib 3.11 rounds the glyphs of a 4 pt font to whole pixels
+    assert text.x0 >= t.backend.cell(1, 1).get_window_extent().x0 - 0.5
 
 
 def test_a_new_text_and_a_second_call_are_followed(fig):

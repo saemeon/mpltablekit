@@ -20,6 +20,7 @@ Tables for matplotlib, styled the way you select in pandas.
 - Layout: the table layout runs twice per draw (the layout trigger, then matplotlib's `Table.draw`); it is 0.08 s of a 0.36 s draw on 50x20. Run it once per draw. From the content-layer proposal (2026-12-18).
 - Layout: split a long table into side-by-side panels or several figures, repeating the header. From the same review.
 - Looks: more themes (gtExtras has 8), then a public `Theme` and `register_theme` once a second theme exists (owner-approved wait), growing into style sheets (a named set of defaults, as matplotlib's).
+- Tests: a CI job on the oldest (3.10.0) and the newest matplotlib; CI uses the locked 3.10.8 only, and 3.11 had a bug it did not see (log 2026-12-21).
 - Survey: rotated header labels that grow their row (`set(rotation=90)` needs a manual height today). M.
 - Survey: more cell charts as `Table.plot` painters: `cell_donut`, `cell_rating`, `cell_dumbbell`, `cell_interval`, `cell_hist`; a `reference=` line or band option on the `cell_*` painters. S each.
 

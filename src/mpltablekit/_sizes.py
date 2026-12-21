@@ -228,6 +228,13 @@ def share_width(needs: dict[int, float], free: float) -> dict[int, float]:
     return widths
 
 
+def align_decimals(table: Any, renderer: Any) -> None:
+    """Measure the decimal alignment of a table again, at the drawn font sizes."""
+    sizes: Sizes | None = getattr(table, "_mtk_sizes", None)
+    for group in sizes.decimals if sizes is not None else ():
+        group.update(renderer)
+
+
 def warn_overflow(table: Any) -> None:
     """Warn if the columns of a table's last layout do not fit its box.
 

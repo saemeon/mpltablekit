@@ -808,7 +808,7 @@ test = [
 
 [package.metadata]
 requires-dist = [
-    { name = "matplotlib" },
+    { name = "matplotlib", specifier = ">=3.10" },
     { name = "numpy" },
     { name = "pandas", specifier = ">=3.0" },
 ]

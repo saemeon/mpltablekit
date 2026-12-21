@@ -300,6 +300,9 @@ class _HookedTable(_MplTableBase):
         _sizes.layout(self, renderer)
         # private in matplotlib, so its stub leaves it out
         super()._update_positions(renderer)  # ty: ignore[unresolved-attribute]
+        if self._autoFontsize:  # ty: ignore[unresolved-attribute]
+            # the font shrank after the layout, and hinted glyphs do not scale
+            _sizes.align_decimals(self, renderer)
         _hooks.run_hooks(self)
         _sizes.record(self, renderer)
 

@@ -8,12 +8,18 @@ Before 1.0, a minor release can break the API.
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-21
+
 ### Fixed
 
 - The warning that a table does not fit its box appears only when the figure is
   saved (also for a notebook) or drawn in a window. Before, a draw that only
   measures, e.g. `fig.canvas.draw()` before the figure gets its size, gave a
   false warning.
+- `align_decimals` measures the texts again after the automatic font size has
+  shrunk them. With matplotlib 3.11 the marks were up to 2.5 pixels apart.
+- The package requires matplotlib 3.10 or newer. 0.3.0 did not say so, and
+  drawing a table failed with an older version.
 
 ## [0.3.0] - 2026-12-21
 
@@ -610,7 +616,8 @@ First release.
 - `Table.loc[:, col]` and `Table.plot(col, ...)` work on a table whose rows
   have a MultiIndex; before, pandas 3 raised `InvalidIndexError`.
 
-[Unreleased]: https://github.com/saemeon/mpltablekit/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/saemeon/mpltablekit/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/saemeon/mpltablekit/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/saemeon/mpltablekit/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/saemeon/mpltablekit/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/saemeon/mpltablekit/compare/v0.1.0...v0.1.1

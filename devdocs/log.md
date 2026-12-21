@@ -517,3 +517,9 @@ Owner pushed `f703187` and published the GitHub release `v0.3.0`. CI (Test, Chec
 
 ## [2026-12-21] decision | The overflow warning fires at a save or in a window
 Owner: fix the false warning in the package, not in the caller. A downstream package draws once to measure, then resizes the figure; that draw warned although the saved table fits. `warn_overflow` now asks `canvas.is_saving()` or a canvas with a window (`manager` and `required_interactive_framework`). Limits: a measuring draw in a script with a GUI back end can still warn, since it looks like any other draw of the window; a browser canvas (WebAgg, ipympl) names no event loop, so it warns only at a save.
+
+## [2026-12-21] finding | matplotlib 3.10 is the minimum
+0.3.0 declared no minimum. With matplotlib 3.9 a draw raises `TypeError` (`Artist.get_figure(root=True)` is new in 3.10); 3.10.0 and 3.11 work. `pyproject.toml` now says `matplotlib>=3.10`.
+
+## [2026-12-21] finding | Text widths do not scale with the font size
+`align_decimals` measured at the base font size and scaled to the automatic one: 0.1 px off with matplotlib 3.10, 2.5 px with 3.11 (4 to 5 pt font). The groups are measured again after matplotlib has set the font size. Found by the suite on matplotlib 3.11.0, which the lock (3.10.8) does not cover. The suite on 3.10.0 passes on Python 3.11 and 3.12; on 3.14, matplotlib 3.10.0 itself fails (`copy.deepcopy(Path)` recurses).
