@@ -84,13 +84,11 @@ You draw a table, select cells, and say what happens to them.
 - The [gallery](auto_examples/index.rst) shows each step as code to copy.
 - [Under the hood](under_the_hood.md) explains how a verb draws, and how to write your own.
 - The [API reference](api.md) lists every name, grouped by the same steps.
-- [Import a pandas Styler](styler.md) draws a table that you have already styled in pandas.
 
 ```{toctree}
 :hidden:
 
 Gallery <auto_examples/index>
 under_the_hood
-styler
 api
 ```

@@ -1,7 +1,6 @@
 """Smoke test of the public interface: every name in `__all__` imports."""
 
 import importlib
-import importlib.metadata
 
 import pytest
 
@@ -60,9 +59,3 @@ def _functions_with_owner():
 @pytest.mark.parametrize(("name", "owner"), list(_functions_with_owner()))
 def test_function_has_a_method(name, owner):
     assert callable(getattr(getattr(mpltablekit, owner), name, None))
-
-
-def test_the_styler_extra_installs_jinja2():
-    # pandas' DataFrame.style needs jinja2; the extra names it for users
-    requires = importlib.metadata.requires("mpltablekit") or []
-    assert 'jinja2; extra == "styler"' in requires

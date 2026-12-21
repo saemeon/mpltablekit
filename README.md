@@ -148,8 +148,6 @@ The verbs draw this way too. What they draw stays in `t.layers`, e.g.
 - **[blume](https://github.com/swfiua/blume) and
   [plottable](https://github.com/znstrider/plottable) tables:** the same selections
   and verbs, except `span` and content that makes room on a plottable table.
-- **pandas Styler:** `mtk.table(df.style...)` draws an existing Styler; install the
-  `styler` extra (`pip install "mpltablekit[styler]"`).
 
 ## Documentation
 

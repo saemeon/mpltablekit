@@ -87,7 +87,7 @@ llms_txt_details = (
     "table is also a method of the same name: `mtk.shade(sel)` is `sel.shade()`. "
     "`sel.indent()`, `sel.insert_title_row(text)` and `sel.insert_empty_row()` "
     "give a plain row index its structure; insert rows before you style the "
-    "table. `mtk.table(styler)` imports an existing pandas Styler. The API page lists "
+    "table. The API page lists "
     "every public name; the gallery shows each feature as runnable code."
 )
 

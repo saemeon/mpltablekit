@@ -5,7 +5,7 @@
 - Every public name is importable from `mpltablekit`; modules are internal.
 - A public function whose first parameter is a selection or a table also exists as a method of the same name: `mtk.shade(sel)` is `sel.shade()`, `mtk.align_below(t, ax)` is `t.align_below(ax)`. The method is a one-line delegate that imports the module inside it. `tests/test_public_api.py` checks this. Exceptions: `selection_transform` (the property `Selection.transform`), `map_cells` (its first parameter is the layer) and the short `Table.plot` for `plot_column`. One method has no function: `Selection.map`, since `mtk.map` would shadow the builtin on a star import. (owner, 2026-12-18)
 
-The pandas Styler stays apart (owner, 2026-12-18): `styler.py` reads a Styler, `_styled.py` applies what it read through `Selection.set`. Selections (`where`), the layers and the highlight family do not import or know about the Styler.
+The package does not read a pandas Styler (owner, 2026-12-21; it did until 0.2.0): `table` takes a DataFrame, and `formats=`, `set` and the verbs do what a Styler does. The vocabulary (`highlight_*`, `axis`, `na_rep`, `apply`) still follows pandas' `Styler`.
 
 Layers that draw on the box of a selection (`shade`, `outline`, `rule`, `annotate`, `add_badge`) take `per=`: `"block"` (default; one shape per rectangular block of adjacent cells, taken in reading order), `"cell"`, `"box"` (the bounding box, gaps included), and for `outline` also `"region"` (the stepped outer border). Title and empty rows do not split a block. Ask the owner before adding a value. (owner, 2026-12-18)
 
@@ -28,7 +28,6 @@ Each verb has a natural mode, stated in one sentence ("Natural mode: ...") at th
 - The engine imports pandas and numpy only, and nothing from the parent package, so it can become a package of its own (owner via chartbridge, 2026-12-18). `tests/test_select_engine.py` imports it with an empty stand-in for `mpltablekit` and checks that no matplotlib module loads.
 - Keys mirror pandas: labels, masks, functions of `t.data`, `pd.col` expressions. Where pandas has no answer (row-index levels, header levels) the engine extends the same vocabulary, not a new one.
 - Verbs see only positions, never keys; the engine never draws. A new way to select then works with every verb, and a new verb with every selection. The one shared rule for verbs is how they draw on a selection with gaps (`per=`).
-- Input adapters (the Styler) apply through public verbs (`Selection.set`); nothing in the engine or the verbs knows them.
 
 ## Verb pattern (load-bearing, owner 2026-12-18)
 One pattern under every verb, built in or written by a user.
@@ -45,7 +44,7 @@ One pattern under every verb, built in or written by a user.
 - **Returns the selection** (owner, 2026-12-18), so verbs chain: `t.loc[...].shade().outline()`. The layer stays reachable through the table: `t.layers["shade"][-1]`, or `sel.layers`, the layers whose selection shares at least one cell with `sel` (overlap, not containment, so a layer over the whole table is found from any of its cells). An `add_*` verb returns what it adds: `add_axes`, `add_row_axes`, `add_column_axes` their `Axes`, `add_bracket`, `add_badge`, `add_footnote`, `add_color_key`, `add_connection` (and `Table.add_note`) their layer.
 - **Shortcuts for `set`.** `bold`, `italic` and `color` set one `set` property each and take a value, a mapping of cell values (missing key: cell unchanged) or a function; a mapping only here, not in `set`, where some properties take a dict.
 - **Is a method too.** Each built-in verb is a `Selection` method of the same name (function = method rule). A user verb stays a function; one mechanism for both is an idea (owner: maybe).
-Not verbs: cell painters `cell_*(ax, value, ...)` draw into an axes from `add_axes`; table operations (`add_note`, `align_*`) take a `Table`; input adapters (`read_styler`, `expand_*`, `breaks_*`) produce keys or calls to public verbs.
+Not verbs: cell painters `cell_*(ax, value, ...)` draw into an axes from `add_axes`; table operations (`add_note`, `align_*`) take a `Table`; `expand_*` and `breaks_*` produce keys.
 
 ## Modules of the engine
 
@@ -71,7 +70,7 @@ For agents, the build also writes `llms.txt` (an index, llmstxt.org), `llms-full
 
 ## Gallery
 
-sphinx-gallery (`docs/conf.py` → `sphinx_gallery_conf`) runs every `plot_*.py` under `examples/` recursively and writes the pages to `docs/auto_examples/` (generated, gitignored). One subfolder is one section. Each section opens with one rich example and keeps few pages: a page shows several features in `# %%` cells rather than one feature per page (owner, 2026-12-18: 70 examples cut to 36). Sections follow `subsection_order` in `docs/conf.py`, in the order of the model: draw, select, act, then headers and rows, charts, own verbs, whole pieces, other back ends (owner, 2026-12-21; the Styler is an import route, not a main way in); a new folder must be added there. Examples within a section sort by file name (`FileNameSortKey`). The scraper `docs/_scraper.py` saves each figure with `bbox_inches="tight"`, so the cards show little empty space.
+sphinx-gallery (`docs/conf.py` → `sphinx_gallery_conf`) runs every `plot_*.py` under `examples/` recursively and writes the pages to `docs/auto_examples/` (generated, gitignored). One subfolder is one section. Each section opens with one rich example and keeps few pages: a page shows several features in `# %%` cells rather than one feature per page (owner, 2026-12-18: 70 examples cut to 36). Sections follow `subsection_order` in `docs/conf.py`, in the order of the model: draw, select, act, then headers and rows, charts, own verbs, whole pieces, other back ends (owner, 2026-12-21); a new folder must be added there. Examples within a section sort by file name (`FileNameSortKey`). The scraper `docs/_scraper.py` saves each figure with `bbox_inches="tight"`, so the cards show little empty space.
 
 ### Where files go
 
@@ -85,7 +84,7 @@ sphinx-gallery (`docs/conf.py` → `sphinx_gallery_conf`) runs every `plot_*.py`
 | Your own verbs and layers | `examples/own/` |
 | Report tables built to the design guidelines G1-G15 | `examples/design/` |
 | Showcases: matrices, calendars, and creative layers with a verb of the example's own | `examples/creative/` |
-| Other back ends (blume, plottable) and the pandas Styler | `examples/integrations/` |
+| Other back ends (blume, plottable) | `examples/integrations/` |
 | Known limitation or caveat | `examples/known_limitations/` (add it to `subsection_order`) |
 
 Every folder under `examples/` needs a `GALLERY_HEADER.rst`: sphinx-gallery leaves a folder without one out of the gallery. Its text is the section intro: a title underlined with `-` (the root `examples/GALLERY_HEADER.rst` with `=`), then one paragraph.

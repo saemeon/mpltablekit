@@ -161,12 +161,22 @@ def test_formats_with_row_and_header_styles(ax):
     assert _body_texts(t, "b") == ["2%", "5%", "8%", "11%"]
 
 
-def test_formats_win_over_a_styler(ax):
-    data = pd.DataFrame({"a": [1.25, 2.0], "b": [3.0, 4.0]})
-    styler = data.style.format("{:.2f}")
-    t = mtk.table(styler, ax=ax, formats={"a": "{:.0f}"})
-    assert _body_texts(t, "a") == ["1", "2"]
-    assert _body_texts(t, "b") == ["3.00", "4.00"]
+class _FakeStyler:
+    def __init__(self, data):
+        self.data = data
+
+
+@pytest.mark.parametrize(
+    ("data", "hint"),
+    [
+        (pd.Series([1, 2]), "use data.to_frame"),
+        (_FakeStyler(pd.DataFrame({"a": [1]})), "draw its .data"),
+        ([[1, 2]], "not a list"),
+    ],
+)
+def test_data_that_is_no_frame_raises(ax, data, hint):
+    with pytest.raises(TypeError, match=hint):
+        mtk.table(data, ax=ax)
 
 
 def test_formats_unknown_column_raises(ax):

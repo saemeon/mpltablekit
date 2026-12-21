@@ -78,7 +78,7 @@ Selections of the same table combine as `pandas.Index` does: `a | b` (cells of e
 
 ## Change the cells
 
-`Selection.set` sets the properties of the selected cells, their texts and their rows: cell edges and fills, text look and alignment, row heights and column widths. Header styles, row styles and a pandas Styler apply their settings through it. A property may be a function of the cell's value, as in pandas' `DataFrame.map`: `t.loc[:, :].set(color=lambda v: "red" if v < 0 else None)`.
+`Selection.set` sets the properties of the selected cells, their texts and their rows: cell edges and fills, text look and alignment, row heights and column widths. Header styles and row styles apply their settings through it. A property may be a function of the cell's value, as in pandas' `DataFrame.map`: `t.loc[:, :].set(color=lambda v: "red" if v < 0 else None)`.
 
 ```{eval-rst}
 .. automethod:: Selection.set
@@ -295,14 +295,4 @@ The drawing-order bands of a table made by `table`, from the bottom. A verb sets
    :members: from_frame, drawn_rows, drawn_cols, shape, n_header, n_label_cols, title_labels, drawn_row, drawn_col, header_row, label_col, title_rows, empty_rows, region, data_key
 .. autoclass:: Region
 .. autoclass:: Track
-```
-
-## pandas Styler
-
-An import route for existing pandas styles; see [Import a pandas Styler](styler.md) for what it reads and leaves out.
-
-```{eval-rst}
-.. autofunction:: read_styler
-.. autoclass:: StyledTable
-.. autoclass:: CellStyle
 ```

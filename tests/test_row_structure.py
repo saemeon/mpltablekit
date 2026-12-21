@@ -501,7 +501,7 @@ def test_a_selection_taken_before_an_insert_raises_on_use(draw):
     t.rows["a"].bold()
 
 
-def test_the_new_grid_takes_the_formats_and_the_styler_of_the_table(draw):
+def test_the_new_grid_takes_the_formats_of_the_table(draw):
     data = pd.DataFrame({"v": [1.0, None, 3.0, 4.0]}, index=list("abcd"))
     t, _, _ = draw(data, formats={"v": "{:.2f}"}, na_rep="n/a")
     t.rows["c"].insert_title_row("G")

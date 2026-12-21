@@ -80,7 +80,6 @@ from .layers import (
 )
 from .links import add_color_key, add_column_axes, add_connection, add_row_axes
 from .structure import indent, insert_empty_row, insert_title_row
-from .styler import CellStyle, StyledTable, read_styler
 from .textstyle import bold, color, italic
 
 # Flat names for the namespaced helpers (owner, 2026-12-18: flat interface).
@@ -103,7 +102,6 @@ __all__ = [
     "TEXT_ZORDER",
     "AxesLayer",
     "CellContent",
-    "CellStyle",
     "Cells",
     "GridLike",
     "HeaderLayout",
@@ -119,7 +117,6 @@ __all__ = [
     "RowLayout",
     "RowStyle",
     "Selection",
-    "StyledTable",
     "Table",
     "TableSpec",
     "TextLayer",
@@ -181,7 +178,6 @@ __all__ = [
     "plain_header",
     "plot_column",
     "ratings",
-    "read_styler",
     "refuse_per",
     "rule",
     "selection_transform",

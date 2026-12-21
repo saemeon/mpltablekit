@@ -771,11 +771,6 @@ dependencies = [
     { name = "pandas" },
 ]
 
-[package.optional-dependencies]
-styler = [
-    { name = "jinja2" },
-]
-
 [package.dev-dependencies]
 dev = [
     { name = "blume" },
@@ -813,12 +808,10 @@ test = [
 
 [package.metadata]
 requires-dist = [
-    { name = "jinja2", marker = "extra == 'styler'" },
     { name = "matplotlib" },
     { name = "numpy" },
     { name = "pandas", specifier = ">=3.0" },
 ]
-provides-extras = ["styler"]
 
 [package.metadata.requires-dev]
 dev = [

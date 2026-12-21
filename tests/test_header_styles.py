@@ -283,16 +283,6 @@ def test_table_breaks_by_default_with_a_header_style(draw):
     ]
 
 
-def test_table_breaks_by_default_for_a_styler(draw):
-    styler = YEAR_AFTER_QUARTERS.style.format("{:.1f}")
-    t, _, _ = draw(mtk.booktabs, data=styler)
-    assert _top_spans(t) == [
-        ("2025", 0, 1),
-        ("2025", 2, 2),
-        ("2026", 3, 4),
-    ]
-
-
 def test_table_breaks_empty_list_turns_the_rules_off(draw):
     t, _, _ = draw(mtk.booktabs, data=YEAR_AFTER_QUARTERS, breaks=[])
     assert _top_spans(t) == [("2025", 0, 2), ("2026", 3, 4)]

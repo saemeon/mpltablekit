@@ -14,7 +14,7 @@ from matplotlib.artist import Artist
 from matplotlib.axes import Axes
 from matplotlib.transforms import Bbox, BboxTransformTo, Transform, TransformedBbox
 
-from . import _content, _styled, grid
+from . import _content, grid
 from ._backend import Backend, BlumeBackend, MatplotlibBackend, PlottableBackend
 from ._select import keys
 from ._select.headers import BreakRule, HeaderLayout, HeaderSpan, HeaderStyle, boxed
@@ -23,7 +23,6 @@ from ._select.keys import Indexer
 from ._select.rows import RowLayout, RowStyle
 from ._select.spec import Region, TableSpec
 from .formatters import _Formatter
-from .styler import is_styler
 
 if TYPE_CHECKING:
     from ._styles import Parts
@@ -382,7 +381,7 @@ class Table:
 
 
 def table(
-    data: pd.DataFrame | Any,
+    data: pd.DataFrame,
     ax: Axes | None = None,
     *,
     header: HeaderStyle | None = None,
@@ -397,18 +396,15 @@ def table(
     theme: str | None = None,
     **kwargs,
 ) -> Table:
-    """Draw a DataFrame or a pandas Styler as a table.
+    """Draw a DataFrame as a table.
 
     The column labels give the header rows (one per level) and the row labels give
-    the label column. Without styles, both are plain cell texts. A Styler gives the
-    cell styles and texts that `read_styler` reads: fills, font weight and style, text
-    colour, alignment, formatted texts and hidden rows and columns.
+    the label column. Without styles, both are plain cell texts.
 
     Parameters
     ----------
-    data : pandas.DataFrame or pandas.io.formats.style.Styler
-        Data to draw, or a Styler of it, e.g. ``df.style.format("{:.1f}")``.
-        pandas needs jinja2 for ``df.style``: install ``mpltablekit[styler]``.
+    data : pandas.DataFrame
+        Data to draw.
     ax : matplotlib.axes.Axes, optional
         Axes to draw in. If None, the current axes.
     header : HeaderStyle, optional
@@ -436,8 +432,7 @@ def table(
         ``"{:.1f}"``, or a callable that returns the text of a value. An empty
         string draws no text, e.g. under the charts of `Table.plot`. A missing
         value gets `na_rep`, or the ``na_rep`` of a formatter such as
-        `fmt_number` if it has one. For the columns it names, `formats` wins over
-        the formats of a Styler.
+        `fmt_number` if it has one.
     na_rep : str, optional
         Text of a missing value (NaN, None, NA) in a body cell, as in
         ``Styler.format``. If None, the theme's text, else an empty string.
@@ -469,13 +464,10 @@ def table(
     Table
         The drawn table.
 
-    Warns
-    -----
-    UserWarning
-        If a Styler sets CSS that the table does not draw, once per property.
-
     Raises
     ------
+    TypeError
+        If `data` is not a DataFrame.
     ValueError
         If both `breaks` and `header_layout` are given, or `theme` is unknown.
 
@@ -491,6 +483,13 @@ def table(
     """
     from . import _themes
 
+    if not isinstance(data, pd.DataFrame):
+        msg = f"data must be a DataFrame, not a {type(data).__name__}"
+        if hasattr(data, "to_frame"):
+            msg += "; use data.to_frame()"
+        elif isinstance(getattr(data, "data", None), pd.DataFrame):
+            msg += "; draw its .data, and set formats and colours on the table"
+        raise TypeError(msg)
     applied = _themes.get(theme) if theme is not None else _themes.Theme()
     user_header, user_rows = header is not None, rows is not None
     user_align = "cellLoc" in kwargs
@@ -503,9 +502,6 @@ def table(
         raise ValueError(msg)
     if breaks is None and header is not None:
         breaks = DEFAULT_BREAKS
-    styled = _styled.read(data) if is_styler(data) else None
-    if styled is not None:
-        data = styled.data
     if ax is None:
         ax = plt.gca()
     if header is not None:
@@ -534,7 +530,6 @@ def table(
             "labels": not user_rows,
         },
         kwargs=dict(kwargs),
-        styled=styled,
     )
     drawn = _draw(build)
     return drawn
@@ -565,7 +560,6 @@ class _Build:
     # which alignments the theme sets: body, header, labels
     align: dict[str, bool]
     kwargs: dict[str, Any]
-    styled: Any
 
 
 def _draw(
@@ -603,7 +597,7 @@ def _draw(
         _format(parts.spec, parts.body, parts.texts, defaults, na_rep)
     if applied.index_names:
         _themes.write_index_names(parts)
-    formatted = _format(parts.spec, parts.body, parts.texts, build.formats, na_rep)
+    _format(parts.spec, parts.body, parts.texts, build.formats, na_rep)
     if into is not None:
         _remove_grid(into)
     drawer = _BACKENDS[build.backend]()
@@ -619,8 +613,6 @@ def _draw(
         _themes.align(drawn, parts, **build.align)
     if build.label_width is not None and parts.spec.n_label_cols:
         drawn.cells[:, 0 : parts.spec.n_label_cols].set(width=build.label_width)
-    if build.styled is not None:
-        _styled.apply(drawn, build.styled, skip_cols=formatted)
     # the calls above are the table's own: only later ones style it
     drawn._styled = None
     return drawn
@@ -648,9 +640,8 @@ def _format(
     texts: list[list[str]],
     formats: Mapping[Hashable, str | Callable[[Any], str]],
     na_rep: str = "",
-) -> set[int]:
-    """Set the texts of the formatted body cells; return their data columns."""
-    cols: set[int] = set()
+) -> None:
+    """Set the texts of the formatted body cells."""
     for label, fmt in formats.items():
         fn = fmt.format if isinstance(fmt, str) else fmt
         missing = na_rep
@@ -661,8 +652,6 @@ def _format(
                 value = body.iat[r, c]
                 text = missing if _is_missing(value) else str(fn(value))
                 texts[spec.drawn_row(r)][spec.drawn_col(c)] = text
-            cols.add(c)
-    return cols
 
 
 def _fill_missing(

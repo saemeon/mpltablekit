@@ -310,18 +310,6 @@ def test_fontsize_does_not_warn_with_a_fixed_font_size(draw):
 
 
 # --------------------------------------------------------------------------------------
-# the Styler route
-
-
-def test_styler_css_on_a_spanned_header_reaches_the_span_text(draw):
-    styler = HEADED.style.map_index(
-        lambda v: "color: #ff0000" if v == "A" else "", axis="columns", level=0
-    )
-    _, _, ax = draw(styler, header=mtk.booktabs, fontsize=10)
-    assert to_rgba(_span(ax, "A").get_color()) == to_rgba("#ff0000")
-
-
-# --------------------------------------------------------------------------------------
 # plottable
 
 

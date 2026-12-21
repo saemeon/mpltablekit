@@ -247,6 +247,13 @@ a source around the table, and your own functions on cells with `map` and
   them. The gallery has nine sections in that order (page addresses changed), the
   API reference is grouped by it, and the page "What is supported" is gone.
 
+### Removed
+
+- The pandas Styler import: `table` takes a DataFrame and raises `TypeError` for
+  a Styler, and `read_styler`, `StyledTable`, `CellStyle` and the extra
+  `styler` are gone. Draw `styler.data`, and give the texts with `formats=` and
+  the look with `Selection.set`, `map`, `heat`, `data_bars` and `highlight_*`.
+
 ### Fixed
 
 - `add_row_axes` and `add_column_axes` with a negative `pad` no longer raise
