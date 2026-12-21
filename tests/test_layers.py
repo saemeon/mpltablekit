@@ -8,8 +8,8 @@ import pytest
 from matplotlib.colors import Normalize
 from matplotlib.patches import Polygon
 
-import mpltablelayers as mtl
-from mpltablelayers._backend import FILL_ZORDER, TABLE_ZORDER
+import mpltablekit as mtk
+from mpltablekit._backend import FILL_ZORDER, TABLE_ZORDER
 from tests.sizing import equal_columns
 
 matplotlib.use("Agg")
@@ -43,7 +43,7 @@ def drawn(request):
     ax = fig.add_axes((0, 0, 1, 1))
     ax.axis("off")
     data = pd.DataFrame({"a": [1.0, 2.0], "b": [3.0, None]}, index=["x", "y"])
-    t = mtl.table(data, ax=ax, bbox=(0, 0, 1, 1), backend=request.param)
+    t = mtk.table(data, ax=ax, bbox=(0, 0, 1, 1), backend=request.param)
     equal_columns(t)  # hand-computed grid of equal columns
     fig.canvas.draw()
     yield t, fig, ax
@@ -76,7 +76,7 @@ def _grow(bounds, px, py=None):
 
 def test_shade_covers_cell_before_and_after_resize(drawn):
     t, fig, _ = drawn
-    layer = mtl.shade(t.loc["y", "b"], facecolor="red").layers[-1]  # drawn (2, 2)
+    layer = mtk.shade(t.loc["y", "b"], facecolor="red").layers[-1]  # drawn (2, 2)
     np.testing.assert_allclose(_extent(layer.artist, fig), _cell_px(2, 2))
     _resize(fig)
     np.testing.assert_allclose(_extent(layer.artist, fig), _cell_px(2, 2, 2 * W, 2 * H))
@@ -84,8 +84,8 @@ def test_shade_covers_cell_before_and_after_resize(drawn):
 
 def test_patch_sits_between_fill_and_text(drawn):
     t, _, _ = drawn
-    shade = mtl.shade(t.loc["x", "a"]).layers[-1]
-    heat = mtl.heat(t.loc[:, "a"]).layers[-1]
+    shade = mtk.shade(t.loc["x", "a"]).layers[-1]
+    heat = mtk.heat(t.loc[:, "a"]).layers[-1]
     assert FILL_ZORDER < shade.artist.get_zorder() < TABLE_ZORDER
     assert FILL_ZORDER < heat.layers[0].artist.get_zorder() < TABLE_ZORDER
 
@@ -107,10 +107,10 @@ EDGE = (W / 3, 1.5 / 3 * H)
     [
         lambda sel: sel.outline(edgecolor="red", linewidth=2).layers[-1],
         lambda sel: sel.outline("round", edgecolor="red", linewidth=2).layers[-1],
-        lambda sel: mtl.highlight_max(
+        lambda sel: mtk.highlight_max(
             sel, edgecolor="red", fill=False, linewidth=2
         ).layers[-1],
-        lambda sel: mtl.PatchLayer(sel, facecolor="none", edgecolor="red", lw=2),
+        lambda sel: mtk.PatchLayer(sel, facecolor="none", edgecolor="red", lw=2),
         lambda sel: sel.rule("left", color="red", linewidth=2).layers[-1],
     ],
     ids=["outline", "round", "highlight", "facecolor-none", "rule"],
@@ -130,7 +130,7 @@ def test_filled_patch_stays_below_the_cell_border(drawn):
 
 def test_box_pad_is_in_points_and_does_not_scale_with_figure(drawn):
     t, fig, _ = drawn
-    layer = mtl.outline(t.cells[1:3, 1:3], "box", pad=3).layers[
+    layer = mtk.outline(t.cells[1:3, 1:3], "box", pad=3).layers[
         -1
     ]  # rows 1-2, cols 1-2
     block = (W / 3, 0, W, 2 * H / 3)
@@ -142,7 +142,7 @@ def test_box_pad_is_in_points_and_does_not_scale_with_figure(drawn):
 
 def test_pad_follows_dpi(drawn):
     t, fig, _ = drawn
-    layer = mtl.outline(t.loc["x", "a"], "box", pad=(6, 0)).layers[-1]  # drawn (1, 1)
+    layer = mtk.outline(t.loc["x", "a"], "box", pad=(6, 0)).layers[-1]  # drawn (1, 1)
     fig.set_dpi(200)
     fig.canvas.draw()
     expected = _grow(_cell_px(1, 1, 2 * W, 2 * H), 6 * 200 / 72, 0)
@@ -151,7 +151,7 @@ def test_pad_follows_dpi(drawn):
 
 def test_ellipse_fills_padded_box(drawn):
     t, fig, _ = drawn
-    layer = mtl.outline(t.loc["y", "a"], "ellipse", pad=2).layers[-1]  # drawn (2, 1)
+    layer = mtk.outline(t.loc["y", "a"], "ellipse", pad=2).layers[-1]  # drawn (2, 1)
     assert not layer.artist.get_fill()
     np.testing.assert_allclose(
         _extent(layer.artist, fig), _grow(_cell_px(2, 1), 2 * PT), atol=1e-6
@@ -160,7 +160,7 @@ def test_ellipse_fills_padded_box(drawn):
 
 def test_circle_is_round_on_screen_before_and_after_resize(drawn):
     t, fig, _ = drawn
-    layer = mtl.outline(t.loc["x", "a"], "circle").layers[
+    layer = mtk.outline(t.loc["x", "a"], "circle").layers[
         -1
     ]  # drawn (1, 1): 400/3 x 100
     for scale in (1, 2):
@@ -175,7 +175,7 @@ def test_circle_is_round_on_screen_before_and_after_resize(drawn):
 
 def test_round_box_follows_cells_and_keeps_its_radius(drawn):
     t, fig, _ = drawn
-    layer = mtl.outline(t.loc["x", "b"], "round", pad=2, rounding=5).layers[
+    layer = mtk.outline(t.loc["x", "b"], "round", pad=2, rounding=5).layers[
         -1
     ]  # (1, 2)
     patch = layer.artist
@@ -190,12 +190,12 @@ def test_round_box_follows_cells_and_keeps_its_radius(drawn):
 def test_add_patch_rejects_unknown_kind(drawn):
     t, _, _ = drawn
     with pytest.raises(ValueError, match="'star'"):
-        mtl.outline(t.loc["x", "a"], "star")
+        mtk.outline(t.loc["x", "a"], "star")
 
 
 def test_span_covers_block_and_centres_its_text(drawn):
     t, fig, _ = drawn
-    layer = mtl.span(t.cells[0, 1:3], "a and b").layers[-1]  # header row, cols 1-2
+    layer = mtk.span(t.cells[0, 1:3], "a and b").layers[-1]  # header row, cols 1-2
     rect, text = layer.artists
     block = (W / 3, 2 * H / 3, W, H)
     np.testing.assert_allclose(_extent(rect, fig), block)
@@ -209,7 +209,7 @@ def test_span_covers_block_and_centres_its_text(drawn):
 def test_span_takes_the_corner_cell_text_and_fill(drawn):
     t, _, _ = drawn
     t.artist[1, 1].set_facecolor("yellow")
-    layer = mtl.span(t.cells[1:3, 1]).layers[-1]  # cells (1, 1) and (2, 1)
+    layer = mtk.span(t.cells[1:3, 1]).layers[-1]  # cells (1, 1) and (2, 1)
     rect, text = layer.artists
     assert text.get_text() == "1.0"
     np.testing.assert_allclose(rect.get_facecolor(), (1, 1, 0, 1))
@@ -230,7 +230,7 @@ def test_span_takes_the_font_and_colour_of_the_corner_cell_text(drawn):
     t, _, _ = drawn
     header = t.cells[0, 1:3]
     header.set(color="red", fontweight="bold", fontstyle="italic", family="serif")
-    _, text = mtl.span(header).layers[-1].artists
+    _, text = mtk.span(header).layers[-1].artists
     size = t.artist[0, 1].get_text().get_fontsize()
     assert _look(text) == ("a", "red", "bold", "italic", ["serif"], size)
     # the span has a font of its own: a later change does not reach the cell
@@ -242,20 +242,20 @@ def test_span_properties_win_over_the_cell_text(drawn):
     t, _, _ = drawn
     header = t.cells[0, 1:3]
     header.set(fontweight="bold", fontstyle="italic")
-    mtl.span(header, "both", weight="light", color="blue", fontsize=7)
+    mtk.span(header, "both", weight="light", color="blue", fontsize=7)
     _, text = t.layers["span"][-1].artists
     assert _look(text)[:4] == ("both", "blue", "light", "italic")
     assert text.get_fontsize() == 7
 
 
-@pytest.mark.parametrize("header", [None, mtl.boxed, mtl.booktabs])
+@pytest.mark.parametrize("header", [None, mtk.boxed, mtk.booktabs])
 def test_span_over_a_spanning_header_label_shows_the_label(header):
     columns = pd.MultiIndex.from_product([["2025"], ["Q1", "Q2"]])
     fig, ax = plt.subplots()
-    t = mtl.table(pd.DataFrame([[1, 2]], columns=columns), ax=ax, header=header)
+    t = mtk.table(pd.DataFrame([[1, 2]], columns=columns), ax=ax, header=header)
     label = t.header[0, "2025"]
     label.set(color="red", fontweight="bold")
-    rect, text = mtl.span(label).layers["span"][-1].artists
+    rect, text = mtk.span(label).layers["span"][-1].artists
     (covered,) = [a for a in ax.texts if a is not text and a.get_text() == "2025"]
     plt.close(fig)
     # the span hides the label of the table, or both texts would show
@@ -269,8 +269,8 @@ def test_span_keeps_the_booktabs_top_rule_visible(backend):
     ax = fig.add_axes((0, 0, 1, 1))
     ax.axis("off")
     data = pd.DataFrame({"a": [1.0, 2.0], "b": [3.0, 4.0]}, index=["x", "y"])
-    t = mtl.table(
-        data, ax=ax, bbox=(0.1, 0.1, 0.8, 0.8), header=mtl.booktabs, backend=backend
+    t = mtk.table(
+        data, ax=ax, bbox=(0.1, 0.1, 0.8, 0.8), header=mtk.booktabs, backend=backend
     )
     t.cells[0, :].span(facecolor="yellow")
     fig.canvas.draw()
@@ -288,7 +288,7 @@ def test_span_keeps_the_booktabs_top_rule_visible(backend):
 
 def test_rule_trimmed_below_header_before_and_after_resize(drawn):
     t, fig, _ = drawn
-    layer = mtl.rule(t.cells[0, :], "below", trim=6).layers[-1]
+    layer = mtk.rule(t.cells[0, :], "below", trim=6).layers[-1]
     for scale in (1, 2):
         if scale == 2:
             _resize(fig)
@@ -301,7 +301,7 @@ def test_rule_trimmed_below_header_before_and_after_resize(drawn):
 
 def test_rule_right_of_column(drawn):
     t, _, _ = drawn
-    line = mtl.rule(t.cells[:, 0], "right").layers[-1].artist
+    line = mtk.rule(t.cells[:, 0], "right").layers[-1].artist
     xy = line.get_transform().transform(line.get_xydata())
     np.testing.assert_allclose(xy, [(W / 3, 0), (W / 3, H)], atol=1e-9)
 
@@ -309,7 +309,7 @@ def test_rule_right_of_column(drawn):
 def test_rule_rejects_unknown_edge(drawn):
     t, _, _ = drawn
     with pytest.raises(ValueError, match="'top'"):
-        mtl.rule(t.cells[0, :], "top")
+        mtk.rule(t.cells[0, :], "top")
 
 
 # TextLayer and notes
@@ -317,7 +317,7 @@ def test_rule_rejects_unknown_edge(drawn):
 
 def test_text_layer_offset_in_points(drawn):
     t, fig, _ = drawn
-    layer = mtl.TextLayer(t.loc["x", "b"], "a", (1, 1), offset=(-3, -2))  # (1, 2)
+    layer = mtk.TextLayer(t.loc["x", "b"], "a", (1, 1), offset=(-3, -2))  # (1, 2)
     text = layer.artist
     _, _, x1, y1 = _cell_px(1, 2)
     anchor = text.get_transform().transform(text.get_position())
@@ -330,7 +330,7 @@ def test_text_layer_offset_in_points(drawn):
 
 def test_note_below_table_left_aligned(drawn):
     t, fig, _ = drawn
-    note = mtl.add_note(t, "Source: test.", pad=5).artist
+    note = mtk.add_note(t, "Source: test.", pad=5).artist
     anchor = note.get_transform().transform(note.get_position())
     np.testing.assert_allclose(anchor, (0, -5 * PT), atol=1e-9)
     assert (note.get_ha(), note.get_va()) == ("left", "top")
@@ -341,7 +341,7 @@ def test_note_below_table_left_aligned(drawn):
 
 def test_note_above_table_right_aligned(drawn):
     t, _, _ = drawn
-    note = mtl.add_note(t, "n", side="above", loc="right", pad=2).artist
+    note = mtk.add_note(t, "n", side="above", loc="right", pad=2).artist
     anchor = note.get_transform().transform(note.get_position())
     np.testing.assert_allclose(anchor, (W, H + 2 * PT))
     assert (note.get_ha(), note.get_va()) == ("right", "bottom")
@@ -353,7 +353,7 @@ def test_note_above_table_right_aligned(drawn):
 def test_annotate_has_matplotlib_signature_and_points_at_cell(drawn):
     t, fig, _ = drawn
     sel = t.loc["y", "a"]  # drawn (2, 1)
-    layer = mtl.annotate(
+    layer = mtk.annotate(
         sel,
         "note",
         (1, 0.5),
@@ -374,7 +374,7 @@ def test_annotate_has_matplotlib_signature_and_points_at_cell(drawn):
 
 def test_link_layer_connects_cell_to_point_of_other_axes(drawn):
     t, _, ax = drawn
-    layer = mtl.LinkLayer(
+    layer = mtk.LinkLayer(
         t.loc["x", "a"], (1, 0.5), to=(0.5, 0.5), to_coords=ax.transAxes
     )
     patch = layer.artist
@@ -386,7 +386,7 @@ def test_link_layer_connects_cell_to_point_of_other_axes(drawn):
 def test_link_layer_needs_text_or_target(drawn):
     t, _, _ = drawn
     with pytest.raises(ValueError, match="exactly one"):
-        mtl.LinkLayer(t.loc["x", "a"])
+        mtk.LinkLayer(t.loc["x", "a"])
 
 
 # AxesLayer
@@ -394,7 +394,7 @@ def test_link_layer_needs_text_or_target(drawn):
 
 def test_axes_layer_follows_cell_with_pad(drawn):
     t, fig, _ = drawn
-    layer = mtl.AxesLayer(t.loc["x", "b"], pad=(-6, -3))  # drawn (1, 2)
+    layer = mtk.AxesLayer(t.loc["x", "b"], pad=(-6, -3))  # drawn (1, 2)
     for scale in (1, 2):
         if scale == 2:
             _resize(fig)
@@ -416,8 +416,8 @@ def test_map_cells_one_layer_per_value_with_value_params(drawn):
         seen.append(value)
         return "red" if value > 1.5 else "blue"
 
-    group = mtl.map_cells(
-        mtl.PatchLayer, t.loc[:, :], facecolor=color, na_action="ignore"
+    group = mtk.map_cells(
+        mtk.PatchLayer, t.loc[:, :], facecolor=color, na_action="ignore"
     ).layers[-1]
     # b at y is missing: three cells of four
     assert seen == [1.0, 3.0, 2.0]
@@ -435,7 +435,7 @@ def test_map_cells_maps_missing_values_too_by_default(drawn):
         seen.append(value)
         return "red" if pd.isna(value) else "blue"
 
-    group = mtl.map_cells(mtl.PatchLayer, t.loc[:, :], facecolor=color).layers[-1]
+    group = mtk.map_cells(mtk.PatchLayer, t.loc[:, :], facecolor=color).layers[-1]
     # all four cells, b at y (drawn (2, 2)) missing
     assert seen[:3] == [1.0, 3.0, 2.0]
     assert len(seen) == 4
@@ -447,25 +447,25 @@ def test_map_cells_maps_missing_values_too_by_default(drawn):
 
 def test_map_cells_na_action_ignore_skips_missing_values(drawn):
     t, _, _ = drawn
-    group = mtl.map_cells(mtl.PatchLayer, t.loc[:, :], na_action="ignore").layers[-1]
+    group = mtk.map_cells(mtk.PatchLayer, t.loc[:, :], na_action="ignore").layers[-1]
     assert len(group.layers) == 3
 
 
 def test_map_cells_rejects_other_na_action(drawn):
     t, _, _ = drawn
     with pytest.raises(ValueError, match="na_action"):
-        mtl.map_cells(mtl.PatchLayer, t.loc[:, :], na_action="drop")
+        mtk.map_cells(mtk.PatchLayer, t.loc[:, :], na_action="drop")
 
 
 def test_map_cells_takes_a_user_layer_from_a_plain_artist(drawn):
     t, fig, _ = drawn
 
     def corner(selection, color):
-        return mtl.PatchLayer(
+        return mtk.PatchLayer(
             selection, Polygon([(0.5, 1), (1, 1), (1, 0.5)]), color=color
         )
 
-    group = mtl.map_cells(corner, t.loc["x", :], color="red").layers[-1]
+    group = mtk.map_cells(corner, t.loc["x", :], color="red").layers[-1]
     patch = group.layers[1].artist  # cell (1, 2)
     x0, y0, x1, y1 = _cell_px(1, 2)
     expected = ((x0 + x1) / 2, (y0 + y1) / 2, x1, y1)
@@ -474,7 +474,7 @@ def test_map_cells_takes_a_user_layer_from_a_plain_artist(drawn):
 
 def test_heat_colours_by_value_and_skips_missing(drawn):
     t, fig, _ = drawn
-    group = mtl.heat(t.loc[:, :], cmap="viridis").layers[-1]
+    group = mtk.heat(t.loc[:, :], cmap="viridis").layers[-1]
     cmap = matplotlib.colormaps["viridis"]
     # values 1, 3, 2 (missing skipped); scale 1..3
     expected = [cmap(0.0), cmap(1.0), cmap(0.5)]
@@ -486,7 +486,7 @@ def test_heat_colours_by_value_and_skips_missing(drawn):
 
 def test_heat_by_row_scales_each_row(drawn):
     t, _, _ = drawn
-    group = mtl.heat(t.loc["x", :], cmap="viridis", by="row").layers[-1]
+    group = mtk.heat(t.loc["x", :], cmap="viridis", by="row").layers[-1]
     cmap = matplotlib.colormaps["viridis"]
     got = [layer.artist.get_facecolor() for layer in group.layers]
     np.testing.assert_allclose(got, [cmap(0.0), cmap(1.0)])
@@ -495,7 +495,7 @@ def test_heat_by_row_scales_each_row(drawn):
 
 def test_heat_with_norm(drawn):
     t, _, _ = drawn
-    group = mtl.heat(t.loc["x", "a"], cmap="viridis", norm=Normalize(0, 4)).layers[-1]
+    group = mtk.heat(t.loc["x", "a"], cmap="viridis", norm=Normalize(0, 4)).layers[-1]
     cmap = matplotlib.colormaps["viridis"]
     np.testing.assert_allclose(group.artist.get_facecolor(), cmap(0.25))
 
@@ -505,7 +505,7 @@ def test_heat_with_norm(drawn):
 
 def test_remove_takes_artists_out(drawn):
     t, _, ax = drawn
-    layer = mtl.span(t.cells[0, 1:3], "s").layers[-1]
+    layer = mtk.span(t.cells[0, 1:3], "s").layers[-1]
     n = len(ax.get_children())
     layer.remove()
     assert len(ax.get_children()) == n - 2
@@ -518,12 +518,12 @@ def test_remove_takes_artists_out(drawn):
 @pytest.mark.parametrize(
     ("method", "args", "kind"),
     [
-        ("shade", (), mtl.PatchLayer),
-        ("span", ("s",), mtl.LayerGroup),
-        ("outline", ("circle",), mtl.PatchLayer),
-        ("annotate", ("n",), mtl.LinkLayer),
-        ("rule", ("above",), mtl.PathLayer),
-        ("heat", (), mtl.LayerGroup),
+        ("shade", (), mtk.PatchLayer),
+        ("span", ("s",), mtk.LayerGroup),
+        ("outline", ("circle",), mtk.PatchLayer),
+        ("annotate", ("n",), mtk.LinkLayer),
+        ("rule", ("above",), mtk.PathLayer),
+        ("heat", (), mtk.LayerGroup),
     ],
 )
 def test_selection_methods_delegate_to_layers(drawn, method, args, kind):
@@ -554,7 +554,7 @@ def titled(request):
     )
     data = pd.DataFrame({"Q1": [1.0, 2.0, 3.0, 4.0], "Q2": [5.0, 6, 7, 8]}, index=index)
     # 7 drawn rows (header, title, 2 body, title, 2 body) of 300 / 7 px, 3 columns
-    t = mtl.table(data, ax=ax, bbox=(0, 0, 1, 1), backend=request.param)
+    t = mtk.table(data, ax=ax, bbox=(0, 0, 1, 1), backend=request.param)
     equal_columns(t)  # hand-computed grid of equal columns
     fig.canvas.draw()
     yield t, fig
@@ -568,7 +568,7 @@ def _titled_px(row, col, w=W, h=H):
 def test_map_cells_one_artist_per_drawn_cell_across_title_rows(titled):
     t, fig = titled
     sel = t.iloc[:, 0]  # drawn rows 2, 3, 5, 6 of column 1; title row 4 between
-    group = mtl.map_cells(mtl.shade, sel).layers[-1]
+    group = mtk.map_cells(mtk.shade, sel).layers[-1]
     assert [layer.selection.positions for layer in group.layers] == [
         ((2, 1),),
         ((3, 1),),

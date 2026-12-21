@@ -9,8 +9,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-import mpltablelayers as mtl
-from mpltablelayers._select import keys
+import mpltablekit as mtk
+from mpltablekit._select import keys
 
 matplotlib.use("Agg")
 
@@ -56,7 +56,7 @@ MULTI = pd.DataFrame(
 def _draw(frame):
     fig, ax = plt.subplots()
     ax.axis("off")
-    table = mtl.table(frame, ax=ax)
+    table = mtk.table(frame, ax=ax)
     return fig, table
 
 

@@ -11,7 +11,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-import mpltablelayers as mtl
+import mpltablekit as mtk
 
 matplotlib.use("Agg")
 
@@ -29,7 +29,7 @@ def draw():
         fig = plt.figure(figsize=(4, 3), dpi=100)
         ax = fig.add_axes((0, 0, 1, 1))
         ax.axis("off")
-        t = mtl.table(data, ax=ax, backend=backend, **kwargs)
+        t = mtk.table(data, ax=ax, backend=backend, **kwargs)
         fig.canvas.draw()
         figures.append(fig)
         return t, fig, ax
@@ -222,7 +222,7 @@ def _need(cell, fig):
     ],
 )
 def test_share_width_gives_each_column_its_need_then_shares(needs, free, expected):
-    from mpltablelayers import _sizes
+    from mpltablekit import _sizes
 
     assert _sizes.share_width(needs, free) == pytest.approx(expected)
 
@@ -263,7 +263,7 @@ def test_overflow_warns_at_a_draw_and_names_the_wide_columns():
     data = pd.DataFrame({"long": [LONG], "Long two": [LONG]}, index=["x"])
     fig = plt.figure(figsize=(4, 3), dpi=100)
     ax = fig.add_axes((0, 0, 1, 1))
-    t = mtl.table(data, ax=ax, fontsize=10, bbox=(0, 0, 1, 1))
+    t = mtk.table(data, ax=ax, fontsize=10, bbox=(0, 0, 1, 1))
     # a layout without a draw (as for a tight layout) does not warn
     t.artist.get_window_extent(fig.canvas.get_renderer())
     with pytest.warns(UserWarning, match=r"does not fit .*'long', 'Long two'"):
@@ -324,7 +324,7 @@ def test_set_height_after_align_below_uses_the_base_row_height():
     top.bar(["a", "b"], [1, 2])
     bottom.axis("off")
     data = pd.DataFrame([[1.0, 2.0]], index=["r"], columns=["a", "b"])
-    t = mtl.table(data, ax=bottom, fontsize=10)
+    t = mtk.table(data, ax=bottom, fontsize=10)
     t.align_below(top)
     fig.canvas.draw()
     t.cells[0, :].set(height=1.4)
@@ -357,10 +357,10 @@ def test_title_text_pad_is_the_cell_pad_not_a_fraction_of_the_span(draw):
     # "P" has no row of its own, so a title row "P" stands before a and b
     index = pd.MultiIndex.from_tuples([("P", "a"), ("P", "b")])
     data = pd.DataFrame({"v": [1.0, 2.0]}, index=index)
-    t, fig, ax = draw(data, fontsize=10, rows=mtl.indented_rows)
+    t, fig, ax = draw(data, fontsize=10, rows=mtk.indented_rows)
     t.titles.set(ha="left", pad=0.5)
     fig.canvas.draw()
-    (title,) = [a for a in ax.get_children() if a.get_gid() == "mtl-title-text"]
+    (title,) = [a for a in ax.get_children() if a.get_gid() == "mtk-title-text"]
     left = _extent(t.backend.cell(1, 0), fig).x0
     assert _extent(title, fig).x0 == pytest.approx(left + 5 * PX, abs=1)
 
@@ -369,10 +369,10 @@ def test_default_title_pad_is_the_first_cells_pad(draw):
     # "P" has no row of its own, so a title row "P" stands before a and b
     index = pd.MultiIndex.from_tuples([("P", "a"), ("P", "b")])
     data = pd.DataFrame({"v": [1.0, 2.0]}, index=index)
-    t, fig, ax = draw(data, fontsize=10, rows=mtl.indented_rows)
+    t, fig, ax = draw(data, fontsize=10, rows=mtk.indented_rows)
     t.titles.set(ha="left")
     fig.canvas.draw()
-    (title,) = [a for a in ax.get_children() if a.get_gid() == "mtl-title-text"]
+    (title,) = [a for a in ax.get_children() if a.get_gid() == "mtk-title-text"]
     first = _extent(t.backend.cell(1, 0), fig)
     # the label pad, 0.5 em of 10 pt
     assert _extent(title, fig).x0 == pytest.approx(first.x0 + 5 * PX, abs=1)
@@ -396,7 +396,7 @@ def test_blume_rows_keep_points_after_an_axes_change(draw):
 def test_plottable_refuses_width():
     plottable = pytest.importorskip("plottable")
     fig, ax = plt.subplots()
-    wrapped = mtl.Table.wrap(plottable.Table(DATA, ax=ax))
+    wrapped = mtk.Table.wrap(plottable.Table(DATA, ax=ax))
     with pytest.raises(NotImplementedError, match="plottable"):
         wrapped.cells[1, 1].set(width=5)
     plt.close(fig)
@@ -409,7 +409,7 @@ def test_size_record_holds_the_drawn_sizes_and_box():
     fig = plt.figure(figsize=(4, 3), dpi=100)
     ax = fig.add_axes((0.25, 0.5, 0.5, 0.25))  # 200 x 75 px from (100, 150)
     ax.axis("off")
-    t = mtl.table(DATA, ax=ax, fontsize=10, bbox=(0, 0, 1, 1), rows=mtl.indented_rows)
+    t = mtk.table(DATA, ax=ax, fontsize=10, bbox=(0, 0, 1, 1), rows=mtk.indented_rows)
     fig.canvas.draw()
     record = t._sizes
     assert record is t.backend.sizes

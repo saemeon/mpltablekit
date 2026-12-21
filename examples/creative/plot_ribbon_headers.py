@@ -15,7 +15,7 @@ import pandas as pd
 from matplotlib.colors import to_rgb
 from matplotlib.patches import Polygon
 
-import mpltablelayers as mtl
+import mpltablekit as mtk
 
 teams = ["Otters", "Herons", "Badgers", "Lynxes", "Ravens", "Foxes"]
 columns = pd.MultiIndex.from_tuples(
@@ -65,17 +65,17 @@ def ribbon(selection, color="#4a7ab5", *, pad=(6, -2), **props):
                 [(0.98, -0.25), (1.06, -0.25), (1.03, 0.25), (1.06, 0.75), (0.98, 0.75)]
             ),
         ]
-        band_layer = mtl.PatchLayer(part, band, pad=pad)
+        band_layer = mtk.PatchLayer(part, band, pad=pad)
         band_layer.set_label("band")
         end_layers = []
         for end in ends:
-            layer = mtl.PatchLayer(
+            layer = mtk.PatchLayer(
                 part, end, pad=pad, facecolor=dark, linewidth=0, zorder=0.9
             )
             layer.set_label("end")
             end_layers.append(layer)
-        groups.append(mtl.LayerGroup(part, [*end_layers, band_layer], label="part"))
-    mtl.LayerGroup(selection, groups, label="ribbon")
+        groups.append(mtk.LayerGroup(part, [*end_layers, band_layer], label="part"))
+    mtk.LayerGroup(selection, groups, label="ribbon")
     return selection
 
 
@@ -91,8 +91,8 @@ def tabs(selection, color="#e3eef8", *, slant=0.12, **props):
             facecolor=color,
             **props,
         )
-        layers.append(mtl.PatchLayer(cell, shape))
-    mtl.LayerGroup(selection, layers, label="tabs")
+        layers.append(mtk.PatchLayer(cell, shape))
+    mtk.LayerGroup(selection, layers, label="tabs")
     return selection
 
 
@@ -102,8 +102,8 @@ def tabs(selection, color="#e3eef8", *, slant=0.12, **props):
 
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
-t = mtl.table(
-    league, ax=ax, bbox=(0.03, 0, 0.94, 0.9), header=mtl.HeaderStyle(), fontsize=11
+t = mtk.table(
+    league, ax=ax, bbox=(0.03, 0, 0.94, 0.9), header=mtk.HeaderStyle(), fontsize=11
 )
 t.header[:].set(height=1.3)
 
@@ -115,7 +115,7 @@ tabs(t.header[1, :]).set(color="#4a7ab5", fontweight="bold")
 
 # The points column fades from white at the top to blue at the bottom.
 fade = np.linspace(0, 1, 64)[:, None, None] * (1 - np.array(to_rgb("#c9dcef")))
-mtl.ImageLayer(t.loc[:, ("Season", "Pts")], 1 - fade, aspect="auto")
+mtk.ImageLayer(t.loc[:, ("Season", "Pts")], 1 - fade, aspect="auto")
 t.loc[:, ("Season", "Pts")].set(fontweight="bold")
 t.rows[:].rule("above", color="#4a7ab5", linewidth=1.2)
 ax.set_title("Spring league after 16 rounds", loc="left", fontsize=12)

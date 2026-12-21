@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from mpltablelayers._select import rows
+from mpltablekit._select import rows
 
 SHOWCASE = [
     ("CPI total", None),

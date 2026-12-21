@@ -12,7 +12,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-import mpltablelayers as mtl
+import mpltablekit as mtk
 
 # %%
 # Header, total row and edges
@@ -37,7 +37,7 @@ df = pd.DataFrame(
 
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
-t = mtl.table(df, ax=ax, header=mtl.booktabs, fontsize=11, bbox=(0, 0, 1, 1))
+t = mtk.table(df, ax=ax, header=mtk.booktabs, fontsize=11, bbox=(0, 0, 1, 1))
 
 t.cells[0:2, :].set(height=1.4, va="bottom")
 t.cells[0, :].set(color="#4a7ab5", fontweight="bold")
@@ -61,11 +61,11 @@ drinks = pd.DataFrame(df.iloc[:4].to_numpy(), index=index, columns=columns)
 
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
-t = mtl.table(
+t = mtk.table(
     drinks,
     ax=ax,
-    header=mtl.booktabs,
-    rows=mtl.title_rows,
+    header=mtk.booktabs,
+    rows=mtk.title_rows,
     fontsize=11,
     bbox=(0, 0, 1, 1),
 )
@@ -105,7 +105,7 @@ weather = pd.DataFrame(
 
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
-t = mtl.table(weather, ax=ax, header=mtl.booktabs, fontsize=11, bbox=(0, 0, 1, 1))
+t = mtk.table(weather, ax=ax, header=mtk.booktabs, fontsize=11, bbox=(0, 0, 1, 1))
 
 t.loc[:, :].set(color=lambda v: "#c0504d" if v < 0 else None)
 t.header[0, :].set(fontweight=lambda label: "bold" if label == "Winter" else None)
@@ -123,7 +123,7 @@ _ = plt.tight_layout()
 
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
-t = mtl.table(weather, ax=ax, header=mtl.booktabs, fontsize=11, bbox=(0, 0, 1, 1))
+t = mtk.table(weather, ax=ax, header=mtk.booktabs, fontsize=11, bbox=(0, 0, 1, 1))
 
 
 def colder_than_december(cell):
@@ -160,10 +160,10 @@ orders = pd.DataFrame(
 
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
-t = mtl.table(
+t = mtk.table(
     orders,
     ax=ax,
-    header=mtl.booktabs,
+    header=mtk.booktabs,
     formats={"Change (%)": "{:+.1f}"},
     fontsize=11,
     bbox=(0, 0, 1, 1),

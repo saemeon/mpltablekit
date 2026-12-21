@@ -186,7 +186,7 @@ def _icon_layers(
         if in_layout:
             layer = _icon_beside_text(cell, glyph, loc, offset, align, style)
             # `Selection.set` refuses text keys that the copy does not follow
-            cast(Any, layer)._mtl_text_copy = verb
+            cast(Any, layer)._mtk_text_copy = verb
             layers.append(layer)
         else:
             layers.append(TextLayer(cell, glyph, (x, 0.5), offset=(dx, 0), **style))

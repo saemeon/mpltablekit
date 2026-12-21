@@ -478,3 +478,6 @@ Owner: one mental model for all. `set(na_action="ignore")` leaves the cells with
 
 ## [2026-12-21] done | The model on the start page of the docs
 "Select cells, then say what happens to them", as a section with a diagram (`docs/_static/model.svg`) after the quickstart in `docs/index.md`; the Under the hood page links to it.
+
+## [2026-12-21] decision | Package name: mpltablekit, imported as mtk
+Owner: rename before 0.3.0; it is a table library now, not only layers over tables. Options not taken: keep `mpltablelayers`, `mpltables`, `mpllayertable`, `tablefig`. PyPI had no project `mpltablekit` on this day (404); its name-similarity rule is only checked at the first upload. Renamed: the package folder, imports, alias, distribution name, private `_mtk_*` attributes and `mtk-*` gids. Not renamed: the GitHub repo, the docs site and the links to them (owner steps on the roadmap), the local folder, the entries of this log, the design notes and released changelog sections, which use the old name.

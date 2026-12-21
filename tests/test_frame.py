@@ -6,8 +6,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-import mpltablelayers as mtl
-from mpltablelayers.layers import _wrap_line
+import mpltablekit as mtk
+from mpltablekit.layers import _wrap_line
 
 matplotlib.use("Agg")
 
@@ -23,7 +23,7 @@ def drawn():
     ax = fig.add_axes((0, 0, 1, 1))
     ax.axis("off")
     data = pd.DataFrame({"a": [1.0, 2.0], "b": [3.0, 4.0]}, index=["x", "y"])
-    t = mtl.table(data, ax=ax, bbox=(0.25, 1 / 3, 0.5, 1 / 3), fontsize=10)
+    t = mtk.table(data, ax=ax, bbox=(0.25, 1 / 3, 0.5, 1 / 3), fontsize=10)
     fig.canvas.draw()
     yield t, fig
     plt.close(fig)
@@ -42,7 +42,7 @@ def _table_box(t, fig):
 def test_frame_is_one_per_table(drawn):
     t, _ = drawn
     assert t.frame is t.frame
-    assert isinstance(t.frame, mtl.Frame)
+    assert isinstance(t.frame, mtk.Frame)
     assert t.frame.table is t
 
 
@@ -233,7 +233,7 @@ def test_tight_layout_twice_fits_a_table_that_grew():
     fig, ax = plt.subplots(figsize=(4, 3), dpi=100)
     ax.axis("off")
     data = pd.DataFrame({"a": [1.0, 2.0]}, index=["x", "y"])
-    t = mtl.table(data, ax=ax, bbox=(0, 0, 1, 1))
+    t = mtk.table(data, ax=ax, bbox=(0, 0, 1, 1))
     note = t.frame.add_note(" ".join(["word"] * 10))
     fig.tight_layout()
     fig.tight_layout()
@@ -252,4 +252,4 @@ def test_footnote_list_wraps(drawn):
 
 
 def test_table_delegate_is_documented():
-    assert "frame" in mtl.Table.frame.__doc__.lower()
+    assert "frame" in mtk.Table.frame.__doc__.lower()

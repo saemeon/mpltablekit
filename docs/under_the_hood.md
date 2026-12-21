@@ -1,15 +1,15 @@
 # Under the hood
 
-[The model](#the-model) on the start page shows how you use the library. This page shows how mpltablelayers is built: five levels, one call traced through them, and a verb of your own. You need it only to write your own verbs or to find out why something is drawn where it is.
+[The model](#the-model) on the start page shows how you use the library. This page shows how mpltablekit is built: five levels, one call traced through them, and a verb of your own. You need it only to write your own verbs or to find out why something is drawn where it is.
 
 ## Five levels
 
-![The five levels of mpltablelayers, from the selection engine at the bottom to the verbs at the top](_static/under_the_hood/levels.svg)
+![The five levels of mpltablekit, from the selection engine at the bottom to the verbs at the top](_static/under_the_hood/levels.svg)
 
 Each level uses only the level below it.
 
 1. **Selection engine.** `TableSpec` describes the grid: header rows, title rows, empty rows and label columns. `t.loc`, `t.iloc`, `t.cells`, `t.rows`, `t.header` and `t.labels` turn your keys into `Cells`, a set of drawn (row, column) positions. This level uses only pandas and numpy. It never draws. Any object with the `GridLike` interface can use it.
-2. **Drawn table.** `mtl.table(df, ...)` draws the cells on the axes with a back end (matplotlib, blume or plottable). It then fits column widths and row heights to the content, and applies the theme and the header and row styles. `t.frame` holds the title, notes and source around the table.
+2. **Drawn table.** `mtk.table(df, ...)` draws the cells on the axes with a back end (matplotlib, blume or plottable). It then fits column widths and row heights to the content, and applies the theme and the header and row styles. `t.frame` holds the title, notes and source around the table.
 3. **Bridge: `Selection`.** A selection binds `Cells` to a drawn table. `sel.transform` maps the box around the selected cells to (0, 0)–(1, 1), so a layer draws in that box and needs no pixel sizes. `sel.split(per)` cuts a selection into blocks of adjacent cells, into single cells, or keeps it as one box. `sel.values` gives the data, and `sel.layers` gives the layers on these cells.
 4. **Base layers.** `PatchLayer`, `PathLayer`, `TextLayer`, `AxesLayer`, `LinkLayer` and `ImageLayer` each draw matplotlib artists on a selection. `CellContent` packs texts and images in a cell with matplotlib's `offsetbox`. `LayerGroup` holds several layers under one label. Every layer is registered in `t.layers` and is placed again after each layout, so it stays on its cells when the figure changes size.
 5. **Verbs.** `shade`, `outline`, `heat`, `data_bars`, `ratings` and the other verbs act on a selection. A plain verb returns the selection, so calls chain. An `add_*` verb returns what it adds, for example the new axes.
@@ -32,7 +32,7 @@ t.loc["Bread", "Q2"].shade().outline()
 ## Drawing order
 
 ```{image} _static/under_the_hood/zorder.svg
-:alt: The z-order bands of mpltablelayers
+:alt: The z-order bands of mpltablekit
 :width: 80%
 ```
 
@@ -75,7 +75,7 @@ def mark(cell):
 t.loc[:, "Change"].map(mark, pass_cell=True)
 
 # a scale of its own for each column
-t.loc[:, ["Sales", "Margin"]].apply(mtl.data_bars, axis=0)
+t.loc[:, ["Sales", "Margin"]].apply(mtk.data_bars, axis=0)
 ```
 
 `map` with values works as pandas' `Series.map`. `apply` takes `axis` as pandas' `Styler.apply` does, but it passes a selection, not a Series: the data is in `part.values`. Both return the selection, so they chain. A plain loop over `sel.iter_cells()` does the same as `map` with `pass_cell=True`.
@@ -89,15 +89,15 @@ A verb is a function that takes a selection. This one draws an ellipse around ea
 ```python
 from matplotlib.patches import Ellipse
 
-import mpltablelayers as mtl
+import mpltablekit as mtk
 
 
 def circle(sel, *, per="cell", **props):
     layers = [
-        mtl.PatchLayer(part, Ellipse((0.5, 0.5), 1.1, 1.3), fill=False, **props)
+        mtk.PatchLayer(part, Ellipse((0.5, 0.5), 1.1, 1.3), fill=False, **props)
         for part in sel.split(per)
     ]
-    mtl.LayerGroup(sel, layers, label="circle")
+    mtk.LayerGroup(sel, layers, label="circle")
     return sel
 
 

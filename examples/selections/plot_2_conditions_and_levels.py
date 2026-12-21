@@ -11,7 +11,7 @@ index levels, and combine with ``|``, ``&`` and ``-`` as ``pandas.Index`` does.
 import matplotlib.pyplot as plt
 import pandas as pd
 
-import mpltablelayers as mtl
+import mpltablekit as mtk
 
 # %%
 # Masks, functions and pd.col
@@ -33,7 +33,7 @@ rain = pd.DataFrame(
 
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
-t = mtl.table(rain, ax=ax, bbox=(0, 0, 1, 1), fontsize=11)
+t = mtk.table(rain, ax=ax, bbox=(0, 0, 1, 1), fontsize=11)
 
 # a function that returns a boolean DataFrame: a mask of single cells
 t.loc[:, :].where(lambda d: d >= 80).shade(facecolor="#e3eef8")
@@ -53,7 +53,7 @@ _ = plt.tight_layout()
 
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
-t = mtl.table(rain, ax=ax, bbox=(0, 0, 1, 1), fontsize=11)
+t = mtk.table(rain, ax=ax, bbox=(0, 0, 1, 1), fontsize=11)
 
 
 def wet_months(d):
@@ -77,7 +77,7 @@ _ = plt.tight_layout()
 
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
-t = mtl.table(rain, ax=ax, bbox=(0, 0, 1, 1), fontsize=11)
+t = mtk.table(rain, ax=ax, bbox=(0, 0, 1, 1), fontsize=11)
 
 below_100 = t.loc[:, :].where(lambda d: d < 100)
 wettest = below_100.where(lambda d: d.eq(d.max(axis=1), axis=0))
@@ -98,7 +98,7 @@ _ = plt.tight_layout()
 fig, axes = plt.subplots(2, 2, figsize=(7, 4.9))
 for ax, per in zip(axes.flat, ["block", "cell", "box", "region"], strict=True):
     ax.axis("off")
-    t = mtl.table(rain, ax=ax, bbox=(0, 0, 1, 1), fontsize=10)
+    t = mtk.table(rain, ax=ax, bbox=(0, 0, 1, 1), fontsize=10)
     wet = t.loc[:, :].where(lambda d: d >= 60)
     wet.shade(facecolor="#e3eef8", per="cell")
     # a negative pad keeps the outlines of adjacent cells apart
@@ -119,7 +119,7 @@ _ = plt.tight_layout()
 fig, axes = plt.subplots(1, 2, figsize=(6.4, 4.4))
 for ax, per in zip(axes, ["block", "cell"], strict=True):
     ax.axis("off")
-    t = mtl.table(rain, ax=ax, bbox=(0, 0, 1, 1), fontsize=10)
+    t = mtk.table(rain, ax=ax, bbox=(0, 0, 1, 1), fontsize=10)
     wettest = t.loc[:, :].where(lambda d: d.eq(d.max(axis=1), axis=0))
     wettest.shade(facecolor="#e3eef8", per="cell")
     wettest.annotate(
@@ -173,7 +173,7 @@ sales = pd.DataFrame(
 
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
-t = mtl.table(sales, ax=ax, bbox=(0, 0, 1, 1), fontsize=11)
+t = mtk.table(sales, ax=ax, bbox=(0, 0, 1, 1), fontsize=11)
 
 year_2026 = t.header[:, pd.col("year") == "2026"] | t.loc[:, pd.col("year") == "2026"]
 year_2026.shade(facecolor="#e3eef8")
@@ -186,14 +186,14 @@ _ = plt.tight_layout()
 # Header levels and label levels by name
 # --------------------------------------
 # ``t.header`` takes the name of a column level for its header row, and ``t.labels``
-# the name of a row level for its label cells. With ``mtl.label_columns`` each row
+# the name of a row level for its label cells. With ``mtk.label_columns`` each row
 # level has its own label column. A difference of selections can have gaps: here the
 # second half-years without the South's centre shop. ``shade`` draws one shape per
 # block of adjacent cells.
 
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
-t = mtl.table(sales, ax=ax, rows=mtl.label_columns, bbox=(0, 0, 1, 1), fontsize=11)
+t = mtk.table(sales, ax=ax, rows=mtk.label_columns, bbox=(0, 0, 1, 1), fontsize=11)
 
 t.header["year", :].set(fontweight="bold")
 t.labels[:, "shop"].set(fontstyle="italic")

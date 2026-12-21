@@ -1,22 +1,22 @@
 # Import a pandas Styler
 
-If you already style a DataFrame with pandas' `Styler` (`df.style`), `mtl.table` can draw it. This is an import route for existing styles. For a new table, select cells and set their look on the table itself: `t.loc[...]`, `where`, layers and `Selection.set` (see the [gallery](auto_examples/index.rst)).
+If you already style a DataFrame with pandas' `Styler` (`df.style`), `mtk.table` can draw it. This is an import route for existing styles. For a new table, select cells and set their look on the table itself: `t.loc[...]`, `where`, layers and `Selection.set` (see the [gallery](auto_examples/index.rst)).
 
 pandas needs jinja2 for `df.style`. Install it with the `styler` extra:
 
 ```bash
-pip install "mpltablelayers[styler]"
+pip install "mpltablekit[styler]"
 ```
 
 ## What it reads
 
-`mtl.table(styler)` draws what `read_styler` reads, and applies the cell styles through `Selection.set`:
+`mtk.table(styler)` draws what `read_styler` reads, and applies the cell styles through `Selection.set`:
 
 - the CSS that the Styler computes (`apply`, `map`, `set_properties`, `map_index`, `highlight_*`), for these properties only: `background-color` and `background` (the cell fill), `font-weight` (bold from 600), `font-style`, `color` and `text-align`;
 - the formatted texts of `format`, and the label texts of `format_index` and `relabel_index`;
 - the rows and columns that `hide` hides: the table leaves them out.
 
-The data stays the Styler's data: `t.loc[...].values` gives the numbers, not the texts. `formats=` in `mtl.table` wins over the Styler's formats for the columns it names.
+The data stays the Styler's data: `t.loc[...].values` gives the numbers, not the texts. `formats=` in `mtk.table` wins over the Styler's formats for the columns it names.
 
 ## What it leaves out
 

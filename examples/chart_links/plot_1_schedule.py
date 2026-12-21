@@ -16,7 +16,7 @@ planning, grey for building, red for the opening.
 import matplotlib.pyplot as plt
 import pandas as pd
 
-import mpltablelayers as mtl
+import mpltablekit as mtk
 
 months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun"]
 tasks = pd.DataFrame(
@@ -38,7 +38,7 @@ drawn = tasks[["Lead"]].assign(**dict.fromkeys(months, ""))
 
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
-t = mtl.table(drawn, ax=ax, bbox=(0, 0, 1, 1), fontsize=11, edges="open")
+t = mtk.table(drawn, ax=ax, bbox=(0, 0, 1, 1), fontsize=11, edges="open")
 t.header[0].rule("below")
 _ = t.loc[:, months].set(visible_edges="L", edgecolor="0.85")
 _ = t.header[0, months].set(ha="center")

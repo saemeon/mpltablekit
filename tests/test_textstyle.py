@@ -18,7 +18,7 @@ import pandas as pd
 import pytest
 from matplotlib.colors import to_rgba
 
-import mpltablelayers as mtl
+import mpltablekit as mtk
 
 matplotlib.use("Agg")
 
@@ -34,7 +34,7 @@ GREY = to_rgba("grey")
 @pytest.fixture
 def t():
     fig, ax = plt.subplots()
-    table = mtl.table(DATA, ax=ax)
+    table = mtk.table(DATA, ax=ax)
     yield table
     plt.close(fig)
 
@@ -153,9 +153,9 @@ def test_verbs_chain(t):
 
 
 def test_function_and_method_are_the_same(t):
-    mtl.bold(t.loc[["p"], :])
-    mtl.italic(t.loc[["p"], :])
-    mtl.color(t.loc[["p"], :], "red")
+    mtk.bold(t.loc[["p"], :])
+    mtk.italic(t.loc[["p"], :])
+    mtk.color(t.loc[["p"], :], "red")
     text = _text(t, 1, 2)
     assert (text.get_fontweight(), text.get_fontstyle()) == ("bold", "italic")
     assert to_rgba(text.get_color()) == RED

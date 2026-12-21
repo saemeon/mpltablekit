@@ -13,10 +13,10 @@ import matplotlib.pyplot as plt
 import pandas as pd
 from matplotlib.patches import Ellipse
 
-import mpltablelayers as mtl
+import mpltablekit as mtk
 
 
-def circle(sel, *, per="cell", zorder=mtl.OUTLINE_ZORDER, **props):
+def circle(sel, *, per="cell", zorder=mtk.OUTLINE_ZORDER, **props):
     """Draw an ellipse around each part of the selection."""
     layers = []
     for part in sel.split(per):
@@ -25,8 +25,8 @@ def circle(sel, *, per="cell", zorder=mtl.OUTLINE_ZORDER, **props):
         given = {k: v(values) if callable(v) else v for k, v in props.items()}
         given.setdefault("fill", False)
         ellipse = Ellipse((0.5, 0.5), 0.95, 0.9)
-        layers.append(mtl.PatchLayer(part, ellipse, zorder=zorder, **given))
-    mtl.LayerGroup(sel, layers, label="circle")
+        layers.append(mtk.PatchLayer(part, ellipse, zorder=zorder, **given))
+    mtk.LayerGroup(sel, layers, label="circle")
     return sel
 
 
@@ -51,7 +51,7 @@ scores = pd.DataFrame(
 
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
-t = mtl.table(scores, ax=ax, bbox=(0, 0, 1, 1), fontsize=11, header=mtl.booktabs)
+t = mtk.table(scores, ax=ax, bbox=(0, 0, 1, 1), fontsize=11, header=mtk.booktabs)
 t.loc[:, :].set(ha="center")
 t.header[0, :].set(ha="center")
 
@@ -68,7 +68,7 @@ _ = plt.tight_layout()
 # One ellipse per block, behind the text
 # --------------------------------------
 # ``per="block"`` draws one ellipse around each block of adjacent cells: here
-# the two pairs of top marks. With ``zorder=mtl.FILL_ZORDER`` and a face
+# the two pairs of top marks. With ``zorder=mtk.FILL_ZORDER`` and a face
 # colour, the ellipse lies under the cell texts and the cell edges, as
 # ``shade`` does. ``t.layers["circle"]``
 # holds one group per call; ``t.layers["circle"][-1].remove()`` would take the
@@ -76,14 +76,14 @@ _ = plt.tight_layout()
 
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
-t = mtl.table(scores, ax=ax, bbox=(0, 0, 1, 1), fontsize=11, header=mtl.booktabs)
+t = mtk.table(scores, ax=ax, bbox=(0, 0, 1, 1), fontsize=11, header=mtk.booktabs)
 t.loc[:, :].set(ha="center")
 t.header[0, :].set(ha="center")
 
 circle(
     t.loc["Ben", ["Maths", "Physics"]] | t.loc["Eva", ["Biology", "History"]],
     per="block",
-    zorder=mtl.FILL_ZORDER,
+    zorder=mtk.FILL_ZORDER,
     fill=True,
     facecolor="#fbe3b8",
     edgecolor="none",

@@ -1,6 +1,6 @@
 """Selections: drawn cells of a table, with a transform and the verbs.
 
-The cells come from the selection engine (`mpltablelayers._select`), which
+The cells come from the selection engine (`mpltablekit._select`), which
 resolves pandas keys to positions; a `Selection` binds them to a drawn table.
 """
 
@@ -382,19 +382,19 @@ class Selection(Cells):
     # Text shortcuts for one `set` property each, imported late.
 
     def bold(self, *args: Any, **kwargs: Any) -> Selection:
-        """Set the texts bold; see `mpltablelayers.bold`."""
+        """Set the texts bold; see `mpltablekit.bold`."""
         from . import textstyle
 
         return textstyle.bold(self, *args, **kwargs)
 
     def italic(self, *args: Any, **kwargs: Any) -> Selection:
-        """Set the texts italic; see `mpltablelayers.italic`."""
+        """Set the texts italic; see `mpltablekit.italic`."""
         from . import textstyle
 
         return textstyle.italic(self, *args, **kwargs)
 
     def color(self, *args: Any, **kwargs: Any) -> Selection:
-        """Set the text colour; see `mpltablelayers.color`."""
+        """Set the text colour; see `mpltablekit.color`."""
         from . import textstyle
 
         return textstyle.color(self, *args, **kwargs)
@@ -402,19 +402,19 @@ class Selection(Cells):
     # Row structure: one-line delegates to `structure`, imported late.
 
     def indent(self, *args: Any, **kwargs: Any) -> Selection:
-        """Indent the row labels; see `mpltablelayers.indent`."""
+        """Indent the row labels; see `mpltablekit.indent`."""
         from . import structure
 
         return structure.indent(self, *args, **kwargs)
 
     def insert_title_row(self, *args: Any, **kwargs: Any) -> Selection:
-        """Insert a title row; see `mpltablelayers.insert_title_row`."""
+        """Insert a title row; see `mpltablekit.insert_title_row`."""
         from . import structure
 
         return structure.insert_title_row(self, *args, **kwargs)
 
     def insert_empty_row(self, *args: Any, **kwargs: Any) -> Selection:
-        """Insert an empty row; see `mpltablelayers.insert_empty_row`."""
+        """Insert an empty row; see `mpltablekit.insert_empty_row`."""
         from . import structure
 
         return structure.insert_empty_row(self, *args, **kwargs)
@@ -422,31 +422,31 @@ class Selection(Cells):
     # Layers: one-line delegates to `layers`, imported late (matplotlib).
 
     def shade(self, *args: Any, **kwargs: Any) -> Selection:
-        """Fill the box of the selection; see `mpltablelayers.shade`."""
+        """Fill the box of the selection; see `mpltablekit.shade`."""
         from . import layers
 
         return layers.shade(self, *args, **kwargs)
 
     def span(self, *args: Any, **kwargs: Any) -> Selection:
-        """Draw one cell over the selection; see `mpltablelayers.span`."""
+        """Draw one cell over the selection; see `mpltablekit.span`."""
         from . import layers
 
         return layers.span(self, *args, **kwargs)
 
     def outline(self, *args: Any, **kwargs: Any) -> Selection:
-        """Outline the selection; see `mpltablelayers.outline`."""
+        """Outline the selection; see `mpltablekit.outline`."""
         from . import layers
 
         return layers.outline(self, *args, **kwargs)
 
     def annotate(self, *args: Any, **kwargs: Any) -> Selection:
-        """Annotate a point of the selection; see `mpltablelayers.annotate`."""
+        """Annotate a point of the selection; see `mpltablekit.annotate`."""
         from . import layers
 
         return layers.annotate(self, *args, **kwargs)
 
     def rule(self, *args: Any, **kwargs: Any) -> Selection:
-        """Draw a line along one edge; see `mpltablelayers.rule`."""
+        """Draw a line along one edge; see `mpltablekit.rule`."""
         from . import layers
 
         return layers.rule(self, *args, **kwargs)
@@ -474,7 +474,7 @@ class Selection(Cells):
         value is ``cell.value``.
 
         A box is made when `map` is called: style the cells first, as with
-        `CellContent`. There is no function ``mtl.map``, so that a star
+        `CellContent`. There is no function ``mtk.map``, so that a star
         import does not shadow the builtin. For a function of each column or
         row, use `apply`; to style the cells that meet a condition, `where`
         and `set`.
@@ -528,127 +528,127 @@ class Selection(Cells):
         return layers._map(self, func, na_action, pass_cell)
 
     def apply(self, *args: Any, **kwargs: Any) -> Selection:
-        """Call a function on each column or row; see `mpltablelayers.apply`."""
+        """Call a function on each column or row; see `mpltablekit.apply`."""
         from . import layers
 
         return layers.apply(self, *args, **kwargs)
 
     def add_content(self, *args: Any, **kwargs: Any) -> Any:
-        """Draw a box in the cell; see `mpltablelayers.add_content`."""
+        """Draw a box in the cell; see `mpltablekit.add_content`."""
         from . import layers
 
         return layers.add_content(self, *args, **kwargs)
 
     def heat(self, *args: Any, **kwargs: Any) -> Selection:
-        """Fill each cell by its value; see `mpltablelayers.heat`."""
+        """Fill each cell by its value; see `mpltablekit.heat`."""
         from . import layers
 
         return layers.heat(self, *args, **kwargs)
 
     def data_bars(self, *args: Any, **kwargs: Any) -> Selection:
-        """Draw a bar in each cell by its value; see `mpltablelayers.data_bars`."""
+        """Draw a bar in each cell by its value; see `mpltablekit.data_bars`."""
         from . import cellmarks
 
         return cellmarks.data_bars(self, *args, **kwargs)
 
     def icons(self, *args: Any, **kwargs: Any) -> Selection:
-        """Draw an icon in each cell by its value; see `mpltablelayers.icons`."""
+        """Draw an icon in each cell by its value; see `mpltablekit.icons`."""
         from . import cellmarks
 
         return cellmarks.icons(self, *args, **kwargs)
 
     def images(self, *args: Any, **kwargs: Any) -> Selection:
-        """Draw an image in each cell by its value; see `mpltablelayers.images`."""
+        """Draw an image in each cell by its value; see `mpltablekit.images`."""
         from . import cellmarks
 
         return cellmarks.images(self, *args, **kwargs)
 
     def delta_arrows(self, *args: Any, **kwargs: Any) -> Selection:
-        """Draw an arrow in each cell by its sign; see `mpltablelayers.delta_arrows`."""
+        """Draw an arrow in each cell by its sign; see `mpltablekit.delta_arrows`."""
         from . import cellmarks
 
         return cellmarks.delta_arrows(self, *args, **kwargs)
 
     def ratings(self, *args: Any, **kwargs: Any) -> Selection:
-        """Show each cell's value as rating symbols; see `mpltablelayers.ratings`."""
+        """Show each cell's value as rating symbols; see `mpltablekit.ratings`."""
         from . import cellsymbols
 
         return cellsymbols.ratings(self, *args, **kwargs)
 
     def status(self, *args: Any, **kwargs: Any) -> Selection:
-        """Mark each cell by its category; see `mpltablelayers.status`."""
+        """Mark each cell by its category; see `mpltablekit.status`."""
         from . import cellsymbols
 
         return cellsymbols.status(self, *args, **kwargs)
 
     def highlight_max(self, *args: Any, **kwargs: Any) -> Selection:
-        """Shade the largest values; see `mpltablelayers.highlight_max`."""
+        """Shade the largest values; see `mpltablekit.highlight_max`."""
         from . import highlight
 
         return highlight.highlight_max(self, *args, **kwargs)
 
     def highlight_min(self, *args: Any, **kwargs: Any) -> Selection:
-        """Shade the smallest values; see `mpltablelayers.highlight_min`."""
+        """Shade the smallest values; see `mpltablekit.highlight_min`."""
         from . import highlight
 
         return highlight.highlight_min(self, *args, **kwargs)
 
     def highlight_between(self, *args: Any, **kwargs: Any) -> Selection:
-        """Shade values in a range; see `mpltablelayers.highlight_between`."""
+        """Shade values in a range; see `mpltablekit.highlight_between`."""
         from . import highlight
 
         return highlight.highlight_between(self, *args, **kwargs)
 
     def highlight_null(self, *args: Any, **kwargs: Any) -> Selection:
-        """Shade missing values; see `mpltablelayers.highlight_null`."""
+        """Shade missing values; see `mpltablekit.highlight_null`."""
         from . import highlight
 
         return highlight.highlight_null(self, *args, **kwargs)
 
     def add_bracket(self, *args: Any, **kwargs: Any) -> Any:
-        """Bracket one side of the selection; see `mpltablelayers.add_bracket`."""
+        """Bracket one side of the selection; see `mpltablekit.add_bracket`."""
         from . import brackets
 
         return brackets.add_bracket(self, *args, **kwargs)
 
     def add_badge(self, *args: Any, **kwargs: Any) -> Any:
-        """Write a badge next to the selection; see `mpltablelayers.add_badge`."""
+        """Write a badge next to the selection; see `mpltablekit.add_badge`."""
         from . import brackets
 
         return brackets.add_badge(self, *args, **kwargs)
 
     def add_footnote(self, *args: Any, **kwargs: Any) -> Any:
-        """Mark each cell and list the note; see `mpltablelayers.add_footnote`."""
+        """Mark each cell and list the note; see `mpltablekit.add_footnote`."""
         from . import footnotes
 
         return footnotes.add_footnote(self, *args, **kwargs)
 
     def add_axes(self, *args: Any, **kwargs: Any) -> Any:
-        """Add an axes over the selection; see `mpltablelayers.add_axes`."""
+        """Add an axes over the selection; see `mpltablekit.add_axes`."""
         from . import cellaxes
 
         return cellaxes.add_axes(self, *args, **kwargs)
 
     def add_row_axes(self, *args: Any, **kwargs: Any) -> Any:
-        """Add an axes on the column centres; see `mpltablelayers.add_row_axes`."""
+        """Add an axes on the column centres; see `mpltablekit.add_row_axes`."""
         from . import links
 
         return links.add_row_axes(self, *args, **kwargs)
 
     def add_column_axes(self, *args: Any, **kwargs: Any) -> Any:
-        """Add an axes on the row centres; see `mpltablelayers.add_column_axes`."""
+        """Add an axes on the row centres; see `mpltablekit.add_column_axes`."""
         from . import links
 
         return links.add_column_axes(self, *args, **kwargs)
 
     def add_color_key(self, *args: Any, **kwargs: Any) -> Any:
-        """Draw a swatch beside each cell; see `mpltablelayers.add_color_key`."""
+        """Draw a swatch beside each cell; see `mpltablekit.add_color_key`."""
         from . import links
 
         return links.add_color_key(self, *args, **kwargs)
 
     def add_connection(self, *args: Any, **kwargs: Any) -> Any:
-        """Draw a line to another axes or table; see `mpltablelayers.add_connection`."""
+        """Draw a line to another axes or table; see `mpltablekit.add_connection`."""
         from . import links
 
         return links.add_connection(self, *args, **kwargs)

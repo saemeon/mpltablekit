@@ -207,7 +207,7 @@ class Layer:
     Examples
     --------
     >>> line = Line2D([0, 1], [0, 1], transform=sel.transform)
-    >>> layer = mtl.Layer(sel, [line], label="diagonal")
+    >>> layer = mtk.Layer(sel, [line], label="diagonal")
     """
 
     parent: LayerGroup | None
@@ -347,7 +347,7 @@ class Layer:
         """
         return 0.0
 
-    def _mtl_font_extent(self, renderer) -> tuple[float, float] | None:
+    def _mtk_font_extent(self, renderer) -> tuple[float, float] | None:
         """Return the cell width and content height at the cell font size.
 
         In display units, for the auto font size, which shrinks the cell font
@@ -463,7 +463,7 @@ class TextLayer(Layer):
 
     Examples
     --------
-    >>> mtl.TextLayer(t.loc["Oslo", "Note"], "Fjord\\nview", in_layout=True)
+    >>> mtk.TextLayer(t.loc["Oslo", "Note"], "Fjord\\nview", in_layout=True)
     """
 
     _text_class: type[Text] = Text
@@ -557,7 +557,7 @@ class ImageLayer(Layer):
     Examples
     --------
     >>> flag = np.array([[[1, 0, 0]], [[1, 1, 1]], [[1, 0, 0]]], dtype=float)
-    >>> layer = mtl.ImageLayer(t.loc["Austria", "flag"], flag, pad=-2)
+    >>> layer = mtk.ImageLayer(t.loc["Austria", "flag"], flag, pad=-2)
     """
 
     def __init__(
@@ -687,7 +687,7 @@ class CellContent(Layer):
     ...     children=[TextArea("12.3"), TextArea("+0.4", textprops={"color": "0.5"})],
     ...     align="right",
     ... )
-    >>> mtl.CellContent(t.loc["Oslo", "Sales"], box)
+    >>> mtk.CellContent(t.loc["Oslo", "Sales"], box)
     """
 
     def __init__(
@@ -732,7 +732,7 @@ class CellContent(Layer):
             pad=0,
             annotation_clip=False,
         )
-        artist._mtl_layer = self
+        artist._mtk_layer = self
         _place(artist, selection.get_axes(), props)
         super().__init__(selection, [artist], label="cell_content")
         self._follow_font()
@@ -827,7 +827,7 @@ class CellContent(Layer):
         height = self._box_bbox(renderer).height
         return height + self._line_slack(renderer, size)
 
-    def _mtl_font_extent(self, renderer) -> tuple[float, float] | None:
+    def _mtk_font_extent(self, renderer) -> tuple[float, float] | None:
         if self._fontsize is not None:
             return None
         width = self.get_required_width(renderer)
@@ -861,11 +861,11 @@ _LINE_SLACK: dict[tuple[int, float], float] = {}
 class _CellBox(AnnotationBbox):
     """An ``AnnotationBbox`` that asks its layer where to sit before it draws."""
 
-    _mtl_layer: CellContent | None = None
+    _mtk_layer: CellContent | None = None
 
     def update_positions(self, renderer) -> None:
-        if self._mtl_layer is not None:
-            self._mtl_layer._place_box(renderer)
+        if self._mtk_layer is not None:
+            self._mtk_layer._place_box(renderer)
         super().update_positions(renderer)
 
 
@@ -1265,7 +1265,7 @@ def apply(
         Cells to work on. A column or row holds only its selected cells.
     func : callable
         Function ``func(part, **kwargs)`` that acts on the part with the verbs,
-        e.g. a verb itself (``mtl.data_bars``). What it returns is not used.
+        e.g. a verb itself (``mtk.data_bars``). What it returns is not used.
     axis : {0, "index", 1, "columns", None}
         Parts, as in ``Styler.apply``: each column (0 or "index"), from the
         left; each row (1 or "columns"), from the top; or the whole selection
@@ -1290,7 +1290,7 @@ def apply(
     --------
     Data bars with a scale of their own in each column:
 
-    >>> t.loc[:, ["Sales", "Margin"]].apply(mtl.data_bars, axis=0)
+    >>> t.loc[:, ["Sales", "Margin"]].apply(mtk.data_bars, axis=0)
 
     An outline around each row whose sum is above 10:
 
@@ -1437,8 +1437,8 @@ def refuse_per(verb: str, props: dict[str, Any]) -> None:
     Examples
     --------
     >>> def my_frame(selection, **props):
-    ...     mtl.refuse_per("my_frame", props)
-    ...     layer = mtl.PatchLayer(selection, fill=False, **props)
+    ...     mtk.refuse_per("my_frame", props)
+    ...     layer = mtk.PatchLayer(selection, fill=False, **props)
     ...     layer.set_label("my_frame")
     ...     return selection
     """
@@ -1565,7 +1565,7 @@ def span(selection: Selection, text: str | None = None, **props: Any) -> Selecti
     corner = table.backend.cell(row, col)
     if not hasattr(corner, "visible_edges"):
         # plottable's cells are no artists: no edges, fill or text to copy
-        msg = "span needs a table drawn by mtl.table; on plottable, use shade"
+        msg = "span needs a table drawn by mtk.table; on plottable, use shade"
         raise TypeError(msg)
     edges = _EDGE_NAMES.get(corner.visible_edges, corner.visible_edges)
     edgecolor = corner.get_edgecolor() if set(edges) >= set("BRTL") else "none"

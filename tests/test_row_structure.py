@@ -11,7 +11,7 @@ import matplotlib.pyplot as plt
 import pandas as pd
 import pytest
 
-import mpltablelayers as mtl
+import mpltablekit as mtk
 
 matplotlib.use("Agg")
 
@@ -32,7 +32,7 @@ def draw(request):
         ax = fig.add_axes((0, 0, 1, 1))
         ax.axis("off")
         kwargs.setdefault("bbox", (0, 0, 1, 1))
-        t = mtl.table(
+        t = mtk.table(
             data, ax=ax, fontsize=10, edges="open", backend=request.param, **kwargs
         )
         figures.append(fig)
@@ -56,7 +56,7 @@ def _regions(t):
 
 
 def _title_texts(ax):
-    return [a for a in ax.get_children() if a.get_gid() == "mtl-title-text"]
+    return [a for a in ax.get_children() if a.get_gid() == "mtk-title-text"]
 
 
 # --- indent ---------------------------------------------------------------------
@@ -82,7 +82,7 @@ def test_indent_is_relative_and_clamped_at_zero(draw):
 
 @pytest.mark.parametrize(
     ("rows", "step_em"),
-    [(None, 1.0), (mtl.indented_rows, 1.0), (mtl.RowStyle(indent=2.0), 2.0)],
+    [(None, 1.0), (mtk.indented_rows, 1.0), (mtk.RowStyle(indent=2.0), 2.0)],
 )
 def test_indent_shifts_the_label_by_the_step_of_the_row_style(draw, rows, step_em):
     # every label is "x", so only the indent moves a text; rows by position
@@ -102,7 +102,7 @@ def test_indent_shifts_the_label_by_the_step_of_the_row_style(draw, rows, step_e
 
 def test_label_column_fits_the_indented_labels_at_the_next_draw(draw):
     data = pd.DataFrame({"v": [1.0, 2.0]}, index=["x", "x"])
-    t, fig, _ = draw(data, rows=mtl.indented_rows)
+    t, fig, _ = draw(data, rows=mtk.indented_rows)
     fig.canvas.draw()
     before = t.backend.sizes.cols_px[0]
     t.iloc[1].indent(2)
@@ -119,7 +119,7 @@ def test_indent_without_a_row_style_aligns_the_labels_left(draw):
 
 
 def test_a_row_above_a_deeper_row_becomes_a_parent(draw):
-    t, _, _ = draw(rows=mtl.RowStyle(parent_bold=True))
+    t, _, _ = draw(rows=mtk.RowStyle(parent_bold=True))
     t.rows[["b", "c"]].indent()
     assert t.spec.rows.parents == [True, False, False, False]
     weights = [t.backend.cell(r, 0).get_text().get_fontweight() for r in (1, 2, 3, 4)]
@@ -138,7 +138,7 @@ def test_a_row_above_a_deeper_row_becomes_a_parent(draw):
 def test_indent_keeps_the_parents_of_a_multiindex(draw):
     index = pd.MultiIndex.from_tuples([("P", None), ("P", "a"), ("Q", None)])
     data = pd.DataFrame({"v": [1.0, 2.0, 3.0]}, index=index)
-    t, _, _ = draw(data, rows=mtl.indented_rows)
+    t, _, _ = draw(data, rows=mtk.indented_rows)
     assert t.spec.rows.levels == [0, 1, 0]
     t.rows[[("Q", None)]].indent()
     assert t.spec.rows.levels == [0, 1, 1]
@@ -156,7 +156,7 @@ def test_indent_works_after_styling_and_keeps_selections_valid(draw):
 
 
 def test_indent_does_not_count_as_styling(draw):
-    t, _, _ = draw(rows=mtl.RowStyle(parent_bold=True))
+    t, _, _ = draw(rows=mtk.RowStyle(parent_bold=True))
     t.rows[["b", "c"]].indent()
     title = t.rows["a"].insert_title_row("G")
     assert title.rows == [1]
@@ -222,13 +222,13 @@ def test_two_titles_and_a_title_above_a_title(draw):
     ("rows", "weight", "color"),
     [
         (None, "bold", "black"),
-        (mtl.title_rows, "bold", "black"),
+        (mtk.title_rows, "bold", "black"),
         # an inserted title is bold in every row style (owner, 2026-12-19)
-        (mtl.indented_rows, "bold", "black"),
+        (mtk.indented_rows, "bold", "black"),
         # unless the style sets the weight itself
-        (mtl.RowStyle(title_props={"fontweight": "normal"}), "normal", "black"),
+        (mtk.RowStyle(title_props={"fontweight": "normal"}), "normal", "black"),
         (
-            mtl.RowStyle(title_props={"color": "red", "fontweight": "bold"}),
+            mtk.RowStyle(title_props={"color": "red", "fontweight": "bold"}),
             "bold",
             "red",
         ),
@@ -247,7 +247,7 @@ def test_title_look_follows_the_row_style(draw, rows, weight, color):
 
 
 def test_title_without_a_row_style_is_drawn_once_under_a_header_style(draw):
-    t, _, ax = draw(header=mtl.booktabs)
+    t, _, ax = draw(header=mtk.booktabs)
     t.rows["c"].insert_title_row("G")
     (text,) = _title_texts(ax)
     assert text.get_fontweight() == "bold"
@@ -308,7 +308,7 @@ def test_insert_empty_row_with_a_height(draw):
 
 
 def test_empty_rows_keep_their_heights_through_later_inserts(draw):
-    t, fig, _ = draw(header=mtl.HeaderStyle(space_below=1))
+    t, fig, _ = draw(header=mtk.HeaderStyle(space_below=1))
     # drawn: header, space of the header style, a, b, c, d
     first = t.rows["a"].insert_empty_row(height=2.0)
     assert first.rows == [2]
@@ -367,7 +367,7 @@ def test_keys_of_empty_rows_survive_later_inserts(draw):
 
 
 def test_keys_of_empty_rows_under_the_space_of_a_header_style(draw):
-    t, _, _ = draw(header=mtl.HeaderStyle(space_below=1))
+    t, _, _ = draw(header=mtk.HeaderStyle(space_below=1))
     t.rows["b"].insert_empty_row(key="_gap")
     # drawn: header, space of the header style, a, _gap, b, c, d
     assert t.rows["_gap"].rows == [3]
@@ -391,7 +391,7 @@ def test_keyed_inserts_keep_the_keys_of_the_index(draw):
 def test_a_tuple_key_on_a_multiindex(draw):
     index = pd.MultiIndex.from_tuples([("Q", "b"), ("R", "c"), ("R", "d")])
     data = pd.DataFrame({"v": [1.0, 2.0, 3.0]}, index=index)
-    t, _, _ = draw(data, rows=mtl.title_rows)
+    t, _, _ = draw(data, rows=mtk.title_rows)
     # drawn: header, Q, b, R, c, d, then the new row
     chart = t.rows[[("R", "d")]].insert_empty_row("below", key=("_chart", ""))
     assert chart.rows == [6]
@@ -410,7 +410,7 @@ def test_a_key_that_is_taken_raises(draw):
     # the failed calls left the grid as it was: header, _gap, a, b, c, d
     assert _regions(t) == ["header", "empty", "body", "body", "body", "body"]
     index = pd.MultiIndex.from_tuples([("Q", "b"), ("R", "c")])
-    t2, _, _ = draw(pd.DataFrame({"v": [1.0, 2.0]}, index=index), rows=mtl.title_rows)
+    t2, _, _ = draw(pd.DataFrame({"v": [1.0, 2.0]}, index=index), rows=mtk.title_rows)
     # "R" reaches the rows of R as a partial key
     with pytest.raises(ValueError, match="already"):
         t2.rows[[("R", "c")]].insert_empty_row(key="R")
@@ -450,10 +450,10 @@ def test_insert_after_styling_raises(draw, style, verb):
     "kwargs",
     [
         {"theme": "report"},
-        {"header": mtl.booktabs, "rows": mtl.title_rows},
+        {"header": mtk.booktabs, "rows": mtk.title_rows},
         {
-            "header": mtl.grouped,
-            "rows": mtl.RowStyle(parent_bold=True),
+            "header": mtk.grouped,
+            "rows": mtk.RowStyle(parent_bold=True),
             "label_width": 6,
         },
         {"formats": {"v": "{:.2f}"}, "na_rep": "-"},
@@ -487,7 +487,7 @@ def test_a_selection_taken_before_an_insert_raises_on_use(draw):
     with pytest.raises(ValueError, match=msg):
         before.shade()
     with pytest.raises(ValueError, match=msg):
-        mtl.Layer(before, [])
+        mtk.Layer(before, [])
     with pytest.raises(ValueError, match=msg):
         _ = before.transform
     with pytest.raises(ValueError, match=msg):
@@ -514,7 +514,7 @@ def test_report_theme_follows_the_new_rows(draw):
     # drawn: header, a, b, c, d, empty: six rows of 50 px
     assert _regions(t)[-1] == "empty"
     fig.canvas.draw()
-    rules = [a for a in ax.get_children() if a.get_gid() == "mtl-bottom-rule"]
+    rules = [a for a in ax.get_children() if a.get_gid() == "mtk-bottom-rule"]
     assert len(rules) == 1
     (_, y0), (_, y1) = rules[0].get_transform().transform(rules[0].get_xydata())
     assert y0 == pytest.approx(0.0, abs=0.01)
@@ -527,7 +527,7 @@ def test_report_theme_follows_the_new_rows(draw):
     assert (
         len(ax.tables) + sum(type(a).__name__ == "_BlumeTable" for a in ax.artists) == 1
     )
-    assert len([a for a in ax.get_children() if a.get_gid() == "mtl-top-rule"]) == 1
+    assert len([a for a in ax.get_children() if a.get_gid() == "mtk-top-rule"]) == 1
 
 
 def test_frame_texts_survive_an_insert(draw):
@@ -549,7 +549,7 @@ def test_frame_texts_survive_an_insert(draw):
 
 
 def test_label_columns_refuses_the_row_verbs(draw):
-    t, _, _ = draw(rows=mtl.label_columns)
+    t, _, _ = draw(rows=mtk.label_columns)
     for call in (
         lambda: t.rows["a"].indent(),
         lambda: t.rows["a"].insert_title_row("G"),
@@ -561,18 +561,18 @@ def test_label_columns_refuses_the_row_verbs(draw):
 
 def test_function_and_method_are_the_same(draw):
     t, _, _ = draw()
-    title = mtl.insert_title_row(t.rows["c"], "G")
+    title = mtk.insert_title_row(t.rows["c"], "G")
     assert title.rows == [3]
-    empty = mtl.insert_empty_row(t.rows["a"], where="below", height=1.5)
+    empty = mtk.insert_empty_row(t.rows["a"], where="below", height=1.5)
     assert empty.rows == [2]
-    mtl.indent(t.rows["d"], 2)
+    mtk.indent(t.rows["d"], 2)
     assert t.spec.rows.levels == [0, 0, 0, 2]
 
 
 def test_multiindex_titles_stay_and_take_inserted_ones(draw):
     index = pd.MultiIndex.from_tuples([("Q", "b"), ("R", "c"), ("R", "d")])
     data = pd.DataFrame({"v": [1.0, 2.0, 3.0]}, index=index)
-    t, _, ax = draw(data, rows=mtl.title_rows)
+    t, _, ax = draw(data, rows=mtk.title_rows)
     # drawn: header, Q, b, R, c, d
     new = t.rows[[("R", "d")]].insert_title_row("Late")
     assert new.rows == [5]

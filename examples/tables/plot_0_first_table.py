@@ -2,13 +2,13 @@
 A table from a DataFrame
 ========================
 
-``mtl.table`` draws a DataFrame on an axes: the index becomes the row labels and the
+``mtk.table`` draws a DataFrame on an axes: the index becomes the row labels and the
 columns the header.
 
 The table shows the made-up visitors of five museums by season, in thousands.
 ``theme="report"`` draws rules above and below the header and at the bottom, aligns
 text left and numbers right, and formats the numbers. ``formats`` sets the display
-text of one column, here with ``mtl.fmt_percent``. ``t.frame`` adds a title and a
+text of one column, here with ``mtk.fmt_percent``. ``t.frame`` adds a title and a
 source line, and ``bold`` marks the busiest museum.
 """
 
@@ -16,7 +16,7 @@ source line, and ``bold`` marks the busiest museum.
 import matplotlib.pyplot as plt
 import pandas as pd
 
-import mpltablelayers as mtl
+import mpltablekit as mtk
 
 visitors = pd.DataFrame(
     {
@@ -31,11 +31,11 @@ visitors = pd.DataFrame(
 
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
-t = mtl.table(
+t = mtk.table(
     visitors,
     ax=ax,
     theme="report",
-    formats={"Change": mtl.fmt_percent(1, sign=True)},
+    formats={"Change": mtk.fmt_percent(1, sign=True)},
     bbox=(0, 0, 1, 1),
     fontsize=11,
 )
@@ -54,6 +54,6 @@ _ = plt.tight_layout()
 
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
-_ = mtl.table(visitors, ax=ax, bbox=(0, 0, 1, 1), fontsize=11)
+_ = mtk.table(visitors, ax=ax, bbox=(0, 0, 1, 1), fontsize=11)
 
 _ = plt.tight_layout()

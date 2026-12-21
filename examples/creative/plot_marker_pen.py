@@ -15,7 +15,7 @@ import numpy as np
 import pandas as pd
 from matplotlib.patches import Polygon
 
-import mpltablelayers as mtl
+import mpltablekit as mtk
 
 stops = ["Main Square", "Library", "Old Mill", "Hospital", "Lakeside", "Zoo"]
 minutes = np.array([0, 4, 9, 13, 18, 24])
@@ -54,9 +54,9 @@ def marker(selection, color="#f7e463", *, per="block", rng=None, **props):
             ],
             facecolor=color,
         )
-        layers.append(mtl.PatchLayer(part, band, **props))
+        layers.append(mtk.PatchLayer(part, band, **props))
     if len(layers) > 1:
-        mtl.LayerGroup(selection, layers, label="marker")
+        mtk.LayerGroup(selection, layers, label="marker")
     else:
         layers[0].set_label("marker")
     return selection
@@ -70,7 +70,7 @@ def marker(selection, color="#f7e463", *, per="block", rng=None, **props):
 
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
-t = mtl.table(timetable, ax=ax, bbox=(0, 0, 1, 0.9), edges="horizontal", fontsize=11)
+t = mtk.table(timetable, ax=ax, bbox=(0, 0, 1, 0.9), edges="horizontal", fontsize=11)
 t.cells[:, :].set(edgecolor="0.8")
 t.header[0].set(fontweight="bold")
 ax.set_title("Line 7, weekday mornings", loc="left", fontsize=12)
@@ -83,7 +83,7 @@ marker(t.labels[["Main Square", "Zoo"]], per="cell", rng=1)
 marker(get_on, rng=2)
 marker(get_off, rng=3)
 marker(t.labels["Hospital"] | change, "#9fd8a4", rng=4)
-mtl.add_connection(
+mtk.add_connection(
     get_on,
     change,
     xy=(0.5, 0.15),
@@ -93,7 +93,7 @@ mtl.add_connection(
     color="0.3",
     linewidth=1,
 )
-mtl.add_connection(
+mtk.add_connection(
     change,
     get_off,
     xy=(0.58, 0.15),
@@ -116,7 +116,7 @@ _ = plt.tight_layout()
 
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
-t = mtl.table(timetable, ax=ax, bbox=(0, 0, 0.78, 0.9), edges="horizontal", fontsize=11)
+t = mtk.table(timetable, ax=ax, bbox=(0, 0, 0.78, 0.9), edges="horizontal", fontsize=11)
 t.cells[:, :].set(edgecolor="0.8")
 t.header[0].set(fontweight="bold")
 ax.set_title("Late buses from the Library", loc="left", fontsize=12)

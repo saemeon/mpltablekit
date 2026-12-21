@@ -15,7 +15,7 @@ row. Rules frame the header and the body; there is no grid (G7).
 import matplotlib.pyplot as plt
 import pandas as pd
 
-import mpltablelayers as mtl
+import mpltablekit as mtk
 
 projects = pd.DataFrame(
     {
@@ -45,7 +45,7 @@ marks = {
 
 fig, ax = plt.subplots(figsize=(6.6, 4.5))
 ax.axis("off")
-t = mtl.table(
+t = mtk.table(
     projects,
     ax=ax,
     theme="report",

@@ -13,7 +13,7 @@ import matplotlib.pyplot as plt
 import pandas as pd
 from matplotlib.colors import TwoSlopeNorm
 
-import mpltablelayers as mtl
+import mpltablekit as mtk
 
 weather = pd.DataFrame(
     {
@@ -27,7 +27,7 @@ weather = pd.DataFrame(
 
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
-t = mtl.table(weather, ax=ax, bbox=(0, 0, 1, 1), fontsize=11)
+t = mtk.table(weather, ax=ax, bbox=(0, 0, 1, 1), fontsize=11)
 t.loc[:, :].heat(
     cmap="RdBu_r",
     norm=TwoSlopeNorm(0, vmin=-10, vmax=30),
@@ -53,11 +53,11 @@ readings = pd.DataFrame(
     },
     index=["Eastwick", "Fellside", "Redcliff", "Westmere", "Coldharbour"],
 )
-digits = dict.fromkeys(readings.columns, mtl.fmt_number(1))
+digits = dict.fromkeys(readings.columns, mtk.fmt_number(1))
 
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
-hl = mtl.table(readings, ax=ax, bbox=(0, 0, 1, 1), fontsize=11, formats=digits)
+hl = mtk.table(readings, ax=ax, bbox=(0, 0, 1, 1), fontsize=11, formats=digits)
 hl.loc[:, :].highlight_max(axis=0, facecolor="#f6d6d5")
 hl.loc[:, :].highlight_min(axis=0, facecolor="#e3eef8")
 # a negative pad draws the dashed line inside the cell, apart from its border
@@ -78,7 +78,7 @@ _ = plt.tight_layout()
 
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
-rows_hl = mtl.table(readings, ax=ax, bbox=(0, 0, 1, 1), fontsize=11, formats=digits)
+rows_hl = mtk.table(readings, ax=ax, bbox=(0, 0, 1, 1), fontsize=11, formats=digits)
 rows_hl.loc[:, :].highlight_max(axis=1, facecolor="#f6d6d5")
 rows_hl.loc[:, :].highlight_between(
     left=10, right=15, edgecolor="#4a7ab5", fill=False, linewidth=1.5

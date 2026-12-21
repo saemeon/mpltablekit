@@ -12,7 +12,7 @@ Data bars, icons, arrows, ratings and status
 import matplotlib.pyplot as plt
 import pandas as pd
 
-import mpltablelayers as mtl
+import mpltablekit as mtk
 
 league = pd.DataFrame(
     {
@@ -26,7 +26,7 @@ league = pd.DataFrame(
 
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
-t = mtl.table(league, ax=ax, bbox=(0, 0, 1, 1), fontsize=11)
+t = mtk.table(league, ax=ax, bbox=(0, 0, 1, 1), fontsize=11)
 t.loc[:, "Points"].data_bars(color="#e3eef8")
 t.loc[:, "Goal diff"].data_bars()
 t.loc[:, "Win %"].icons(
@@ -55,7 +55,7 @@ readings = pd.DataFrame(
 
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
-bars = mtl.table(readings, ax=ax, bbox=(0, 0, 1, 1), fontsize=11)
+bars = mtk.table(readings, ax=ax, bbox=(0, 0, 1, 1), fontsize=11)
 bars.loc[:, :].data_bars(vmin=-3, vmax=3, color="#a9c0dd")
 
 _ = plt.tight_layout()
@@ -78,7 +78,7 @@ trails = pd.DataFrame(
 
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
-walks = mtl.table(trails, ax=ax, header=mtl.booktabs, bbox=(0, 0, 1, 1), fontsize=11)
+walks = mtk.table(trails, ax=ax, header=mtk.booktabs, bbox=(0, 0, 1, 1), fontsize=11)
 walks.labels[:].set(ha="left")
 walks.cells[:, 1:].set(ha="left")
 

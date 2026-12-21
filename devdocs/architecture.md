@@ -2,8 +2,8 @@
 
 ## Public interface
 
-- Every public name is importable from `mpltablelayers`; modules are internal.
-- A public function whose first parameter is a selection or a table also exists as a method of the same name: `mtl.shade(sel)` is `sel.shade()`, `mtl.align_below(t, ax)` is `t.align_below(ax)`. The method is a one-line delegate that imports the module inside it. `tests/test_public_api.py` checks this. Exceptions: `selection_transform` (the property `Selection.transform`), `map_cells` (its first parameter is the layer) and the short `Table.plot` for `plot_column`. One method has no function: `Selection.map`, since `mtl.map` would shadow the builtin on a star import. (owner, 2026-12-18)
+- Every public name is importable from `mpltablekit`; modules are internal.
+- A public function whose first parameter is a selection or a table also exists as a method of the same name: `mtk.shade(sel)` is `sel.shade()`, `mtk.align_below(t, ax)` is `t.align_below(ax)`. The method is a one-line delegate that imports the module inside it. `tests/test_public_api.py` checks this. Exceptions: `selection_transform` (the property `Selection.transform`), `map_cells` (its first parameter is the layer) and the short `Table.plot` for `plot_column`. One method has no function: `Selection.map`, since `mtk.map` would shadow the builtin on a star import. (owner, 2026-12-18)
 
 The pandas Styler stays apart (owner, 2026-12-18): `styler.py` reads a Styler, `_styled.py` applies what it read through `Selection.set`. Selections (`where`), the layers and the highlight family do not import or know about the Styler.
 
@@ -25,7 +25,7 @@ Each verb has a natural mode, stated in one sentence ("Natural mode: ...") at th
 
 ## Selection engine and verbs (load-bearing, owner 2026-12-18)
 - The package is a selection engine plus verbs. The engine (`_select/`) turns a key into drawn cells: a frozen `Cells` of positions. `grid.Selection` subclasses `Cells`, binds it to a drawn table and adds a transform that follows the layout. Verbs (`set`, the layers, the chart links) act on a selection.
-- The engine imports pandas and numpy only, and nothing from the parent package, so it can become a package of its own (owner via chartbridge, 2026-12-18). `tests/test_select_engine.py` imports it with an empty stand-in for `mpltablelayers` and checks that no matplotlib module loads.
+- The engine imports pandas and numpy only, and nothing from the parent package, so it can become a package of its own (owner via chartbridge, 2026-12-18). `tests/test_select_engine.py` imports it with an empty stand-in for `mpltablekit` and checks that no matplotlib module loads.
 - Keys mirror pandas: labels, masks, functions of `t.data`, `pd.col` expressions. Where pandas has no answer (row-index levels, header levels) the engine extends the same vocabulary, not a new one.
 - Verbs see only positions, never keys; the engine never draws. A new way to select then works with every verb, and a new verb with every selection. The one shared rule for verbs is how they draw on a selection with gaps (`per=`).
 - Input adapters (the Styler) apply through public verbs (`Selection.set`); nothing in the engine or the verbs knows them.
@@ -77,7 +77,7 @@ sphinx-gallery (`docs/conf.py` → `sphinx_gallery_conf`) runs every `plot_*.py`
 
 | Example | Directory |
 |---|---|
-| A first table: `mtl.table`, `formats`, `t.artists`, cell texts | `examples/tables/` |
+| A first table: `mtk.table`, `formats`, `t.artists`, cell texts | `examples/tables/` |
 | Selections (`loc`, `iloc`, `cells`, `rows`, inserted rows, `transform`) | `examples/selections/` |
 | Header styles and layouts | `examples/headers/` |
 | Row labels and row styles | `examples/rows/` |
@@ -96,7 +96,7 @@ Every folder under `examples/` needs a `GALLERY_HEADER.rst`: sphinx-gallery leav
 ### Data and look (owner, 2026-12-18)
 - Use made-up, neutral data with varied themes (shop sales, city weather, a sports league, lab readings, random numbers from a seeded `rng`).
 - Thumbnails are cards of 400 x 280 px (aspect about 1.4). The thumbnail figure (the first, or the one named by `# sphinx_gallery_thumbnail_number = N`) has an aspect between 4:3 and 3:2, e.g. `figsize=(6, 4.2)`, and a small table (at most about 6 columns and 8 rows) that fills it. Show wide tables in a later figure.
-- An example is self-contained: copied alone, it runs. It imports only installed packages and top-level `mpltablelayers` names (`import mpltablelayers as mtl`), no helper module from `examples/` and no `mpltablelayers.<module>`. `tests/test_examples_self_contained.py` checks this.
+- An example is self-contained: copied alone, it runs. It imports only installed packages and top-level `mpltablekit` names (`import mpltablekit as mtk`), no helper module from `examples/` and no `mpltablekit.<module>`. `tests/test_examples_self_contained.py` checks this.
 - One look across sections: `fontsize=11` for a table that fills its figure (10 in multi-panel figures); a light shade `#e3eef8`, accent blue `#4a7ab5` and accent red `#c0504d`; grey `0.75` for plain bars; titles of code keys in monospace.
 - No example hides values by covering them (a black box or a span over the cells): in PDF and SVG the covered text stays in the file and can be copied. To leave a value out, leave it out of the data (`formats=`); the `span` docstring says so too. (owner, 2026-12-18)
 - An example should look finished: readable font size, no clipped text, little empty space around the table.
@@ -121,7 +121,7 @@ All text is reST, not Markdown: sphinx-gallery copies the docstring and the text
 import matplotlib.pyplot as plt
 import pandas as pd
 
-import mpltablelayers as mtl
+import mpltablekit as mtk
 
 # %%
 # Sub-heading

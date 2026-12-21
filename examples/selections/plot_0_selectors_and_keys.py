@@ -14,7 +14,7 @@ import pandas as pd
 from matplotlib.lines import Line2D
 from matplotlib.patches import ConnectionPatch, Ellipse, Rectangle
 
-import mpltablelayers as mtl
+import mpltablekit as mtk
 
 # %%
 # Three selectors
@@ -76,7 +76,7 @@ def legend(handles):
 fig = plt.figure(figsize=(6, 4.2))
 ax = fig.add_axes((0.02, 0.13, 0.96, 0.85))
 ax.axis("off")
-t = mtl.table(sales, ax=ax, bbox=(0, 0, 1, 1), fontsize=11, empty_cols=[2])
+t = mtk.table(sales, ax=ax, bbox=(0, 0, 1, 1), fontsize=11, empty_cols=[2])
 
 mark(ax, t.loc[("Kitchen", "Pans"), "Q2"], "C0")
 mark(ax, t.iloc[:, 0], "C1")
@@ -124,7 +124,7 @@ for ax, data, title in [
     (right, sales, "title and empty rows"),
 ]:
     ax.axis("off")
-    t = mtl.table(data, ax=ax, bbox=(0, 0, 1, 1), fontsize=10)
+    t = mtk.table(data, ax=ax, bbox=(0, 0, 1, 1), fontsize=10)
     mark(ax, t.loc[t.data.index[2], "Q2"], "C0")
     mark(ax, t.iloc[0, :], "C1")
     mark(ax, t.cells[3, 1], "C2")
@@ -161,7 +161,7 @@ matches = pd.DataFrame(
 fig = plt.figure(figsize=(6, 4.2))
 ax = fig.add_axes((0.02, 0.02, 0.96, 0.86))
 ax.axis("off")
-t = mtl.table(matches, ax=ax, bbox=(0, 0, 1, 1), fontsize=11)
+t = mtk.table(matches, ax=ax, bbox=(0, 0, 1, 1), fontsize=11)
 sel = t.loc[("Away", "Lynx"), ("Goals", "for")]
 mark(ax, sel, "C0")
 ax.set_title(
@@ -183,7 +183,7 @@ except ValueError as err:
 
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
-t = mtl.table(matches, ax=ax, bbox=(0, 0, 1, 1), fontsize=11)
+t = mtk.table(matches, ax=ax, bbox=(0, 0, 1, 1), fontsize=11)
 keys = {
     't.loc[("Home", "Hawks")]': (("Home", "Hawks"), "C0"),
     't.loc["Away", "Shots"]': (("Away", "Shots"), "C1"),
@@ -219,7 +219,7 @@ drinks = pd.DataFrame(
 
 fig, (ax, chart) = plt.subplots(1, 2, figsize=(6, 4.2), width_ratios=(3, 2))
 ax.axis("off")
-t = mtl.table(drinks, ax=ax, bbox=(0, 0.1, 1, 0.75), fontsize=11)
+t = mtk.table(drinks, ax=ax, bbox=(0, 0.1, 1, 0.75), fontsize=11)
 
 # a patch without a zorder sits above the cell fills and below the cell texts
 ax.add_patch(

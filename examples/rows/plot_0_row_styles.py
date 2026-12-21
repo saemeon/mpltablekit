@@ -16,7 +16,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-import mpltablelayers as mtl
+import mpltablekit as mtk
 
 index = pd.MultiIndex.from_tuples(
     [
@@ -38,15 +38,15 @@ league = pd.DataFrame(
     },
     index=index,
 )
-whole = dict.fromkeys(league.columns, mtl.fmt_number(0))
+whole = dict.fromkeys(league.columns, mtk.fmt_number(0))
 
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
-t = mtl.table(
+t = mtk.table(
     league,
     ax=ax,
-    header=mtl.plain_header,
-    rows=mtl.indented_rows,
+    header=mtk.plain_header,
+    rows=mtk.indented_rows,
     formats=whole,
     bbox=(0, 0, 1, 1),
     fontsize=11,
@@ -61,26 +61,26 @@ _ = plt.tight_layout()
 # ``label_columns`` draws one label column per level, each outer label once
 # at the top of its rows, as a pivot table does. The last ``RowStyle`` has a
 # wider indent, bold parent rows, shaded title rows and a half-height empty row.
-custom = mtl.RowStyle(
+custom = mtk.RowStyle(
     indent=2.0,
     parent_bold=True,
     title_props={"fontweight": "bold", "facecolor": "0.92"},
     empty_row_height=0.5,
 )
 styles = {
-    "indented_rows": mtl.indented_rows,
-    "title_rows": mtl.title_rows,
-    "label_columns": mtl.label_columns,
+    "indented_rows": mtk.indented_rows,
+    "title_rows": mtk.title_rows,
+    "label_columns": mtk.label_columns,
     "RowStyle(indent=2.0, ...)": custom,
 }
 fig, axs = plt.subplots(2, 2, figsize=(9, 6.6))
 for ax, (name, style) in zip(axs.flat, styles.items(), strict=True):
     ax.axis("off")
     ax.set_title(name, loc="left", fontsize=11, family="monospace")
-    t = mtl.table(
+    t = mtk.table(
         league,
         ax=ax,
-        header=mtl.plain_header,
+        header=mtk.plain_header,
         rows=style,
         formats=whole,
         bbox=(0, 0, 1, 0.94),
@@ -111,7 +111,7 @@ departures = pd.DataFrame(
 
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
-t = mtl.table(departures, ax=ax, bbox=(0, 0, 1, 1), fontsize=11, edges="open")
+t = mtk.table(departures, ax=ax, bbox=(0, 0, 1, 1), fontsize=11, edges="open")
 _ = t.rows[::2].set(facecolor="#e3eef8")
 t.header[0].rule("below")
 
@@ -125,7 +125,7 @@ _ = plt.tight_layout()
 
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
-t = mtl.table(departures, ax=ax, bbox=(0, 0, 1, 1), fontsize=11, edges="open")
+t = mtk.table(departures, ax=ax, bbox=(0, 0, 1, 1), fontsize=11, edges="open")
 in_block = np.arange(len(departures)) // 2 % 2 == 0
 _ = t.rows[in_block].set(facecolor="#e3eef8")
 t.header[0].rule("below")

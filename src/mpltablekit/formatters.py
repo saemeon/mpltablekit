@@ -82,7 +82,7 @@ def fmt_number(
     """Return a function that writes a number with fixed decimals.
 
     Use the function in the ``formats`` of `table`, or as a text in
-    `Selection.set`, e.g. ``t.loc[["Revenue"], :].set(text=mtl.fmt_number(1))``
+    `Selection.set`, e.g. ``t.loc[["Revenue"], :].set(text=mtk.fmt_number(1))``
     for a precision per row. A negative value starts with a true minus sign
     (U+2212) if ``rcParams["axes.unicode_minus"]`` is True when the value is
     written, else with a hyphen. A value that rounds to zero has no sign. A
@@ -120,10 +120,10 @@ def fmt_number(
 
     Examples
     --------
-    >>> import mpltablelayers as mtl
-    >>> mtl.fmt_number(1)(-1234.56)
+    >>> import mpltablekit as mtk
+    >>> mtk.fmt_number(1)(-1234.56)
     '−1,234.6'
-    >>> mtl.fmt_number(1, sign=True, thousands="'")(1234.56)
+    >>> mtk.fmt_number(1, sign=True, thousands="'")(1234.56)
     "+1'234.6"
     """
     formatter = _Formatter(
@@ -188,10 +188,10 @@ def fmt_percent(
 
     Examples
     --------
-    >>> import mpltablelayers as mtl
-    >>> mtl.fmt_percent(1)(0.125)
+    >>> import mpltablekit as mtk
+    >>> mtk.fmt_percent(1)(0.125)
     '12.5%'
-    >>> mtl.fmt_percent(1, scale=1, sign=True)(-3.04)
+    >>> mtk.fmt_percent(1, scale=1, sign=True)(-3.04)
     '−3.0%'
     """
     formatter = _Formatter(

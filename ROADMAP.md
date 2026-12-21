@@ -70,7 +70,7 @@ After 0.2 (owner, 2026-12-18). Besides the matplotlib figure, export a table to 
 #### Table outputs design
 done when: a design note in `devdocs/` names the targets, what each export covers, and the internal description of the table they read; approved by the owner
 - [ ] Outputs: chartir's M14 (log of applied verbs) deferred to the table outputs design; `Table.layers` with labels may cover most of it. Owner (2026-12-18).
-- [ ] Split (owner, 2026-12-19): mpltablelayers owns a public, versioned description of the table; the writers (HTML, Excel, Plotly `go.Table`, chartir Table node) live in mplbridge. mpltablelayers offers optional `Table.to_...()` methods that import mplbridge lazily, installed with an extra (`mpltablelayers[export]`); without it they raise naming the extra. The core never imports mplbridge.
+- [ ] Split (owner, 2026-12-19): mpltablelayers owns a public, versioned description of the table; the writers (HTML, Excel, Plotly `go.Table`, chartir Table node) live in mplbridge. mpltablelayers offers optional `Table.to_...()` methods that import mplbridge lazily, installed with an extra (`mpltablekit[export]`); without it they raise naming the extra. The core never imports mplbridge.
 - [ ] Scope (owner, 2026-12-18): an export covers structure and cell styling (headers, spans, title rows, notes, footnotes, `Selection.set` properties). Layers (brackets, connection lines, charts in cells, data bars) may be rudimentary or left out: going beyond other tools is why the library is built on matplotlib.
 - [ ] The internal description of the table (`TableSpec`, `HeaderLayout`, `RowLayout`, the recorded `set` properties and sizes) stores whatever an export can use.
 - [ ] Keep each cell's value next to its formatted text in that description, so an export writes numbers, not only strings (`t.data` holds the values today; the drawn texts sit in the cells). Request from the chartir design (2026-12-18): chartir reads a table as a node next to charts; its list of needs follows from the session "Tables in chartir with mpltablelayers" (`~/Git/chartbridge`).
@@ -84,7 +84,7 @@ done when: a design note in `devdocs/` names the targets, what each export cover
   - M7 column keys kept as given (holds today).
   - M8 footnotes as data: mark, text, cells.
   - M9 markup runs of each text (bold, italic, super/subscript, line breaks).
-  - M10 a gid on the table artist, or `gid=` on `mtl.table`.
+  - M10 a gid on the table artist, or `gid=` on `mtk.table`.
   - M11 linking cell axes and shapes to cells: out of scope for now.
   - M12 optional: a writer from a chartir Table back to an mpltablelayers Table.
   - M13 the 0.2 size record readable: each drawn row height and column width (points), font size, indent unit, table box in figure fractions, at the last draw.
@@ -92,9 +92,9 @@ done when: a design note in `devdocs/` names the targets, what each export cover
 - [ ] Candidates: HTML (pandas Styler or great_tables), Excel (openpyxl, merged cells for spans), Plotly `go.Table`/Dash (no multi-level headers), interactive grids (Dash AG Grid, Tabulator: data exploration, a different job). Model: busdayaxis, a small module per library on one shared core.
 
 ### First release (0.1)
-Goal (owner, 2026-12-18): a first release as fast as possible; minor releases may still break the API. The general-purpose table pieces live here. Decided: a table object built in steps, with `make_table` as a thin wrapper; keep the matplotlib, blume and plottable back ends; 0.1 holds all modules below. The gallery gets one section per module, each showing several configurations and use cases. Interface (owner, 2026-12-18): flat, everything public at the top level with clean names (e.g. `mtl.booktabs`, `mtl.expand_periods`), for discoverability; modules stay internal; the end goal, refactoring towards it is allowed. Design: `devdocs/design-table-object.md` (approved 2026-12-18); layers: `devdocs/brainstorm-layers.md` (accepted 2026-12-18). Name kept: mpltablelayers, tagline "Tables for matplotlib, built from layers".
+Goal (owner, 2026-12-18): a first release as fast as possible; minor releases may still break the API. The general-purpose table pieces live here. Decided: a table object built in steps, with `make_table` as a thin wrapper; keep the matplotlib, blume and plottable back ends; 0.1 holds all modules below. The gallery gets one section per module, each showing several configurations and use cases. Interface (owner, 2026-12-18): flat, everything public at the top level with clean names (e.g. `mtk.booktabs`, `mtk.expand_periods`), for discoverability; modules stay internal; the end goal, refactoring towards it is allowed. Design: `devdocs/design-table-object.md` (approved 2026-12-18); layers: `devdocs/brainstorm-layers.md` (accepted 2026-12-18). Name then: mpltablelayers (now mpltablekit), tagline "Tables for matplotlib, built from layers".
 
 ### Release
-- [ ] Q: Rename the package before 0.3.0? "Layers" describes its start (overlays on existing tables); it is now a table library (selection engine, verbs, formatters, frame, themes). A rename is cheapest while alpha and before chartir depends on it.
-  - options: keep `mpltablelayers` | `mpltables` | `mpllayertable` | `mpltablekit` | `tablefig` | other
-  - proposed: decide before 0.3.0; free on PyPI (2026-12-18): mpltables, tablefig, figtable, mpltab. Taken or near-taken: mpl-table, matplotlib-table (PyPI may refuse names too close to them, e.g. mpltable).
+- [ ] Rename to `mpltablekit` (owner, 2026-12-21), the parts outside the code (owner): rename the GitHub repo; add a trusted publisher for `mpltablekit` on PyPI; then change the web addresses in README, CONTRIBUTING, `docs/conf.py`, `pyproject.toml` and the changelog links (GitHub redirects repo links, but not the docs site `saemeon.github.io/mpltablelayers`). The PyPI badges in the README work after the first release.
+- [ ] A last `mpltablelayers` release on PyPI that points to `mpltablekit`, after `mpltablekit` 0.3.0 is out (owner).
+- [ ] Move the packages that use `mpltablelayers` to `mpltablekit` once 0.3.0 is out; they use 0.2.0 from PyPI until then.

@@ -1,7 +1,7 @@
 Gallery
 =======
 
-Examples of what mpltablelayers draws. The sections follow a tour: a first table,
+Examples of what mpltablekit draws. The sections follow a tour: a first table,
 selections of cells (by label, position or condition), header and row styles, layers,
 charts in cells, tables aligned to a chart, report tables, showcases (some with
 verbs of your own), and other table back ends. The last

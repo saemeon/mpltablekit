@@ -14,7 +14,7 @@ import numpy as np
 import pandas as pd
 from matplotlib.patches import Polygon
 
-import mpltablelayers as mtl
+import mpltablekit as mtk
 
 items = pd.DataFrame(
     {"Qty": [2, 1, 3, 1, 2], "Price": [2.40, 3.80, 1.20, 4.50, 2.90]},
@@ -39,9 +39,9 @@ def paper(selection, color="white", *, teeth=28, depth=0.015, pad=(14, 48), **pr
     top = np.column_stack([x, 1 - zig])
     bottom = np.column_stack([x[::-1], zig])
     sheet = Polygon(np.vstack([bottom, top]), facecolor=color, linewidth=0)
-    props.setdefault("zorder", mtl.FILL_ZORDER - 0.1)
+    props.setdefault("zorder", mtk.FILL_ZORDER - 0.1)
     props.setdefault("path_effects", [pe.withSimplePatchShadow((2, -2), alpha=0.2)])
-    layer = mtl.PatchLayer(selection, sheet, pad=pad, **props)
+    layer = mtk.PatchLayer(selection, sheet, pad=pad, **props)
     layer.set_label("paper")
     return selection
 
@@ -52,7 +52,7 @@ def paper(selection, color="white", *, teeth=28, depth=0.015, pad=(14, 48), **pr
 
 fig, ax = plt.subplots(figsize=(6, 4.2), facecolor="#d8d2c8")
 ax.axis("off")
-t = mtl.table(
+t = mtk.table(
     items,
     ax=ax,
     bbox=(0.2, 0.14, 0.6, 0.66),

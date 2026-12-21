@@ -2,8 +2,8 @@
 Layers on blume and plottable tables
 ====================================
 
-``mtl.table(..., backend="blume")`` draws the table with blume's ``Table``, and
-``mtl.Table.wrap`` gives a table that plottable drew selections. The layers work on
+``mtk.table(..., backend="blume")`` draws the table with blume's ``Table``, and
+``mtk.Table.wrap`` gives a table that plottable drew selections. The layers work on
 both.
 """
 
@@ -12,7 +12,7 @@ import matplotlib.pyplot as plt
 import pandas as pd
 from plottable import ColumnDefinition, Table
 
-import mpltablelayers as mtl
+import mpltablekit as mtk
 
 # %%
 # A blume table
@@ -34,11 +34,11 @@ weather = pd.DataFrame(
 
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
-t = mtl.table(
+t = mtk.table(
     weather,
     ax=ax,
     bbox=(0, 0.12, 1, 0.82),
-    header=mtl.booktabs,
+    header=mtk.booktabs,
     backend="blume",
     fontsize=11,
 )
@@ -52,7 +52,7 @@ _ = plt.tight_layout()
 # %%
 # A plottable table
 # -----------------
-# ``mtl.Table.wrap`` takes a table that plottable drew: drawn row 0 is plottable's
+# ``mtk.Table.wrap`` takes a table that plottable drew: drawn row 0 is plottable's
 # column-label row, drawn column 0 its index column, and ``loc`` takes the keys of
 # the DataFrame. plottable places its cells once, in data coordinates, so each
 # selection's ``transform`` maps onto them and ``shade``, ``outline``, ``rule``,
@@ -82,7 +82,7 @@ tab = Table(
         ColumnDefinition("Conceded", group="Goals"),
     ],
 )
-t = mtl.Table.wrap(tab)
+t = mtk.Table.wrap(tab)
 
 # A shade over the leader's row, a rounded box around the best attack, a rule
 # above the relegation place and an arrow at the most goals conceded.

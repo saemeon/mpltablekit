@@ -161,7 +161,7 @@ notes.md
 examples/output/
 
 # auto-generated version file (setuptools-scm)
-src/mpltablelayers/_version.py
+src/mpltablekit/_version.py
 
 # moved-aside local output (never deleted)
 tmp/

@@ -15,7 +15,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-import mpltablelayers as mtl
+import mpltablekit as mtk
 
 rng = np.random.default_rng(7)
 regions = ["North", "South", "East", "West", "Centre"]
@@ -29,7 +29,7 @@ report.loc["Total"] = report.sum()
 
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
-t = mtl.table(
+t = mtk.table(
     report,
     ax=ax,
     bbox=(0, 0.08, 1, 0.84),

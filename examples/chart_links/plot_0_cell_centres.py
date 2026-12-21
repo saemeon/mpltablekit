@@ -12,7 +12,7 @@ swatches in the colours of the lines, and an empty row or column holds a chart.
 import matplotlib.pyplot as plt
 import pandas as pd
 
-import mpltablelayers as mtl
+import mpltablekit as mtk
 
 # %%
 # A trend row and a column of totals
@@ -39,7 +39,7 @@ drawn = pd.concat([sales, pd.DataFrame(index=["Trend"], columns=sales.columns)])
 
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
-t = mtl.table(
+t = mtk.table(
     drawn,
     ax=ax,
     bbox=(0.04, 0, 0.96, 1),
@@ -104,7 +104,7 @@ rentals_drawn = rentals.reindex([*rentals.index, "_chart"])
 
 fig, ax_rent = plt.subplots(figsize=(6, 4.2))
 ax_rent.axis("off")
-t_rent = mtl.table(
+t_rent = mtk.table(
     rentals_drawn,
     ax=ax_rent,
     bbox=(0, 0, 1, 1),

@@ -15,7 +15,7 @@ import pandas as pd
 import pytest
 from matplotlib.colors import to_rgba
 
-import mpltablelayers as mtl
+import mpltablekit as mtk
 from tests.sizing import equal_columns
 
 matplotlib.use("Agg")
@@ -40,7 +40,7 @@ def draw():
         ax = fig.add_axes((0, 0, 1, 1))
         ax.axis("off")
         kwargs.setdefault("bbox", (0, 0, 1, 1))
-        t = mtl.table(data, ax=ax, **kwargs)
+        t = mtk.table(data, ax=ax, **kwargs)
         equal_columns(t)  # hand-computed grid of equal columns
         fig.canvas.draw()
         figures.append(fig)
@@ -115,7 +115,7 @@ def test_width_acts_on_whole_columns(draw):
 
 def test_empty_selection_sets_nothing(draw):
     t, _, _ = draw(PLAIN)
-    empty = mtl.Selection(t.spec, (), table=t)
+    empty = mtk.Selection(t.spec, (), table=t)
     assert empty.set(facecolor="red") is empty
 
 
@@ -133,7 +133,7 @@ def test_cell_edges_and_fill(draw):
 def test_pad_sets_the_cell_padding(draw):
     t, _, _ = draw(PLAIN)
     t.iloc[0, 0].set(pad=0.25)
-    assert t.artist[1, 1]._mtl_pad_em == 0.25
+    assert t.artist[1, 1]._mtk_pad_em == 0.25
 
 
 # --------------------------------------------------------------------------------------
@@ -219,7 +219,7 @@ def _span(ax, label):
     (text,) = [
         a
         for a in ax.get_children()
-        if a.get_gid() == "mtl-span-text" and a.get_text() == label
+        if a.get_gid() == "mtk-span-text" and a.get_text() == label
     ]
     return text
 
@@ -227,14 +227,14 @@ def _span(ax, label):
 def test_set_on_a_covered_cell_reaches_the_span_text(draw):
     # 4 drawn rows of 75 px (two header levels), 4 columns of 100 px; "A" spans
     # drawn columns 1-2 of row 0
-    t, fig, ax = draw(HEADED, header=mtl.booktabs, fontsize=10)
+    t, fig, ax = draw(HEADED, header=mtk.booktabs, fontsize=10)
     t.cells[0, 2].set(color="red")
     assert to_rgba(_span(ax, "A").get_color()) == to_rgba("red")
     assert _ink(fig, 105, 227, 295, 298, dark=False) is not None
 
 
 def test_span_text_va_top_follows_a_resize(draw):
-    t, fig, ax = draw(HEADED, header=mtl.booktabs, fontsize=10)
+    t, fig, ax = draw(HEADED, header=mtk.booktabs, fontsize=10)
     t.cells[0, 1:3].set(va="top")
     text = _span(ax, "A")
     for size in ((4, 3), (5, 4)):
@@ -252,9 +252,9 @@ def test_span_text_va_top_follows_a_resize(draw):
 
 def test_title_text_moves_right_and_up(draw):
     # drawn rows: header, P, a, title Q, b, c; the title row is row 3
-    t, fig, ax = draw(ROWS, rows=mtl.indented_rows, fontsize=10, edges="open")
+    t, fig, ax = draw(ROWS, rows=mtk.indented_rows, fontsize=10, edges="open")
     t.cells[3, :].set(ha="right", va="top")
-    (title,) = [a for a in ax.get_children() if a.get_gid() == "mtl-title-text"]
+    (title,) = [a for a in ax.get_children() if a.get_gid() == "mtk-title-text"]
     for size in ((4, 3), (5, 4)):
         fig.set_size_inches(*size)
         fig.canvas.draw()
@@ -270,7 +270,7 @@ def test_title_text_moves_right_and_up(draw):
 
 
 def test_visible_false_hides_header_texts_and_keeps_the_cells(draw):
-    t, fig, ax = draw(HEADED, header=mtl.booktabs, fontsize=10)
+    t, fig, ax = draw(HEADED, header=mtk.booktabs, fontsize=10)
     t.cells[0:2, :].set(visible=False)
     assert not _span(ax, "A").get_visible()
     assert not t.artist[1, 1].get_text().get_visible()
@@ -280,7 +280,7 @@ def test_visible_false_hides_header_texts_and_keeps_the_cells(draw):
 
 
 def test_span_text_keeps_a_set_font_size(draw):
-    t, fig, ax = draw(HEADED, header=mtl.booktabs, fontsize=10)
+    t, fig, ax = draw(HEADED, header=mtk.booktabs, fontsize=10)
     t.cells[0, 1].set(fontsize=14)
     t.artist.set_fontsize(8)
     fig.canvas.draw()
@@ -317,7 +317,7 @@ def test_styler_css_on_a_spanned_header_reaches_the_span_text(draw):
     styler = HEADED.style.map_index(
         lambda v: "color: #ff0000" if v == "A" else "", axis="columns", level=0
     )
-    _, _, ax = draw(styler, header=mtl.booktabs, fontsize=10)
+    _, _, ax = draw(styler, header=mtk.booktabs, fontsize=10)
     assert to_rgba(_span(ax, "A").get_color()) == to_rgba("#ff0000")
 
 
@@ -333,7 +333,7 @@ def wrapped():
     fig, ax = plt.subplots(figsize=(4, 3), dpi=100)
     data = pd.DataFrame({"a": [1.0, 2.0]}, index=pd.Index(["x", "y"], name="k"))
     tab = plottable.Table(data, ax=ax)
-    t = mtl.Table.wrap(tab)
+    t = mtk.Table.wrap(tab)
     fig.canvas.draw()
     yield t, tab
     plt.close(fig)

@@ -286,21 +286,21 @@ def _draw_header(
             box = Rectangle(
                 (0, 0), 1, 1, transform=sel.transform, fill=False,
                 linewidth=style.rule_width, zorder=HEADER_RULE_ZORDER, clip_on=False,
-                gid="mtl-header-box",
+                gid="mtk-header-box",
             )  # fmt: skip
             artists.append(ax.add_patch(box))
         if style.span_rules and span.width > 1 and span.level < n_levels - 1:
             artists.append(
                 _span_rule(
-                    ax, sel.transform, style, ref.get_fontsize(), "mtl-span-rule"
+                    ax, sel.transform, style, ref.get_fontsize(), "mtk-span-rule"
                 )
             )
 
     full = slice(None)
     rules = [
-        (style.top_rule, t.cells[0, full], 1, "mtl-top-rule"),
-        (style.header_rule, t.cells[n_levels - 1, full], 0, "mtl-header-rule"),
-        (style.bottom_rule, t.cells[n_rows - 1, full], 0, "mtl-bottom-rule"),
+        (style.top_rule, t.cells[0, full], 1, "mtk-top-rule"),
+        (style.header_rule, t.cells[n_levels - 1, full], 0, "mtk-header-rule"),
+        (style.bottom_rule, t.cells[n_rows - 1, full], 0, "mtk-bottom-rule"),
     ]
     for wanted, sel, y, gid in rules:
         if wanted:
@@ -311,7 +311,7 @@ def _draw_header(
         line = Line2D(
             [0, 0], [0, 1], transform=sel.transform, color="k",
             linewidth=style.rule_width, zorder=HEADER_RULE_ZORDER, clip_on=False,
-            gid="mtl-header-vline",
+            gid="mtk-header-vline",
         )  # fmt: skip
         artists.append(ax.add_line(line))
 
@@ -385,7 +385,7 @@ def _span_rule(
     return rule
 
 
-def _span_text(t: _table.Table, label: str, sel, gid: str = "mtl-span-text") -> Text:
+def _span_text(t: _table.Table, label: str, sel, gid: str = "mtk-span-text") -> Text:
     """Draw a text over the cells of a selection, as the text of each of them.
 
     It starts centred with the look of the first cell's text; `Selection.set` on
@@ -454,7 +454,7 @@ def _draw_rows(t: _table.Table, parts: Parts) -> list[Artist]:
     )
     for row, label, inserted in titles:
         sel = t.cells[row, :]
-        artists.append(_span_text(t, label, sel, gid="mtl-title-text"))
+        artists.append(_span_text(t, label, sel, gid="mtk-title-text"))
         props = dict(style.title_props)
         # an inserted title reads as a title in every row style, unless the
         # style sets its weight (owner, 2026-12-19)
@@ -479,7 +479,7 @@ def _draw_plain_rows(t: _table.Table, parts: Parts) -> list[Artist]:
     for row, label, inserted in zip(spec.title_rows(), titles, flags, strict=True):
         if inserted:
             sel = t.cells[row, :]
-            artists.append(_span_text(t, label, sel, gid="mtl-title-text"))
+            artists.append(_span_text(t, label, sel, gid="mtk-title-text"))
             sel.set(ha="left", **DEFAULT_TITLE_PROPS)
     if parts.draw_levels:
         draw_levels(t, parts)

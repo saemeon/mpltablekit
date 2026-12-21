@@ -29,7 +29,7 @@ def _parts(t: Table, verb: str) -> Parts:
     """Return what the table was drawn from; raise if the verb cannot change it."""
     parts = t._parts
     if parts is None:
-        msg = f"{verb} needs a table made by mtl.table, not a wrapped table"
+        msg = f"{verb} needs a table made by mtk.table, not a wrapped table"
         raise NotImplementedError(msg)
     if parts.row_style is not None and parts.row_style.mode == "columns":
         msg = (
@@ -105,7 +105,7 @@ def insert_row(
         msg = (
             f"insert rows before you style the table: {t._styled} came before "
             f"{verb}, which draws the grid again; call {verb} right after "
-            "mtl.table(), before set, bold, layers and add_* verbs"
+            "mtk.table(), before set, bold, layers and add_* verbs"
         )
         raise RuntimeError(msg)
     if getattr(t, "_alignment", None) is not None:

@@ -1,14 +1,14 @@
-[![PyPI](https://img.shields.io/pypi/v/mpltablelayers)](https://pypi.org/project/mpltablelayers/)
-[![Python](https://img.shields.io/pypi/pyversions/mpltablelayers)](https://pypi.org/project/mpltablelayers/)
+[![PyPI](https://img.shields.io/pypi/v/mpltablekit)](https://pypi.org/project/mpltablekit/)
+[![Python](https://img.shields.io/pypi/pyversions/mpltablekit)](https://pypi.org/project/mpltablekit/)
 [![Docs](https://img.shields.io/badge/docs-saemeon.github.io%2Fmpltablelayers-blue)](https://saemeon.github.io/mpltablelayers/)
 [![Tests](https://github.com/saemeon/mpltablelayers/actions/workflows/test.yml/badge.svg)](https://github.com/saemeon/mpltablelayers/actions/workflows/test.yml)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 
-# mpltablelayers
+# mpltablekit
 
 Tables for matplotlib, built from layers.
 
-mpltablelayers draws a pandas DataFrame as a matplotlib table. It reads
+mpltablekit draws a pandas DataFrame as a matplotlib table. It reads
 multi-level headers and indented row labels from the DataFrame's index. You select
 cells by label, position or condition, as in pandas, and put layers on them: shades,
 outlines, data bars, footnotes, brackets, notes, even small charts. Each layer is a plain
@@ -21,7 +21,7 @@ matplotlib artist that follows its cells when the figure changes size.
 ## Installation
 
 ```bash
-pip install mpltablelayers
+pip install mpltablekit
 ```
 
 ## Quick start
@@ -30,7 +30,7 @@ pip install mpltablelayers
 import matplotlib.pyplot as plt
 import pandas as pd
 
-import mpltablelayers as mtl
+import mpltablekit as mtk
 
 sales = pd.DataFrame(
     {"Q1": [120, 85, 64], "Q2": [135, 92, 58], "Q3": [128, 110, 71]},
@@ -39,7 +39,7 @@ sales = pd.DataFrame(
 
 fig, ax = plt.subplots(figsize=(4, 2))
 ax.axis("off")
-t = mtl.table(sales, ax=ax)
+t = mtk.table(sales, ax=ax)
 
 # Select by label, as DataFrame.loc, and shade the cells.
 t.loc["Cheese", :].shade(facecolor="#fde8d8")
@@ -56,14 +56,14 @@ plt.show()
 ## Example
 
 The table at the top, in a few lines. The column MultiIndex gives the two header
-levels, the row MultiIndex the title rows. Each line after `mtl.table` adds one
+levels, the row MultiIndex the title rows. Each line after `mtk.table` adds one
 layer.
 
 ```python
 import matplotlib.pyplot as plt
 import pandas as pd
 
-import mpltablelayers as mtl
+import mpltablekit as mtk
 
 # Sales of a made-up shop chain, in thousands
 sales = pd.DataFrame(
@@ -79,7 +79,7 @@ sales = pd.DataFrame(
 
 fig, ax = plt.subplots(figsize=(6, 3.2))
 ax.axis("off")
-t = mtl.table(sales, ax=ax, header=mtl.booktabs, rows=mtl.title_rows,
+t = mtk.table(sales, ax=ax, header=mtk.booktabs, rows=mtk.title_rows,
               bbox=(0, 0, 1, 1), fontsize=11)
 
 t.loc[:, ("Growth", "%")].data_bars()
@@ -97,7 +97,7 @@ plt.show()
   expressions), `t.iloc` (positions), `t.cells` (drawn cells), `t.rows`,
   `t.header` and `t.labels`. `sel.where(cond)` keeps the cells that meet a
   condition; `sel.set(...)` sets the look of the cells, their texts and rows.
-- **A table from a DataFrame:** `mtl.table(df, ax=ax)`. Header styles
+- **A table from a DataFrame:** `mtk.table(df, ax=ax)`. Header styles
   (`booktabs`, `boxed`, `grouped`) and row styles (`indented_rows`,
   `title_rows`) are presets; expanders such as `expand_periods` turn flat period
   or date columns into header levels.
@@ -113,12 +113,12 @@ plt.show()
   `align_beside` line a table up with a chart.
 - **Back ends:** matplotlib's own table, [blume](https://github.com/swfiua/blume)
   and [plottable](https://github.com/znstrider/plottable).
-- **Import from a pandas Styler:** `mtl.table(df.style...)` draws the fills, font
+- **Import from a pandas Styler:** `mtk.table(df.style...)` draws the fills, font
   weights, colours, alignment, formats and hidden rows of an existing Styler.
-  Install the `styler` extra (`pip install "mpltablelayers[styler]"`); pandas
+  Install the `styler` extra (`pip install "mpltablekit[styler]"`); pandas
   needs jinja2 for `.style`.
 
-Every function also exists as a method: `mtl.shade(sel)` is `sel.shade()`.
+Every function also exists as a method: `mtk.shade(sel)` is `sel.shade()`.
 A plain verb returns the selection, so verbs chain (`sel.shade().outline()`);
 an `add_*` verb returns what it adds. The layers stay in `t.layers` and
 `sel.layers`, e.g. `t.layers["shade"][-1]`.

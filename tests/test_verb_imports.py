@@ -11,9 +11,9 @@ from pathlib import Path
 
 import pytest
 
-import mpltablelayers
+import mpltablekit
 
-PACKAGE = Path(mpltablelayers.__file__).parent
+PACKAGE = Path(mpltablekit.__file__).parent
 
 # Modules whose public functions take a selection first.
 VERB_MODULES = [
@@ -67,7 +67,7 @@ EXCEPTIONS = {
 # Type aliases imported for annotations only, not part of the public interface.
 TYPING_ONLY = {"Pad"}
 
-PUBLIC = set(mpltablelayers.__all__)
+PUBLIC = set(mpltablekit.__all__)
 
 
 def _own_private_names(tree: ast.Module) -> set[str]:
@@ -113,8 +113,8 @@ def test_verb_module_uses_public_names_only(module):
 
 def test_every_verb_module_is_checked():
     # a public function with a selection first lives in a checked module
-    for name in mpltablelayers.__all__:
-        obj = getattr(mpltablelayers, name)
+    for name in mpltablekit.__all__:
+        obj = getattr(mpltablekit, name)
         if not inspect.isfunction(obj):
             continue
         params = list(inspect.signature(obj).parameters)

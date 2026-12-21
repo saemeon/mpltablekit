@@ -8,11 +8,11 @@ import numpy as np
 import pandas as pd
 import pytest
 
-import mpltablelayers.styler
+import mpltablekit.styler
 
 pytest.importorskip("jinja2", reason="pandas' Styler needs jinja2")
 
-CellStyle = mpltablelayers.styler.CellStyle
+CellStyle = mpltablekit.styler.CellStyle
 TURQUOISE = "#cae7ea"
 
 
@@ -27,7 +27,7 @@ def df():
 
 def read(styler):
     """Return `read_styler` of a Styler that sets only CSS the reader reads."""
-    return mpltablelayers.styler.read_styler(styler)
+    return mpltablekit.styler.read_styler(styler)
 
 
 # pandas internals
@@ -51,7 +51,7 @@ def test_the_private_styler_parts_that_the_reader_uses_still_exist(df):
 
 
 def test_the_reader_imports_only_pandas_and_the_standard_library():
-    tree = ast.parse(Path(mpltablelayers.styler.__file__).read_text(encoding="utf-8"))
+    tree = ast.parse(Path(mpltablekit.styler.__file__).read_text(encoding="utf-8"))
     names = {
         alias.name
         for node in ast.walk(tree)
@@ -66,8 +66,8 @@ def test_the_reader_imports_only_pandas_and_the_standard_library():
 
 
 def test_is_styler_tells_a_styler_from_its_frame(df):
-    assert mpltablelayers.styler.is_styler(df.style)
-    assert not mpltablelayers.styler.is_styler(df)
+    assert mpltablekit.styler.is_styler(df.style)
+    assert not mpltablekit.styler.is_styler(df)
 
 
 # cell styles
@@ -118,7 +118,7 @@ def test_css_the_reader_does_not_read_is_listed_and_warned(df):
         **{"font-size": "8pt", "border": "1px solid", "text-align": "justify"}
     )
     with pytest.warns(UserWarning) as caught:
-        styled = mpltablelayers.styler.read_styler(styler)
+        styled = mpltablekit.styler.read_styler(styler)
     # one warning per property, each naming it
     assert [str(w.message).split(": ", 1)[1] for w in caught] == list(styled.left_out)
     assert styled.left_out == (
@@ -264,11 +264,11 @@ def test_na_rep_stands_in_the_data(df):
 )
 def test_body_alignment(df, subset, expected):
     styled = read(df.style.set_properties(subset=subset, **{"text-align": "left"}))
-    assert mpltablelayers.styler.body_alignment(styled) == expected
+    assert mpltablekit.styler.body_alignment(styled) == expected
 
 
 def test_body_alignment_without_text_align(df):
-    assert mpltablelayers.styler.body_alignment(read(df.style)) == (None, False)
+    assert mpltablekit.styler.body_alignment(read(df.style)) == (None, False)
 
 
 @pytest.mark.parametrize(
@@ -301,7 +301,7 @@ def test_body_alignment_without_text_align(df):
     ],
 )
 def test_rectangles_group_equal_cells(cells, shape, expected):
-    found = mpltablelayers.styler.rectangles(cells, shape)
+    found = mpltablekit.styler.rectangles(cells, shape)
     assert set(found) == expected
     assert len(found) == len(expected)
 
@@ -321,7 +321,7 @@ def test_rectangles_group_equal_cells(cells, shape, expected):
     ],
 )
 def test_css_colours_become_hex(css, hex_color):
-    assert mpltablelayers.styler.css_color(css) == hex_color
+    assert mpltablekit.styler.css_color(css) == hex_color
 
 
 # decimals
@@ -344,7 +344,7 @@ def test_css_colours_become_hex(css, hex_color):
     ],
 )
 def test_value_decimals(value, decimals):
-    assert mpltablelayers.styler.value_decimals(value) == decimals
+    assert mpltablekit.styler.value_decimals(value) == decimals
 
 
 @pytest.mark.parametrize(
@@ -352,18 +352,18 @@ def test_value_decimals(value, decimals):
     [("1.50", 2), ("1'234.5", 1), ("12 %", 0), ("–", None), ("1,234", 0)],
 )
 def test_text_decimals(text, decimals):
-    assert mpltablelayers.styler.text_decimals(text) == decimals
+    assert mpltablekit.styler.text_decimals(text) == decimals
 
 
 def test_cell_decimals_take_the_texts_of_format(df):
     styled = read(df.style.format(precision=2))
-    found = mpltablelayers.styler.cell_decimals(styled.data, styled.texts)
+    found = mpltablekit.styler.cell_decimals(styled.data, styled.texts)
     assert found == [[2, 2, 2], [2, 2, None], [2, 2, 2]]
 
 
 def test_cell_decimals_of_whole_floats_are_as_drawn():
     data = pd.DataFrame([[1.0, 2.0], [1.5, 2]], dtype=object)
-    assert mpltablelayers.styler.cell_decimals(data) == [[1, 1], [1, 0]]
+    assert mpltablekit.styler.cell_decimals(data) == [[1, 1], [1, 0]]
 
 
 # markup
@@ -418,7 +418,7 @@ MARKUP = [
 
 @pytest.mark.parametrize(("text", "expected"), MARKUP, ids=[t for t, _ in MARKUP])
 def test_text_runs(text, expected):
-    runs = mpltablelayers.styler.text_runs(text)
+    runs = mpltablekit.styler.text_runs(text)
     assert [(r.text, r.bold, r.italic, r.script) for r in runs] == expected
 
 
@@ -434,7 +434,7 @@ def test_text_runs(text, expected):
     ],
 )
 def test_html_markup_becomes_mathtext(text, drawn):
-    assert mpltablelayers.styler.to_mathtext(text) == drawn
+    assert mpltablekit.styler.to_mathtext(text) == drawn
 
 
 @pytest.mark.parametrize(
@@ -447,5 +447,5 @@ def test_html_markup_becomes_mathtext(text, drawn):
     ],
 )
 def test_has_markup_and_unknown_tags(text, markup, unknown):
-    assert mpltablelayers.styler.has_markup(text) is markup
-    assert mpltablelayers.styler.unknown_tags(text) == unknown
+    assert mpltablekit.styler.has_markup(text) is markup
+    assert mpltablekit.styler.unknown_tags(text) == unknown

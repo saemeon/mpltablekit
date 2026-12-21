@@ -1,5 +1,5 @@
 [project]
-name = "mpltablelayers"
+name = "mpltablekit"
 dynamic = ["version"]
 description = "Tables for matplotlib, built from layers"
 keywords = ["matplotlib", "table", "matplotlib-table"]
@@ -55,16 +55,16 @@ requires = ["setuptools>=61.0", "wheel", "setuptools-scm>=8.0"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools_scm]
-write_to = "src/mpltablelayers/_version.py"
+write_to = "src/mpltablekit/_version.py"
 version_scheme = "post-release"
 local_scheme = "no-local-version"
 
 [tool.setuptools.dynamic]
-version = { attr = "mpltablelayers._version.__version__" }
+version = { attr = "mpltablekit._version.__version__" }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "--cov=src/mpltablelayers --cov-report=term-missing"
+addopts = "--cov=src/mpltablekit --cov-report=term-missing"
 
 [tool.ty.src]
 include = ["src"]
@@ -75,7 +75,7 @@ unresolved-import = "warn"
 [tool.ruff]
 line-length = 88
 target-version = "py311"
-exclude = ["src/mpltablelayers/_version.py"]
+exclude = ["src/mpltablekit/_version.py"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "N", "W", "UP"]

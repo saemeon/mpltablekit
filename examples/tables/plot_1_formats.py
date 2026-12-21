@@ -3,7 +3,7 @@ Formats, themes and the added artists
 =====================================
 
 ``formats`` sets the display text of each data column, with a format string, a
-function or ``mtl.fmt_number`` and ``mtl.fmt_percent``; ``na_rep`` gives missing
+function or ``mtk.fmt_number`` and ``mtk.fmt_percent``; ``na_rep`` gives missing
 values a symbol. ``theme="report"`` formats and aligns a plain DataFrame in one
 argument, cell texts in ``$...$`` are drawn as mathtext, and ``t.artists`` lists
 what the styles and layers added.
@@ -15,7 +15,7 @@ import numpy as np
 import pandas as pd
 from matplotlib.patches import Patch
 
-import mpltablelayers as mtl
+import mpltablekit as mtk
 
 # %%
 # Number formats
@@ -35,15 +35,15 @@ shops = pd.DataFrame(
 
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
-t = mtl.table(
+t = mtk.table(
     shops,
     ax=ax,
-    header=mtl.booktabs,
+    header=mtk.booktabs,
     formats={
-        "Sales": mtl.fmt_number(1),
-        "Change": mtl.fmt_percent(1, sign=True),
-        "Margin": mtl.fmt_percent(1),
-        "Visitors": mtl.fmt_number(0),
+        "Sales": mtk.fmt_number(1),
+        "Change": mtk.fmt_percent(1, sign=True),
+        "Margin": mtk.fmt_percent(1),
+        "Visitors": mtk.fmt_number(0),
     },
     na_rep="[x]",
     bbox=(0, 0, 1, 1),
@@ -80,14 +80,14 @@ figures["Change"] = figures["2025"] - figures["2024"]
 
 fig, ax = plt.subplots(figsize=(5, 3.4))
 ax.axis("off")
-t = mtl.table(figures, ax=ax, header=mtl.booktabs, bbox=(0, 0, 1, 1), fontsize=11)
+t = mtk.table(figures, ax=ax, header=mtk.booktabs, bbox=(0, 0, 1, 1), fontsize=11)
 t.labels[:].set(ha="left")
 t.header[0, :].set(ha="right")
 # German separators: a dot for thousands and a comma as the decimal mark.
 german = {"thousands": ".", "decimal": ","}
 for name, decimals in zip(figures.index, [2, 2, 0, 1, 0], strict=True):
-    t.loc[[name], ["2024", "2025"]].set(text=mtl.fmt_number(decimals, **german))
-    t.loc[[name], ["Change"]].set(text=mtl.fmt_number(decimals, sign=True, **german))
+    t.loc[[name], ["2024", "2025"]].set(text=mtk.fmt_number(decimals, **german))
+    t.loc[[name], ["Change"]].set(text=mtk.fmt_number(decimals, sign=True, **german))
 
 _ = plt.tight_layout()
 
@@ -115,7 +115,7 @@ stores.columns = pd.MultiIndex.from_tuples(
 
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
-mtl.table(stores, ax=ax, bbox=(0, 0, 1, 1), fontsize=11)
+mtk.table(stores, ax=ax, bbox=(0, 0, 1, 1), fontsize=11)
 
 _ = plt.tight_layout()
 
@@ -131,7 +131,7 @@ _ = plt.tight_layout()
 
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
-mtl.table(stores, ax=ax, theme="report", bbox=(0, 0, 1, 1), fontsize=11)
+mtk.table(stores, ax=ax, theme="report", bbox=(0, 0, 1, 1), fontsize=11)
 
 _ = plt.tight_layout()
 
@@ -156,11 +156,11 @@ formulas = pd.DataFrame(
 
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
-t = mtl.table(
+t = mtk.table(
     formulas,
     ax=ax,
-    header=mtl.booktabs,
-    rows=mtl.indented_rows,
+    header=mtk.booktabs,
+    rows=mtk.indented_rows,
     bbox=(0, 0, 1, 1),
     fontsize=11,
     cellLoc="center",
@@ -200,11 +200,11 @@ league_formats = {"Win rate": "{:.0%}", "Goal diff.": lambda v: f"{v:+d}"}
 
 def draw_league(ax):
     """Draw the league table with title rows, booktabs rules and two layers."""
-    t = mtl.table(
+    t = mtk.table(
         league,
         ax=ax,
-        header=mtl.booktabs,
-        rows=mtl.title_rows,
+        header=mtk.booktabs,
+        rows=mtk.title_rows,
         formats=league_formats,
         bbox=(0, 0, 1, 1),
         fontsize=11,

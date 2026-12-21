@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-import mpltablelayers as mtl
+import mpltablekit as mtk
 from tests.sizing import equal_columns
 
 matplotlib.use("Agg")
@@ -26,7 +26,7 @@ def test_fontsize_turns_auto_font_size_off(backend):
     ax = fig.add_axes((0, 0, 1, 1))
     # a long text in a narrow column: auto font size would shrink every cell
     data = pd.DataFrame({"a": [1, 2], "b": ["a long text to fit in a cell", "x"]})
-    t = mtl.table(data, ax=ax, bbox=(0, 0, 1, 1), fontsize=11, backend=backend)
+    t = mtk.table(data, ax=ax, bbox=(0, 0, 1, 1), fontsize=11, backend=backend)
     equal_columns(t)  # hand-computed grid of equal columns
     fig.canvas.draw()
     sizes = {cell.get_text().get_fontsize() for cell in t.artist.get_celld().values()}
@@ -43,7 +43,7 @@ def blume_drawn():
     fig = plt.figure(figsize=(4, 3), dpi=100)
     ax = fig.add_axes((0, 0, 1, 1))
     data = pd.DataFrame({"a": [1.0, 2.0], "b": [3.0, None]}, index=["x", "y"])
-    t = mtl.table(data, ax=ax, bbox=(0, 0, 1, 1), backend="blume")
+    t = mtk.table(data, ax=ax, bbox=(0, 0, 1, 1), backend="blume")
     equal_columns(t)  # hand-computed grid of equal columns
     fig.canvas.draw()
     yield t, fig, ax
@@ -86,7 +86,7 @@ def test_blume_header_style_draws(blume_drawn):
     _, fig, _ = blume_drawn
     ax = fig.add_axes((0, 0, 1, 1))
     data = pd.DataFrame({"a": [1.0], "b": [2.0]}, index=["x"])
-    t = mtl.table(data, ax=ax, header=mtl.booktabs, backend="blume")
+    t = mtk.table(data, ax=ax, header=mtk.booktabs, backend="blume")
     fig.canvas.draw()
     assert t.backend.cell(0, 1).visible_edges == ""
 
@@ -94,7 +94,7 @@ def test_blume_header_style_draws(blume_drawn):
 def test_table_rejects_unknown_backend():
     fig, ax = plt.subplots()
     with pytest.raises(ValueError, match="'plottable'"):
-        mtl.table(pd.DataFrame({"a": [1]}), ax=ax, backend="plottable")
+        mtk.table(pd.DataFrame({"a": [1]}), ax=ax, backend="plottable")
     plt.close(fig)
 
 
@@ -112,7 +112,7 @@ def wrapped():
         index=pd.Index(["x", "y", "z"], name="k"),
     )
     tab = plottable.Table(data, ax=ax)
-    t = mtl.Table.wrap(tab)
+    t = mtk.Table.wrap(tab)
     fig.canvas.draw()
     yield t, tab, fig
     plt.close(fig)
@@ -143,7 +143,7 @@ def test_wrap_maps_loc_iloc_and_cells_to_plottable_cells(wrapped):
 
 def test_wrap_rejects_other_tables():
     with pytest.raises(TypeError, match="plottable.Table"):
-        mtl.Table.wrap(object())
+        mtk.Table.wrap(object())
 
 
 def test_plottable_shade_covers_cell_before_and_after_resize(wrapped):

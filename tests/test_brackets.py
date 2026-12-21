@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-import mpltablelayers as mtl
+import mpltablekit as mtk
 from tests.sizing import equal_columns
 
 matplotlib.use("Agg")
@@ -24,7 +24,7 @@ def drawn():
     ax = fig.add_axes((0, 0, 1, 1))
     ax.axis("off")
     data = pd.DataFrame({"a": [1.0, 2.0], "b": [3.0, 4.0]}, index=["x", "y"])
-    t = mtl.table(data, ax=ax, bbox=(0, 0, 1, 1))
+    t = mtk.table(data, ax=ax, bbox=(0, 0, 1, 1))
     equal_columns(t)  # hand-computed grid of equal columns
     fig.canvas.draw()
     yield t, fig
@@ -52,7 +52,7 @@ def _points(line):
 @pytest.mark.parametrize("scale", [1, 2])
 def test_bracket_right_of_column_spans_its_rows(drawn, scale):
     t, fig = drawn
-    group = mtl.add_bracket(t.loc[:, "b"], "right", pad=3, depth=5)
+    group = mtk.add_bracket(t.loc[:, "b"], "right", pad=3, depth=5)
     if scale == 2:
         _resize(fig)
     # column b ends at x = W; its body rows span y = 0 .. 2/3 H
@@ -63,7 +63,7 @@ def test_bracket_right_of_column_spans_its_rows(drawn, scale):
 
 def test_bracket_arms_point_at_the_cells(drawn):
     t, _ = drawn
-    group = mtl.add_bracket(t.loc[:, "b"], "right", pad=3, depth=5)
+    group = mtk.add_bracket(t.loc[:, "b"], "right", pad=3, depth=5)
     xy = _points(group.layers[0].artist)
     # first and last points are the arm tips, next to the cells
     np.testing.assert_allclose(xy[[0, -1], 0], W + 3 * PT)
@@ -81,14 +81,14 @@ def test_bracket_arms_point_at_the_cells(drawn):
 )
 def test_bracket_on_each_side(drawn, side, expected):
     t, fig = drawn
-    group = mtl.add_bracket(t.loc[:, "a"], side, pad=3, depth=5)
+    group = mtk.add_bracket(t.loc[:, "a"], side, pad=3, depth=5)
     np.testing.assert_allclose(_extent(group.layers[0].artist, fig), expected)
 
 
 def test_bracket_outside_sits_at_the_table_edge(drawn):
     t, fig = drawn
     # column a starts at W/3; the table, label column included, at 0
-    group = mtl.add_bracket(t.loc[:, "a"], "left", outside=True, pad=3, depth=5)
+    group = mtk.add_bracket(t.loc[:, "a"], "left", outside=True, pad=3, depth=5)
     expected = (-8 * PT, 0, -3 * PT, 2 / 3 * H)
     np.testing.assert_allclose(_extent(group.layers[0].artist, fig), expected)
 
@@ -96,7 +96,7 @@ def test_bracket_outside_sits_at_the_table_edge(drawn):
 @pytest.mark.parametrize("scale", [1, 2])
 def test_bracket_label_beside_the_spine(drawn, scale):
     t, fig = drawn
-    group = mtl.add_bracket(t.loc[:, "b"], "right", "sum", pad=3, depth=5, labelpad=4)
+    group = mtk.add_bracket(t.loc[:, "b"], "right", "sum", pad=3, depth=5, labelpad=4)
     if scale == 2:
         _resize(fig)
     x0, y0, _, y1 = _extent(group.layers[1].artist, fig)
@@ -107,13 +107,13 @@ def test_bracket_label_beside_the_spine(drawn, scale):
 
 def test_bracket_without_text_has_no_label(drawn):
     t, _ = drawn
-    group = mtl.add_bracket(t.loc[:, "b"], "right")
+    group = mtk.add_bracket(t.loc[:, "b"], "right")
     assert len(group.layers) == 1
 
 
 def test_bracket_line_props_and_textprops(drawn):
     t, _ = drawn
-    group = mtl.add_bracket(
+    group = mtk.add_bracket(
         t.loc[:, "b"], text="n", color="red", linewidth=2, textprops={"color": "blue"}
     )
     line, label = (layer.artist for layer in group.layers)
@@ -124,7 +124,7 @@ def test_bracket_line_props_and_textprops(drawn):
 
 def test_bracket_remove_takes_its_artists_off(drawn):
     t, fig = drawn
-    group = mtl.add_bracket(t.loc[:, "b"], text="sum")
+    group = mtk.add_bracket(t.loc[:, "b"], text="sum")
     artists = list(group.artists)
     group.remove()
     assert all(a.axes is None and a.figure is None for a in artists)
@@ -138,7 +138,7 @@ def test_bracket_remove_takes_its_artists_off(drawn):
 def test_bracket_rejects_unknown_side_and_kind(drawn, kwargs, match):
     t, _ = drawn
     with pytest.raises(ValueError, match=match):
-        mtl.add_bracket(t.loc[:, "b"], **kwargs)
+        mtk.add_bracket(t.loc[:, "b"], **kwargs)
 
 
 # Curly braces
@@ -147,7 +147,7 @@ def test_bracket_rejects_unknown_side_and_kind(drawn, kwargs, match):
 @pytest.mark.parametrize("scale", [1, 2])
 def test_brace_spans_rows_and_tip_is_outermost(drawn, scale):
     t, fig = drawn
-    group = mtl.add_bracket(t.loc[:, "b"], "right", kind="curly", pad=3, depth=6)
+    group = mtk.add_bracket(t.loc[:, "b"], "right", kind="curly", pad=3, depth=6)
     if scale == 2:
         _resize(fig)
     w, h = scale * W, scale * H
@@ -163,7 +163,7 @@ def test_brace_spans_rows_and_tip_is_outermost(drawn, scale):
 @pytest.mark.parametrize("scale", [1, 2])
 def test_brace_curls_keep_their_size_in_points(drawn, scale):
     t, fig = drawn
-    group = mtl.add_bracket(t.loc[:, "b"], "right", kind="curly", pad=3, depth=6)
+    group = mtk.add_bracket(t.loc[:, "b"], "right", kind="curly", pad=3, depth=6)
     if scale == 2:
         _resize(fig)
     xy = _points(group.layers[0].artist)
@@ -180,7 +180,7 @@ def test_brace_curls_keep_their_size_in_points(drawn, scale):
 @pytest.mark.parametrize("scale", [1, 2])
 def test_badge_box_starts_offset_points_right_of_the_cell(drawn, scale):
     t, fig = drawn
-    layer = mtl.add_badge(t.loc["x", "a"], "new", offset=2)  # drawn (1, 1)
+    layer = mtk.add_badge(t.loc["x", "a"], "new", offset=2)  # drawn (1, 1)
     if scale == 2:
         _resize(fig)
     fig.canvas.draw()
@@ -192,8 +192,8 @@ def test_badge_box_starts_offset_points_right_of_the_cell(drawn, scale):
 
 def test_badge_above_and_inside(drawn):
     t, fig = drawn
-    above = mtl.add_badge(t.loc["x", "a"], "a", side="above", offset=1)
-    inside = mtl.add_badge(t.loc["x", "a"], "i", side="left", offset=-2)
+    above = mtk.add_badge(t.loc["x", "a"], "a", side="above", offset=1)
+    inside = mtk.add_badge(t.loc["x", "a"], "i", side="left", offset=-2)
     fig.canvas.draw()
     _, y0, _, _ = _extent(above.artist.get_bbox_patch(), fig)
     np.testing.assert_allclose(y0, 2 / 3 * H + 1 * PT, atol=0.5)
@@ -203,14 +203,14 @@ def test_badge_above_and_inside(drawn):
 
 def test_badge_takes_a_box_of_its_own(drawn):
     t, _ = drawn
-    layer = mtl.add_badge(t.loc["x", "a"], "rev.", bbox={"facecolor": "red"})
+    layer = mtk.add_badge(t.loc["x", "a"], "rev.", bbox={"facecolor": "red"})
     assert layer.artist.get_bbox_patch().get_facecolor()[:3] == (1, 0, 0)
 
 
 def test_selection_delegates(drawn):
     t, _ = drawn
-    assert isinstance(t.loc[:, "b"].add_bracket("right"), mtl.LayerGroup)
-    assert isinstance(t.loc["x", "a"].add_badge("new"), mtl.TextLayer)
+    assert isinstance(t.loc[:, "b"].add_bracket("right"), mtk.LayerGroup)
+    assert isinstance(t.loc["x", "a"].add_badge("new"), mtk.TextLayer)
 
 
 def _ink(fig, rgb):

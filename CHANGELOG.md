@@ -15,10 +15,10 @@ Before 1.0, a minor release can break the API.
   `matplotlib.offsetbox` box, drawn in the cell as `CellContent`, or None to
   leave the cell. With `pass_cell=True`, `func` gets the cell, a selection of
   one cell, and acts on it with the verbs. Missing values are passed too, as in
-  pandas; `na_action="ignore"` skips them. A method only: there is no `mtl.map`.
+  pandas; `na_action="ignore"` skips them. A method only: there is no `mtk.map`.
 - `apply(sel, func, axis=0, **kwargs)`: calls `func` on each column (0), each
   row (1) or the whole selection (None), as `Styler.apply`, but with a
-  `Selection`, so `func` can use every verb: `sel.apply(mtl.data_bars)` gives
+  `Selection`, so `func` can use every verb: `sel.apply(mtk.data_bars)` gives
   each column its own scale.
 - `add_content(sel, box)`: draws a `matplotlib.offsetbox` box in a cell in place
   of its text and returns the `CellContent` layer.
@@ -95,9 +95,9 @@ Before 1.0, a minor release can break the API.
   `set(color=)`. Each takes a value, a mapping of cell values (a missing key
   leaves the cell unchanged) or a function of the cell value, and returns the
   selection. `bold(False)` and `italic(False)` undo.
-- `mtl.ratings` (and `Selection.ratings`) shows each cell's number as a row
+- `mtk.ratings` (and `Selection.ratings`) shows each cell's number as a row
   of symbols, e.g. ★★★☆☆, with whole, half or finer steps; with `scale=1`, one
-  symbol per level (○◐●). `mtl.status` (and `Selection.status`) marks each
+  symbol per level (○◐●). `mtk.status` (and `Selection.status`) marks each
   cell by its category with a symbol and a colour before its word, or the
   symbol alone. Both write the cell text, so the column fits the symbols.
 - `Cells`, the selection engine's set of drawn cells, is public;
@@ -181,6 +181,10 @@ Before 1.0, a minor release can break the API.
 
 ### Changed
 
+- The package is renamed from `mpltablelayers` to `mpltablekit`, imported as
+  `import mpltablekit as mtk`. Install `mpltablekit` and change the import; the
+  public names are the same. The last release under the old name is 0.2.0. The
+  gids of the drawn parts start with `mtk-` instead of `mtl-`.
 - `Selection.set` with a function, and `map_cells`, now call the function on
   missing values too (`na_action=None`), as `DataFrame.map`; before, they
   skipped them. So do `bold`, `italic` and `color` with a function. Pass

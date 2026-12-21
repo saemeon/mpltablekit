@@ -6,7 +6,7 @@ import pandas as pd
 import pytest
 from matplotlib.colors import to_rgba
 
-import mpltablelayers as mtl
+import mpltablekit as mtk
 
 matplotlib.use("Agg")
 
@@ -26,7 +26,7 @@ def frame():
 def _table(data):
     fig, ax = plt.subplots()
     ax.axis("off")
-    t = mtl.table(data, ax=ax)
+    t = mtk.table(data, ax=ax)
     return t
 
 
@@ -93,7 +93,7 @@ def test_ratings_refuses_bad_arguments(frame, kwargs, match):
 def test_status_symbol_word_and_colour(frame):
     t = _table(frame)
     sel = t.loc[:, ["state"]]
-    out = mtl.status(sel, {"Done": "✓", "Late": ("■", "#c0504d")})
+    out = mtk.status(sel, {"Done": "✓", "Late": ("■", "#c0504d")})
     assert out is sel
     assert sel.texts == [
         "✓  Done",
@@ -117,7 +117,7 @@ def test_status_symbol_word_and_colour(frame):
 
 
 def test_status_replaces_word_and_uses_shown_text(frame):
-    t = mtl.table(frame, formats={"state": str.upper})
+    t = mtk.table(frame, formats={"state": str.upper})
     sel = t.loc[["a", "b"], ["state"]]
     sel.status({"Done": "✓", "Late": "■"}, sep=" ", fontweight="bold")
     assert sel.texts == ["✓ DONE", "■ LATE"]

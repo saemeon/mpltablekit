@@ -7,8 +7,8 @@ Drawn columns: 0 label, 1 (2025, Q1), 2 (2025, Q2), 3 empty, 4 (2026, Q1).
 import pandas as pd
 import pytest
 
-from mpltablelayers._select import keys
-from mpltablelayers._select.spec import TableSpec
+from mpltablekit._select import keys
+from mpltablekit._select.spec import TableSpec
 from tests.layouts import RowLayout, example_frame, example_layouts
 
 

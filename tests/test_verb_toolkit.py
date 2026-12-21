@@ -6,7 +6,7 @@ import pandas as pd
 import pytest
 from matplotlib.lines import Line2D
 
-import mpltablelayers as mtl
+import mpltablekit as mtk
 
 matplotlib.use("Agg")
 
@@ -18,7 +18,7 @@ def t():
     data = pd.DataFrame(
         {"a": [1, 2, 3], "b": [4, 5, 6], "c": [7, 8, 9]}, index=["x", "y", "z"]
     )
-    table = mtl.table(data, ax=ax, bbox=(0, 0, 1, 1))
+    table = mtk.table(data, ax=ax, bbox=(0, 0, 1, 1))
     yield table
     plt.close(fig)
 
@@ -32,7 +32,7 @@ def test_split_by_block_gives_the_blocks(t):
     sel = t.cells[[1], [1, 2]] | t.cells[[3], [3]]
     parts = sel.split("block")
     assert [p.positions for p in parts] == [((1, 1), (1, 2)), ((3, 3),)]
-    assert all(isinstance(p, mtl.Selection) and p.table is t for p in parts)
+    assert all(isinstance(p, mtk.Selection) and p.table is t for p in parts)
 
 
 def test_split_by_cell_gives_each_cell(t):
@@ -53,9 +53,9 @@ def test_split_refuses_another_per(t):
 
 
 def test_refuse_per(t):
-    mtl.refuse_per("my_verb", {"color": "red"})
+    mtk.refuse_per("my_verb", {"color": "red"})
     with pytest.raises(TypeError, match="my_verb draws one shape"):
-        mtl.refuse_per("my_verb", {"per": "cell"})
+        mtk.refuse_per("my_verb", {"per": "cell"})
 
 
 def test_getters_give_the_table_axes_and_figure(t):
@@ -66,7 +66,7 @@ def test_getters_give_the_table_axes_and_figure(t):
 
 
 def test_getters_refuse_an_unbound_selection(t):
-    sel = mtl.Selection(t.spec, ((1, 1),))
+    sel = mtk.Selection(t.spec, ((1, 1),))
     for getter in (sel.get_table, sel.get_axes, sel.get_figure):
         with pytest.raises(ValueError, match="not bound to a drawn table"):
             getter()
@@ -75,7 +75,7 @@ def test_getters_refuse_an_unbound_selection(t):
 def test_layer_places_a_new_artist(t):
     sel = t.loc["x", "a"]
     line = Line2D([0, 1], [0, 1], transform=sel.transform)
-    layer = mtl.Layer(sel, [line])
+    layer = mtk.Layer(sel, [line])
     assert line.axes is sel.get_axes()
     assert line in sel.get_axes().get_children()
     assert line.get_clip_on() is False
@@ -89,7 +89,7 @@ def test_layer_keeps_a_placed_artist_as_it_is(t):
     sel = t.loc["x", "a"]
     ax = sel.get_axes()
     line = ax.add_artist(Line2D([0, 1], [0, 1], transform=sel.transform))
-    mtl.Layer(sel, [line])
+    mtk.Layer(sel, [line])
     assert line.get_clip_on() is True
     assert ax.get_children().count(line) == 1
 
@@ -97,19 +97,19 @@ def test_layer_keeps_a_placed_artist_as_it_is(t):
 def test_bands_keep_their_order():
     # values from the drawing order in devdocs/memory.md
     bands = [
-        mtl.FILL_ZORDER,
-        mtl.TABLE_ZORDER,
-        mtl.SPAN_ZORDER,
-        mtl.HEADER_RULE_ZORDER,
-        mtl.OUTLINE_ZORDER,
-        mtl.TEXT_ZORDER,
+        mtk.FILL_ZORDER,
+        mtk.TABLE_ZORDER,
+        mtk.SPAN_ZORDER,
+        mtk.HEADER_RULE_ZORDER,
+        mtk.OUTLINE_ZORDER,
+        mtk.TEXT_ZORDER,
     ]
     assert bands == pytest.approx([0.5, 2.5, 2.55, 2.6, 2.7, 3])
 
 
 def test_builtin_verbs_draw_on_the_bands(t):
     sel = t.loc["x", "a"]
-    assert mtl.span(sel).layers[0].artist.get_zorder() == mtl.SPAN_ZORDER
-    assert mtl.rule(sel).layers[-1].artist.get_zorder() == mtl.OUTLINE_ZORDER
-    assert mtl.outline(sel).layers[-1].artist.get_zorder() == mtl.OUTLINE_ZORDER
-    assert mtl.TextLayer(sel, "a").artist.get_zorder() == mtl.TEXT_ZORDER
+    assert mtk.span(sel).layers[0].artist.get_zorder() == mtk.SPAN_ZORDER
+    assert mtk.rule(sel).layers[-1].artist.get_zorder() == mtk.OUTLINE_ZORDER
+    assert mtk.outline(sel).layers[-1].artist.get_zorder() == mtk.OUTLINE_ZORDER
+    assert mtk.TextLayer(sel, "a").artist.get_zorder() == mtk.TEXT_ZORDER

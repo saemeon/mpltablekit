@@ -13,7 +13,7 @@ import numpy as np
 import pandas as pd
 from matplotlib.colors import Normalize
 
-import mpltablelayers as mtl
+import mpltablekit as mtk
 
 # %%
 # A rain calendar
@@ -48,7 +48,7 @@ def day_numbers(cell, day, **props):
     """Write a day number in the top left corner of a cell."""
     props.setdefault("fontsize", 7)
     props.setdefault("color", "0.35")
-    layer = mtl.TextLayer(
+    layer = mtk.TextLayer(
         cell, f"{day:.0f}", (0, 1), offset=(3, -3), ha="left", va="top", **props
     )
     layer.set_label("day_numbers")
@@ -63,7 +63,7 @@ def day_numbers(cell, day, **props):
 
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
-t = mtl.table(
+t = mtk.table(
     calendar,
     ax=ax,
     bbox=(0, 0, 1, 0.9),
@@ -107,7 +107,7 @@ weeks = pd.DataFrame("", index=range(1, N_WEEKS + 1), columns=range(N_YEARS))
 
 fig, ax_life = plt.subplots(figsize=(6, 4.2))
 ax_life.axis("off")
-t_life = mtl.table(weeks, ax=ax_life, bbox=(0, 0, 1, 0.94), fontsize=3)
+t_life = mtk.table(weeks, ax=ax_life, bbox=(0, 0, 1, 0.94), fontsize=3)
 # thin grey cell edges, so the weeks to come show as an empty grid; the year and
 # week numbers are too small to read, so they are hidden
 for (row, col), cell in t_life.artist.get_celld().items():
@@ -171,7 +171,7 @@ looks = {
 
 fig, ax_week = plt.subplots(figsize=(6, 4.2))
 ax_week.axis("off")
-t_week = mtl.table(grid, ax=ax_week, bbox=(0, 0, 1, 1), fontsize=11, cellLoc="center")
+t_week = mtk.table(grid, ax=ax_week, bbox=(0, 0, 1, 1), fontsize=11, cellLoc="center")
 _ = t_week.cells[:, :].set(edgecolor="0.85")
 _ = t_week.labels[:].set(va="top")
 

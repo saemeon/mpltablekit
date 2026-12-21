@@ -7,8 +7,8 @@ import pandas as pd
 import pytest
 from matplotlib.colors import to_rgba
 
-import mpltablelayers as mtl
-from mpltablelayers._backend import FILL_ZORDER, TABLE_ZORDER
+import mpltablekit as mtk
+from mpltablekit._backend import FILL_ZORDER, TABLE_ZORDER
 from tests.sizing import equal_columns
 
 matplotlib.use("Agg")
@@ -39,7 +39,7 @@ def _draw(data, backend):
     fig = plt.figure(figsize=(4, 3), dpi=100)
     ax = fig.add_axes((0, 0, 1, 1))
     ax.axis("off")
-    t = mtl.table(data, ax=ax, bbox=(0, 0, 1, 1), backend=backend)
+    t = mtk.table(data, ax=ax, bbox=(0, 0, 1, 1), backend=backend)
     equal_columns(t)  # hand-computed grid of equal columns
     fig.canvas.draw()
     return t, fig
@@ -80,7 +80,7 @@ def _bar_px(row, col, start, stop, pad=2, height=0.6, w=CW, h=CH):
 
 def test_data_bars_share_one_scale_and_skip_nan(drawn):
     t, fig = drawn
-    group = mtl.data_bars(t.loc[:, :]).layers[-1]
+    group = mtk.data_bars(t.loc[:, :]).layers[-1]
     # 3 values, NaN skipped; no zero line, the scale starts at 0
     assert [layer.selection.positions for layer in group.layers] == [
         ((1, 1),),
@@ -98,7 +98,7 @@ def test_data_bars_share_one_scale_and_skip_nan(drawn):
 
 def test_data_bars_follow_the_cells_after_resize(drawn):
     t, fig = drawn
-    group = mtl.data_bars(t.loc["x", "b"], height=0.5, pad=4).layers[
+    group = mtk.data_bars(t.loc["x", "b"], height=0.5, pad=4).layers[
         -1
     ]  # value 3, full width
     fig.set_size_inches(8, 6)
@@ -109,13 +109,13 @@ def test_data_bars_follow_the_cells_after_resize(drawn):
 
 def test_data_bars_sit_above_the_fill_and_below_the_text(drawn):
     t, _ = drawn
-    bar = mtl.data_bars(t.loc[:, "a"]).layers[0].artist
+    bar = mtk.data_bars(t.loc[:, "a"]).layers[0].artist
     assert FILL_ZORDER < bar.get_zorder() < TABLE_ZORDER
 
 
 def test_data_bars_with_negative_values_start_at_a_zero_line(signed):
     t, fig = signed
-    group = mtl.data_bars(t.loc[:, :], color="blue", negative_color="red").layers[-1]
+    group = mtk.data_bars(t.loc[:, :], color="blue", negative_color="red").layers[-1]
     bars = [layer.artist for layer in group["bars"]]
     zero = 1 / 3
     expected = [
@@ -139,14 +139,14 @@ def test_data_bars_with_negative_values_start_at_a_zero_line(signed):
 
 def test_data_bars_without_zero_line(signed):
     t, _ = signed
-    group = mtl.data_bars(t.loc[:, :], zero_line=False).layers[-1]
+    group = mtk.data_bars(t.loc[:, :], zero_line=False).layers[-1]
     assert len(group["zero_lines"]) == 0
     assert len(group.layers) == 4
 
 
 def test_data_bars_with_fixed_limits_clip_to_the_cell(drawn):
     t, fig = drawn
-    group = mtl.data_bars(t.loc["x", :], vmin=0, vmax=2).layers[-1]  # 1 and 3
+    group = mtk.data_bars(t.loc["x", :], vmin=0, vmax=2).layers[-1]  # 1 and 3
     extents = [_extent(layer.artist, fig) for layer in group.layers]
     np.testing.assert_allclose(extents, [_bar_px(1, 1, 0, 0.5), _bar_px(1, 2, 0, 1)])
 
@@ -154,7 +154,7 @@ def test_data_bars_with_fixed_limits_clip_to_the_cell(drawn):
 def test_data_bars_reject_a_selection_without_numbers(drawn):
     t, _ = drawn
     with pytest.raises(ValueError, match="no numeric value"):
-        mtl.data_bars(t.header[:])
+        mtk.data_bars(t.header[:])
 
 
 # Icons
@@ -162,7 +162,7 @@ def test_data_bars_reject_a_selection_without_numbers(drawn):
 
 def test_add_icons_picks_glyph_and_colour_by_threshold(drawn):
     t, fig = drawn
-    group = mtl.icons(
+    group = mtk.icons(
         t.loc[:, :], [1.5, 3], ["L", "M", "H"], colors=["red", "grey", "blue"]
     ).layers[-1]
     texts = [layer.artist for layer in group.layers]
@@ -177,23 +177,23 @@ def test_add_icons_picks_glyph_and_colour_by_threshold(drawn):
 
 def test_add_icons_on_the_right(drawn):
     t, fig = drawn
-    icon = mtl.icons(t.loc["x", "a"], [0], ["o", "+"], loc="right").layers[0]
+    icon = mtk.icons(t.loc["x", "a"], [0], ["o", "+"], loc="right").layers[0]
     assert _extent(icon.artist, fig)[2] == pytest.approx(2 * CW - 3 * PT)
 
 
 def test_add_icons_needs_one_icon_more_than_thresholds(drawn):
     t, _ = drawn
     with pytest.raises(ValueError, match="one icon more"):
-        mtl.icons(t.loc[:, :], [1, 2], ["a", "b"])
+        mtk.icons(t.loc[:, :], [1, 2], ["a", "b"])
 
 
 def test_delta_arrows_by_sign_and_none_at_zero():
     data = pd.DataFrame({"d": [1.5, -0.2, 0.0, None]}, index=list("wxyz"))
     fig = plt.figure(figsize=(4, 3), dpi=100)
     ax = fig.add_axes((0, 0, 1, 1))
-    t = mtl.table(data, ax=ax, bbox=(0, 0, 1, 1))
+    t = mtk.table(data, ax=ax, bbox=(0, 0, 1, 1))
     equal_columns(t)  # hand-computed grid of equal columns
-    group = mtl.delta_arrows(t.loc[:, "d"], colors=("blue", "red")).layers[-1]
+    group = mtk.delta_arrows(t.loc[:, "d"], colors=("blue", "red")).layers[-1]
     arrows = [layer.artist for layer in group.layers]
     assert [a.get_text() for a in arrows] == ["▲", "▼"]
     assert [a.get_color() for a in arrows] == ["blue", "red"]
@@ -213,5 +213,5 @@ def test_selection_methods_delegate(drawn, method, args):
     sel = t.loc[:, "a"]
     assert getattr(sel, method)(*args) is sel
     group = sel.layers[-1]
-    assert isinstance(group, mtl.LayerGroup)
+    assert isinstance(group, mtk.LayerGroup)
     assert group.selection is sel

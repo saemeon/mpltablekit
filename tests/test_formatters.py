@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-import mpltablelayers as mtl
+import mpltablekit as mtk
 
 matplotlib.use("Agg")
 
@@ -39,16 +39,16 @@ def _unicode_minus():
     ],
 )
 def test_fmt_number(value, kwargs, expected):
-    assert mtl.fmt_number(**kwargs)(value) == expected
+    assert mtk.fmt_number(**kwargs)(value) == expected
 
 
 @pytest.mark.parametrize("value", [0, 0.0, 0.04, -0.04, -0.0])
 def test_a_value_that_rounds_to_zero_has_no_sign(value):
-    assert mtl.fmt_number(1, sign=True)(value) == "0.0"
+    assert mtk.fmt_number(1, sign=True)(value) == "0.0"
 
 
 def test_the_minus_follows_rcparams_at_call_time():
-    write = mtl.fmt_number(1)
+    write = mtk.fmt_number(1)
     with matplotlib.rc_context({"axes.unicode_minus": False}):
         assert write(-3) == "-3.0"
     assert write(-3) == MINUS + "3.0"
@@ -56,13 +56,13 @@ def test_the_minus_follows_rcparams_at_call_time():
 
 @pytest.mark.parametrize("value", [np.nan, None, pd.NA, pd.NaT])
 def test_missing_values(value):
-    assert mtl.fmt_number(1)(value) == ""
-    assert mtl.fmt_number(1, na_rep="[x]")(value) == "[x]"
-    assert mtl.fmt_percent(na_rep="n/a")(value) == "n/a"
+    assert mtk.fmt_number(1)(value) == ""
+    assert mtk.fmt_number(1, na_rep="[x]")(value) == "[x]"
+    assert mtk.fmt_percent(na_rep="n/a")(value) == "n/a"
 
 
 def test_a_string_passes_through():
-    assert mtl.fmt_number(1)("Total") == "Total"
+    assert mtk.fmt_number(1)("Total") == "Total"
 
 
 @pytest.mark.parametrize(
@@ -79,12 +79,12 @@ def test_a_string_passes_through():
     ],
 )
 def test_fmt_percent(value, kwargs, expected):
-    assert mtl.fmt_percent(**kwargs)(value) == expected
+    assert mtk.fmt_percent(**kwargs)(value) == expected
 
 
 def test_negative_decimals_raise():
     with pytest.raises(ValueError, match="decimals"):
-        mtl.fmt_number(-1)
+        mtk.fmt_number(-1)
 
 
 # In a table
@@ -105,8 +105,8 @@ def _body_texts(t, col):
 
 def test_formats_take_a_formatter(ax):
     data = pd.DataFrame({"a": [-1234.5, 2.0], "b": [0.5, 0.125]})
-    t = mtl.table(
-        data, ax=ax, formats={"a": mtl.fmt_number(1), "b": mtl.fmt_percent(1)}
+    t = mtk.table(
+        data, ax=ax, formats={"a": mtk.fmt_number(1), "b": mtk.fmt_percent(1)}
     )
     assert _body_texts(t, "a") == [MINUS + "1,234.5", "2.0"]
     assert _body_texts(t, "b") == ["50.0%", "12.5%"]
@@ -114,7 +114,7 @@ def test_formats_take_a_formatter(ax):
 
 def test_table_na_rep_fills_every_missing_body_value(ax):
     data = pd.DataFrame({"a": [1.0, np.nan], "b": [None, "x"], "c": [np.nan, 2.0]})
-    t = mtl.table(data, ax=ax, na_rep="–", formats={"c": "{:.1f}"})
+    t = mtk.table(data, ax=ax, na_rep="–", formats={"c": "{:.1f}"})
     assert _body_texts(t, "a") == ["1.0", "–"]
     assert _body_texts(t, "b") == ["–", "x"]
     # a format string is not called on a missing value; the table's symbol shows
@@ -122,17 +122,17 @@ def test_table_na_rep_fills_every_missing_body_value(ax):
 
 
 def test_without_na_rep_missing_values_stay_empty(ax):
-    t = mtl.table(pd.DataFrame({"a": [1.0, np.nan]}), ax=ax)
+    t = mtk.table(pd.DataFrame({"a": [1.0, np.nan]}), ax=ax)
     assert _body_texts(t, "a") == ["1.0", ""]
 
 
 def test_formatter_na_rep_wins_over_the_table_na_rep(ax):
     data = pd.DataFrame({"a": [1.0, np.nan], "b": [np.nan, 2.0]})
-    t = mtl.table(
+    t = mtk.table(
         data,
         ax=ax,
         na_rep="–",
-        formats={"a": mtl.fmt_number(1, na_rep="[x]"), "b": mtl.fmt_number(2)},
+        formats={"a": mtk.fmt_number(1, na_rep="[x]"), "b": mtk.fmt_number(2)},
     )
     assert _body_texts(t, "a") == ["1.0", "[x]"]
     # without its own symbol, a formatter takes the table's
@@ -144,23 +144,23 @@ def test_set_text_formats_per_row(ax):
         {"Actual": [48.6, 1310.0], "Target": [50.0, np.nan]},
         index=["Revenue", "Customers"],
     )
-    t = mtl.table(data, ax=ax)
-    t.loc[["Revenue"], :].set(text=mtl.fmt_number(1))
+    t = mtk.table(data, ax=ax)
+    t.loc[["Revenue"], :].set(text=mtk.fmt_number(1))
     # set skips missing values unless na_action=None
-    t.loc[["Customers"], :].set(text=mtl.fmt_number(0, na_rep="[x]"), na_action=None)
+    t.loc[["Customers"], :].set(text=mtk.fmt_number(0, na_rep="[x]"), na_action=None)
     assert _body_texts(t, "Actual") == ["48.6", "1,310"]
     assert _body_texts(t, "Target") == ["50.0", "[x]"]
 
 
 def test_set_keeps_the_text_of_missing_values_without_na_rep(ax):
-    t = mtl.table(pd.DataFrame({"a": [np.nan, 2.0]}), ax=ax, na_rep="–")
-    t.loc[:, :].set(text=mtl.fmt_number(0))
+    t = mtk.table(pd.DataFrame({"a": [np.nan, 2.0]}), ax=ax, na_rep="–")
+    t.loc[:, :].set(text=mtk.fmt_number(0))
     assert _body_texts(t, "a") == ["–", "2"]
 
 
 def test_set_writes_the_na_rep_of_the_formatter(ax):
-    t = mtl.table(pd.DataFrame({"a": [np.nan]}), ax=ax, na_rep="–")
-    t.loc[:, :].set(text=mtl.fmt_number(0, na_rep="[x]"), na_action="ignore")
+    t = mtk.table(pd.DataFrame({"a": [np.nan]}), ax=ax, na_rep="–")
+    t.loc[:, :].set(text=mtk.fmt_number(0, na_rep="[x]"), na_action="ignore")
     assert _body_texts(t, "a") == ["–"]
-    t.loc[:, :].set(text=mtl.fmt_number(0, na_rep="[x]"))
+    t.loc[:, :].set(text=mtk.fmt_number(0, na_rep="[x]"))
     assert _body_texts(t, "a") == ["[x]"]

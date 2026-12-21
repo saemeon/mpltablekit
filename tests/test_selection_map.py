@@ -6,7 +6,7 @@ import pandas as pd
 import pytest
 from matplotlib.offsetbox import HPacker, TextArea
 
-import mpltablelayers as mtl
+import mpltablekit as mtk
 
 
 @pytest.fixture
@@ -16,7 +16,7 @@ def table():
     )
     fig, ax = plt.subplots()
     ax.axis("off")
-    t = mtl.table(data, ax=ax)
+    t = mtk.table(data, ax=ax)
     yield t
     plt.close(fig)
 
@@ -33,12 +33,12 @@ def split(text):
 def test_map_draws_content_where_the_function_returns_a_box(table):
     table.loc[:, "Name"].map(split)
     table.artist.figure.canvas.draw()
-    content = [layer for layer in table.layers if isinstance(layer, mtl.LayerGroup)]
+    content = [layer for layer in table.layers if isinstance(layer, mtk.LayerGroup)]
     (group,) = content
     # one box: "Oat bar (new)"; "Rye loaf" and the missing name give None
     assert len(group) == 1
     (layer,) = group
-    assert isinstance(layer, mtl.CellContent)
+    assert isinstance(layer, mtk.CellContent)
     assert layer.selection.positions == ((1, 1),)
     # the content hides the cell text; the other cells keep theirs
     assert not table.backend.cell(1, 1).get_text().get_visible()
@@ -81,20 +81,20 @@ def test_map_raises_for_an_unknown_na_action(table):
 
 
 def test_map_is_a_method_only():
-    # `mtl.map` would shadow the builtin on `from mpltablelayers import *`
-    assert not hasattr(mtl, "map")
-    assert "map" not in mtl.__all__
+    # `mtk.map` would shadow the builtin on `from mpltablekit import *`
+    assert not hasattr(mtk, "map")
+    assert "map" not in mtk.__all__
 
 
 def test_map_gives_label_cells_their_labels():
     data = pd.DataFrame({"Units": [120, 85]}, index=["Oat bar (new)", "Rye loaf"])
     fig, ax = plt.subplots()
-    t = mtl.table(data, ax=ax)
+    t = mtk.table(data, ax=ax)
     seen = []
     t.labels[:].map(lambda v: seen.append(v))
     assert seen == ["Oat bar (new)", "Rye loaf"]
     t.labels[:].map(split)
-    (group,) = [g for g in t.layers if isinstance(g, mtl.LayerGroup)]
+    (group,) = [g for g in t.layers if isinstance(g, mtk.LayerGroup)]
     assert [layer.selection.positions for layer in group] == [((1, 0),)]
     plt.close(fig)
 
@@ -107,7 +107,7 @@ def test_pass_cell_gives_the_function_each_cell(table):
     sel = table.loc[:, "Units"]
     result = sel.map(lambda cell: seen.append(cell), pass_cell=True)
     assert result is sel
-    assert all(isinstance(cell, mtl.Selection) for cell in seen)
+    assert all(isinstance(cell, mtk.Selection) for cell in seen)
     assert [cell.positions for cell in seen] == [((1, 2),), ((2, 2),), ((3, 2),)]
     assert [cell.value for cell in seen] == [120, 85, 40]
 
@@ -164,7 +164,7 @@ def test_map_raises_for_a_dict(table, pass_cell, hint):
 
 def test_add_content_draws_the_box_and_returns_its_layer(table):
     layer = table.loc[0, "Name"].add_content(TextArea("Oats"), alpha=0.5)
-    assert isinstance(layer, mtl.CellContent)
+    assert isinstance(layer, mtk.CellContent)
     assert layer.artist.get_alpha() == 0.5
     assert layer.get_in_layout()
     assert list(table.layers["add_content"]) == [layer]
@@ -174,7 +174,7 @@ def test_add_content_draws_the_box_and_returns_its_layer(table):
 
 
 def test_add_content_takes_the_options_of_cell_content(table):
-    layer = mtl.add_content(
+    layer = mtk.add_content(
         table.loc[0, "Name"], TextArea("x"), xy=(1, 1), fontsize=20, in_layout=False
     )
     assert layer.artist.xy == (1, 1)
@@ -194,7 +194,7 @@ def test_add_content_takes_no_per(table):
 def grid():
     data = pd.DataFrame({"a": [1, 5], "b": [30, 20]}, index=["x", "y"])
     fig, ax = plt.subplots()
-    yield mtl.table(data, ax=ax)
+    yield mtk.table(data, ax=ax)
     plt.close(fig)
 
 
@@ -212,7 +212,7 @@ def test_apply_gives_the_parts_by_axis_as_styler_apply(grid, axis, expected):
     seen = []
     sel = grid.loc[:, :]
     assert sel.apply(lambda part: seen.append(part), axis=axis) is sel
-    assert all(isinstance(part, mtl.Selection) for part in seen)
+    assert all(isinstance(part, mtk.Selection) for part in seen)
     assert [sorted(part.values) for part in seen] == [sorted(v) for v in expected]
 
 
@@ -231,7 +231,7 @@ def test_apply_keeps_only_the_selected_cells_of_each_part(grid):
 
 def test_apply_passes_keywords_to_a_verb(grid):
     # each column has its own scale: the largest value of each fills the bar
-    grid.loc[:, :].apply(mtl.data_bars, height=0.5)
+    grid.loc[:, :].apply(mtk.data_bars, height=0.5)
     groups = grid.layers["data_bars"]
     assert len(groups) == 2
     widths = [[bar.artist.get_width() for bar in group["bars"]] for group in groups]

@@ -4,8 +4,8 @@ import datetime
 import pandas as pd
 import pytest
 
-from mpltablelayers._select import headers, periods
-from mpltablelayers._select.headers import HeaderLayout, breaks, expand
+from mpltablekit._select import headers, periods
+from mpltablekit._select.headers import HeaderLayout, breaks, expand
 
 PERIOD_RULES = {
     "expand": expand.auto,

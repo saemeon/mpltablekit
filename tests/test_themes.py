@@ -9,8 +9,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-import mpltablelayers as mtl
-from mpltablelayers import _themes
+import mpltablekit as mtk
+from mpltablekit import _themes
 
 matplotlib.use("Agg")
 
@@ -39,13 +39,13 @@ def frame() -> pd.DataFrame:
     return data
 
 
-def draw(data: pd.DataFrame, **kwargs) -> mtl.Table:
+def draw(data: pd.DataFrame, **kwargs) -> mtk.Table:
     _, ax = plt.subplots()
-    t = mtl.table(data, ax=ax, **kwargs)
+    t = mtk.table(data, ax=ax, **kwargs)
     return t
 
 
-def texts(t: mtl.Table) -> list[list[str]]:
+def texts(t: mtk.Table) -> list[list[str]]:
     rows, cols = t.spec.shape
     return [
         [t.backend.cell(r, c).get_text().get_text() for c in range(cols)]
@@ -53,7 +53,7 @@ def texts(t: mtl.Table) -> list[list[str]]:
     ]
 
 
-def has(t: mtl.Table) -> list[list[str]]:
+def has(t: mtk.Table) -> list[list[str]]:
     rows, cols = t.spec.shape
     return [
         [t.backend.cell(r, c).get_text().get_ha() for c in range(cols)]
@@ -145,7 +145,7 @@ def test_corner_names_per_label_column():
         [("N", "x"), ("N", "y"), ("S", "z")], names=["region", "town"]
     )
     data = pd.DataFrame({"v": [1, 2, 3]}, index=index)
-    t = draw(data, theme="report", rows=mtl.RowStyle(mode="columns"))
+    t = draw(data, theme="report", rows=mtk.RowStyle(mode="columns"))
     assert texts(t)[0][:2] == ["region", "town"]
 
 
@@ -154,7 +154,7 @@ def test_corner_name_of_innermost_level_in_one_label_column():
         [("N", "x"), ("N", "y"), ("S", "z")], names=["region", "town"]
     )
     data = pd.DataFrame({"v": [1, 2, 3]}, index=index)
-    t = draw(data, theme="report", rows=mtl.title_rows)
+    t = draw(data, theme="report", rows=mtk.title_rows)
     assert texts(t)[0][0] == "town"
 
 
@@ -185,7 +185,7 @@ def test_na_rep_wins():
 
 
 def test_header_style_keeps_its_alignment():
-    t = draw(frame(), theme="report", header=mtl.HeaderStyle(align="center"))
+    t = draw(frame(), theme="report", header=mtk.HeaderStyle(align="center"))
     assert has(t)[0][1:] == ["center"] * 5
     # the body still follows the theme
     assert has(t)[1][2] == "right"
@@ -198,7 +198,7 @@ def test_cellloc_keeps_the_body_alignment():
 
 def test_rows_style_keeps_its_label_alignment():
     data = pd.DataFrame({"v": [1, 2]}, index=pd.Index([10, 20], name="n"))
-    t = draw(data, theme="report", rows=mtl.RowStyle())
+    t = draw(data, theme="report", rows=mtk.RowStyle())
     assert [row[0] for row in has(t)[1:]] == ["left", "left"]
 
 

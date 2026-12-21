@@ -13,7 +13,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-import mpltablelayers as mtl
+import mpltablekit as mtk
 
 rng = np.random.default_rng(7)
 cities = ["Northvale", "Bayside", "Sunford", "Highmoor", "Southport"]
@@ -31,8 +31,8 @@ weather = pd.DataFrame(
 
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
-t = mtl.table(weather, ax=ax, bbox=(0, 0, 1, 1), fontsize=11)
-_ = t.plot("Year", mtl.cell_sparkline, pad=(-6, -4), color="#c0504d")
+t = mtk.table(weather, ax=ax, bbox=(0, 0, 1, 1), fontsize=11)
+_ = t.plot("Year", mtk.cell_sparkline, pad=(-6, -4), color="#c0504d")
 
 _ = plt.tight_layout()
 
@@ -44,8 +44,8 @@ _ = plt.tight_layout()
 
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
-u = mtl.table(weather, ax=ax, bbox=(0, 0, 1, 1), fontsize=11)
-_ = u.plot("Year", mtl.cell_sparkline, sharey=False, pad=(-6, -4), color="#c0504d")
+u = mtk.table(weather, ax=ax, bbox=(0, 0, 1, 1), fontsize=11)
+_ = u.plot("Year", mtk.cell_sparkline, sharey=False, pad=(-6, -4), color="#c0504d")
 
 _ = plt.tight_layout()
 
@@ -74,8 +74,8 @@ sales = pd.DataFrame(
 
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
-t = mtl.table(sales, ax=ax, bbox=(0, 0, 1, 1), fontsize=11)
-_ = t.plot("Share", mtl.cell_bar, pad=(-4, 0), color="#4a7ab5")
-_ = t.plot("Daily (k)", mtl.cell_range, pad=(-8, 0), color="#6a6a6a")
+t = mtk.table(sales, ax=ax, bbox=(0, 0, 1, 1), fontsize=11)
+_ = t.plot("Share", mtk.cell_bar, pad=(-4, 0), color="#4a7ab5")
+_ = t.plot("Daily (k)", mtk.cell_range, pad=(-8, 0), color="#6a6a6a")
 
 _ = plt.tight_layout()

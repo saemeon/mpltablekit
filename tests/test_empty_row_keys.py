@@ -11,8 +11,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-import mpltablelayers as mtl
-from mpltablelayers._select import RowLayout, TableSpec, keys
+import mpltablekit as mtk
+from mpltablekit._select import RowLayout, TableSpec, keys
 
 NA = np.nan
 
@@ -131,7 +131,7 @@ def test_a_partial_key_of_a_data_row_and_an_empty_row_selects_both():
 def test_drawn_table_selects_the_chart_row_by_key():
     data = pd.DataFrame({"x": [1.0, 2.0, NA]}, index=["a", "b", "_chart"])
     fig, ax = plt.subplots()
-    t = mtl.table(data, ax=ax)
+    t = mtk.table(data, ax=ax)
     plt.close(fig)
     # one header row, rows a, b, then the chart row
     assert t.rows["_chart"].positions == t.cells[-1, :].positions == ((3, 0), (3, 1))
@@ -144,7 +144,7 @@ def chart_table():
     # one header row, rows a 1, b 2, then the chart row 3; columns label 0, x 1
     data = pd.DataFrame({"x": [1.0, -2.0, NA]}, index=["a", "b", "_chart"])
     fig, ax = plt.subplots()
-    yield mtl.table(data, ax=ax)
+    yield mtk.table(data, ax=ax)
     plt.close(fig)
 
 

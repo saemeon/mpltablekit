@@ -14,7 +14,7 @@ import pandas as pd
 from matplotlib.colors import Normalize
 from matplotlib.patches import Circle
 
-import mpltablelayers as mtl
+import mpltablekit as mtk
 
 # %%
 # A confusion matrix
@@ -33,7 +33,7 @@ counts = pd.DataFrame(
 
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
-t = mtl.table(
+t = mtk.table(
     counts, ax=ax, bbox=(0.2, 0, 0.8, 0.86), fontsize=11, cellLoc="center",
     edges="open",
 )  # fmt: skip
@@ -77,7 +77,7 @@ corr = readings.corr()
 
 fig, ax_corr = plt.subplots(figsize=(6, 4.2))
 ax_corr.axis("off")
-t_corr = mtl.table(
+t_corr = mtk.table(
     corr,
     ax=ax_corr,
     bbox=(0, 0, 1, 1),
@@ -94,7 +94,7 @@ t_corr.header[0].rule("below")
 # cell, which is wider than high.
 def circle(selection, value, facecolor):
     patch = Circle((0.5, 0.5), 0.3 * np.sqrt(value))
-    return mtl.PatchLayer(
+    return mtk.PatchLayer(
         selection, patch, square=True, facecolor=facecolor, alpha=0.45
     )
 
@@ -103,6 +103,6 @@ def sign_color(value):
     return "#4a7ab5" if value > 0 else "#c0504d"
 
 
-mtl.map_cells(circle, t_corr.loc[:, :], value=abs, facecolor=sign_color)
+mtk.map_cells(circle, t_corr.loc[:, :], value=abs, facecolor=sign_color)
 
 _ = plt.tight_layout()

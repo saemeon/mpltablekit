@@ -14,7 +14,7 @@ a dash, not a blank (G15).
 import matplotlib.pyplot as plt
 import pandas as pd
 
-import mpltablelayers as mtl
+import mpltablekit as mtk
 
 terms = ["Training hours", "Team size", "Remote share", "Constant"]
 estimates = pd.DataFrame(
@@ -63,7 +63,7 @@ for term in terms:
             se_row.append("")
             continue
         mark = stars(est, se)
-        est_text = mtl.fmt_number(3)(est)
+        est_text = mtk.fmt_number(3)(est)
         est_row.append(est_text + mark + (3 - len(mark)) * STAR + PAREN)
         se_row.append(f"({se:.3f})" + 3 * STAR)
     rows[(term, "estimate")] = est_row
@@ -83,7 +83,7 @@ table.columns = pd.MultiIndex.from_product(
 
 fig, ax = plt.subplots(figsize=(6, 4.4))
 ax.axis("off")
-t = mtl.table(table, ax=ax, header=mtl.booktabs, bbox=(0, 0, 1, 1), fontsize=11)
+t = mtk.table(table, ax=ax, header=mtk.booktabs, bbox=(0, 0, 1, 1), fontsize=11)
 t.labels[:].set(ha="left")
 t.header[1, :].set(ha="right")
 # The standard-error rows hold no label.

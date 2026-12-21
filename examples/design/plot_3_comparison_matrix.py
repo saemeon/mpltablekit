@@ -14,7 +14,7 @@ space, not a grid, separates the cells (G8).
 import matplotlib.pyplot as plt
 import pandas as pd
 
-import mpltablelayers as mtl
+import mpltablekit as mtk
 
 weights = pd.Series(
     [30, 25, 20, 15, 10],
@@ -46,10 +46,10 @@ suppliers = [("Supplier", name) for name in scores.columns]
 
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
-t = mtl.table(
+t = mtk.table(
     ratings,
     ax=ax,
-    header=mtl.booktabs,
+    header=mtk.booktabs,
     formats={("", "Weight (%)"): "{:.0f}", **dict.fromkeys(suppliers, "{:.2f}")},
     bbox=(0, 0, 1, 1),
     fontsize=11,

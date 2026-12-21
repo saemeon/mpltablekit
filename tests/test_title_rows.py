@@ -18,7 +18,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-import mpltablelayers as mtl
+import mpltablekit as mtk
 from tests.sizing import equal_columns
 
 matplotlib.use("Agg")
@@ -41,11 +41,11 @@ def draw(request):
         )
     figures = []
 
-    def _draw(data=DATA, rows=mtl.indented_rows):
+    def _draw(data=DATA, rows=mtk.indented_rows):
         fig = plt.figure(figsize=(4, 3), dpi=100)
         ax = fig.add_axes((0, 0, 1, 1))
         ax.axis("off")
-        t = mtl.table(
+        t = mtk.table(
             data, ax=ax, rows=rows, bbox=(0, 0, 1, 1), fontsize=10, edges="open",
             backend=request.param,
         )  # fmt: skip
@@ -60,7 +60,7 @@ def draw(request):
 
 
 def _title(ax):
-    (title,) = [a for a in ax.get_children() if a.get_gid() == "mtl-title-text"]
+    (title,) = [a for a in ax.get_children() if a.get_gid() == "mtk-title-text"]
     return title
 
 
@@ -125,7 +125,7 @@ def test_titles_set_height_top_left_and_pad(draw):
 
 def test_row_style_title_props_take_height_va_and_pad(draw):
     style = dataclasses.replace(
-        mtl.indented_rows, title_props={"height": 1.4, "va": "top", "pad": 0.5}
+        mtk.indented_rows, title_props={"height": 1.4, "va": "top", "pad": 0.5}
     )
     t, fig, ax = draw(rows=style)
     _check_top_left(t, fig, ax, pad=0.5)

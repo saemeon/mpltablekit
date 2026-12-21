@@ -188,7 +188,7 @@ def _apply(sel: Selection, props: dict[str, Any]) -> None:
             cell.visible_edges = attrs["visible_edges"]
         if "pad" in attrs:
             # our cells (_BackFill) read it; the Cell stub does not know it
-            cast(Any, cell)._mtl_pad_em = attrs["pad"]
+            cast(Any, cell)._mtk_pad_em = attrs["pad"]
             cell.stale = True
         covering = table._span_texts.get((row, col), [])
         for span in covering:
@@ -239,7 +239,7 @@ def _warn_auto_fontsize(table: Table) -> None:
     table._fontsize_warned = True
     msg = (
         "the table sizes its font automatically, which overwrites a cell's font "
-        "size at each draw; pass fontsize= to mtl.table for a fixed size"
+        "size at each draw; pass fontsize= to mtk.table for a fixed size"
     )
     # apply <- Selection.set <- the caller
     warnings.warn(msg, UserWarning, stacklevel=4)
@@ -324,7 +324,7 @@ class SpanText:
 
 def _pad_px(cell: Any) -> float:
     """Return a cell's horizontal text padding, in display units."""
-    pad_px = getattr(cell, "_mtl_pad_px", None)
+    pad_px = getattr(cell, "_mtk_pad_px", None)
     if pad_px is not None:
         return pad_px()
     return cell.PAD * cell.get_window_extent().width

@@ -14,7 +14,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-import mpltablelayers as mtl
+import mpltablekit as mtk
 from tests.sizing import equal_columns
 
 matplotlib.use("Agg")
@@ -31,7 +31,7 @@ def draw():
         fig = plt.figure(figsize=(4, 3), dpi=100)
         ax = fig.add_axes((0, 0, 1, 1))
         ax.axis("off")
-        t = mtl.table(data, ax=ax, header=style, bbox=(0, 0, 1, 1), **kwargs)
+        t = mtk.table(data, ax=ax, header=style, bbox=(0, 0, 1, 1), **kwargs)
         equal_columns(t)  # hand-computed grid of equal columns
         fig.canvas.draw()
         figures.append(fig)
@@ -64,8 +64,8 @@ def _cell_texts(t, row):
 
 
 def test_spancell_draws_one_text_centred_over_the_span(draw):
-    t, _, ax = draw(mtl.plain_header)
-    (text,) = _by_gid(ax, "mtl-span-text")
+    t, _, ax = draw(mtk.plain_header)
+    (text,) = _by_gid(ax, "mtk-span-text")
     assert text.get_text() == "A"
     # A covers drawn columns 1-2 (100-300 px) of header row 0 (225-300 px)
     np.testing.assert_allclose(_text_px(text), [200, 262.5])
@@ -74,51 +74,51 @@ def test_spancell_draws_one_text_centred_over_the_span(draw):
 
 
 def test_left_and_right_span_texts_keep_the_cell_padding(draw):
-    _, _, ax = draw(dataclasses.replace(mtl.plain_header, align="left"))
-    (text,) = _by_gid(ax, "mtl-span-text")
+    _, _, ax = draw(dataclasses.replace(mtk.plain_header, align="left"))
+    (text,) = _by_gid(ax, "mtk-span-text")
     np.testing.assert_allclose(_text_px(text), [100 + 0.1 * 100, 262.5])
-    _, _, ax = draw(dataclasses.replace(mtl.plain_header, align=["right", "left"]))
-    (text,) = _by_gid(ax, "mtl-span-text")
+    _, _, ax = draw(dataclasses.replace(mtk.plain_header, align=["right", "left"]))
+    (text,) = _by_gid(ax, "mtk-span-text")
     np.testing.assert_allclose(_text_px(text), [300 - 0.1 * 100, 262.5])
 
 
 def test_alignment_and_bold_per_level_on_cell_texts(draw):
     style = dataclasses.replace(
-        mtl.plain_header, align=["right", "left"], bold_levels=[1]
+        mtk.plain_header, align=["right", "left"], bold_levels=[1]
     )
     t, _, ax = draw(style)
     z = t.artist[1, 3].get_text()
     assert z.get_horizontalalignment() == "left"
     assert z.get_fontweight() == "bold"
     np.testing.assert_allclose(_text_px(z)[0], 300 + 0.1 * 100)
-    (text,) = _by_gid(ax, "mtl-span-text")
+    (text,) = _by_gid(ax, "mtk-span-text")
     assert text.get_fontweight() == "normal"
 
 
 def test_blank_span_leaves_repeated_labels_empty(draw):
-    t, _, ax = draw(dataclasses.replace(mtl.plain_header, span="blank"))
+    t, _, ax = draw(dataclasses.replace(mtk.plain_header, span="blank"))
     assert _cell_texts(t, 0) == ["", "A", "", "B"]
-    assert _by_gid(ax, "mtl-span-text") == []
+    assert _by_gid(ax, "mtk-span-text") == []
 
 
 def test_header_cells_have_no_edges_and_body_edges_follow_edges(draw):
-    t, _, _ = draw(mtl.plain_header)
+    t, _, _ = draw(mtk.plain_header)
     assert all(t.artist[0, c].visible_edges == "" for c in range(4))
     assert t.artist[2, 1].visible_edges == ""
-    t, _, _ = draw(mtl.plain_header, edges="closed")
+    t, _, _ = draw(mtk.plain_header, edges="closed")
     assert t.artist[1, 1].visible_edges == ""
     assert t.artist[2, 1].visible_edges == "BRTL"
 
 
 def test_booktabs_rules(draw):
-    _, _, ax = draw(mtl.booktabs)
-    (top,) = _by_gid(ax, "mtl-top-rule")
-    (mid,) = _by_gid(ax, "mtl-header-rule")
-    (bottom,) = _by_gid(ax, "mtl-bottom-rule")
+    _, _, ax = draw(mtk.booktabs)
+    (top,) = _by_gid(ax, "mtk-top-rule")
+    (mid,) = _by_gid(ax, "mtk-header-rule")
+    (bottom,) = _by_gid(ax, "mtk-bottom-rule")
     np.testing.assert_allclose(_line_px(top), [[0, 300], [400, 300]])
     np.testing.assert_allclose(_line_px(mid), [[0, 150], [400, 150]])
     np.testing.assert_allclose(_line_px(bottom), [[0, 0], [400, 0]])
-    (rule,) = _by_gid(ax, "mtl-span-rule")
+    (rule,) = _by_gid(ax, "mtk-span-rule")
     # trimmed by 0.5 em of a 10 pt font: 5 pt = 6.94 px at 100 dpi
     trim = 0.5 * 10 / 72 * 100
     ends = rule.get_transform().transform(rule.get_path().vertices)[[0, -1]]
@@ -126,20 +126,20 @@ def test_booktabs_rules(draw):
 
 
 def test_untrimmed_span_rule_runs_the_span_width(draw):
-    _, _, ax = draw(dataclasses.replace(mtl.booktabs, trim_span_rules=False))
-    (rule,) = _by_gid(ax, "mtl-span-rule")
+    _, _, ax = draw(dataclasses.replace(mtk.booktabs, trim_span_rules=False))
+    (rule,) = _by_gid(ax, "mtk-span-rule")
     np.testing.assert_allclose(_line_px(rule), [[100, 225], [300, 225]])
 
 
 def test_plain_has_only_the_header_rule(draw):
-    _, _, ax = draw(mtl.plain_header)
+    _, _, ax = draw(mtk.plain_header)
     gids = {a.get_gid() for a in ax.get_children()} - {None}
-    assert gids == {"mtl-span-text", "mtl-header-rule"}
+    assert gids == {"mtk-span-text", "mtk-header-rule"}
 
 
 def test_boxed_boxes_every_span(draw):
-    _, _, ax = draw(mtl.boxed)
-    boxes = _by_gid(ax, "mtl-header-box")
+    _, _, ax = draw(mtk.boxed)
+    boxes = _by_gid(ax, "mtk-header-box")
     extents = sorted(
         tuple(np.round(b.get_transform().transform([[0, 0], [1, 1]]).ravel(), 6))
         for b in boxes
@@ -154,15 +154,15 @@ def test_boxed_boxes_every_span(draw):
 
 
 def test_vertical_lines_between_groups_run_through_the_header(draw):
-    _, _, ax = draw(mtl.grouped)
-    lines = sorted(_ends(v) for v in _by_gid(ax, "mtl-header-vline"))
+    _, _, ax = draw(mtk.grouped)
+    lines = sorted(_ends(v) for v in _by_gid(ax, "mtk-header-vline"))
     assert lines == [(100, 150, 100, 300), (300, 150, 300, 300)]
 
 
 def test_all_vertical_lines_never_cross_a_span_label(draw):
-    style = dataclasses.replace(mtl.plain_header, vertical_lines="all")
+    style = dataclasses.replace(mtk.plain_header, vertical_lines="all")
     _, _, ax = draw(style)
-    lines = sorted(_ends(v) for v in _by_gid(ax, "mtl-header-vline"))
+    lines = sorted(_ends(v) for v in _by_gid(ax, "mtk-header-vline"))
     # level 0: left of A and B, down through level 1; level 1: left of y
     assert lines == [
         (100, 150, 100, 300),
@@ -172,52 +172,52 @@ def test_all_vertical_lines_never_cross_a_span_label(draw):
 
 
 def test_space_below_inserts_empty_rows_under_the_rule(draw):
-    style = dataclasses.replace(mtl.plain_header, space_below=1)
+    style = dataclasses.replace(mtk.plain_header, space_below=1)
     t, _, ax = draw(style)
     assert [track.region for track in t.spec.drawn_rows] == [
-        mtl.Region.HEADER,
-        mtl.Region.HEADER,
-        mtl.Region.EMPTY,
-        mtl.Region.BODY,
-        mtl.Region.BODY,
+        mtk.Region.HEADER,
+        mtk.Region.HEADER,
+        mtk.Region.EMPTY,
+        mtk.Region.BODY,
+        mtk.Region.BODY,
     ]
     # five rows of 60 px: the rule sits under header row 1, at 300 - 2 * 60
-    (rule,) = _by_gid(ax, "mtl-header-rule")
+    (rule,) = _by_gid(ax, "mtk-header-rule")
     np.testing.assert_allclose(_line_px(rule)[:, 1], [180, 180])
 
 
 def test_elements_follow_a_resize(draw):
-    _, fig, ax = draw(mtl.booktabs)
+    _, fig, ax = draw(mtk.booktabs)
     fig.set_size_inches(8, 3)
     fig.canvas.draw()
-    (mid,) = _by_gid(ax, "mtl-header-rule")
+    (mid,) = _by_gid(ax, "mtk-header-rule")
     np.testing.assert_allclose(_line_px(mid), [[0, 150], [800, 150]])
-    (text,) = _by_gid(ax, "mtl-span-text")
+    (text,) = _by_gid(ax, "mtk-span-text")
     np.testing.assert_allclose(_text_px(text), [400, 262.5])
 
 
 def test_span_text_follows_the_table_font_size(draw):
-    t, fig, ax = draw(mtl.plain_header)
+    t, fig, ax = draw(mtk.plain_header)
     t.artist.set_fontsize(7)
     fig.canvas.draw()
-    (text,) = _by_gid(ax, "mtl-span-text")
+    (text,) = _by_gid(ax, "mtk-span-text")
     assert text.get_fontsize() == 7
 
 
 def test_period_header_as_a_configuration(draw):
     columns = [*pd.period_range("2024Q4", periods=3, freq="Q"), "Weights"]
     data = pd.DataFrame([[1.0] * 4], index=["CPI"], columns=columns)
-    layout = mtl.HeaderLayout.from_columns(
+    layout = mtk.HeaderLayout.from_columns(
         data.columns,
-        expand=mtl.expand_periods(),
-        breaks=[mtl.breaks_empty_labels, mtl.breaks_frequency],
+        expand=mtk.expand_periods(),
+        breaks=[mtk.breaks_empty_labels, mtk.breaks_frequency],
     )
-    style = mtl.HeaderStyle(span="blank", vertical_lines="all", header_rule=False)
+    style = mtk.HeaderStyle(span="blank", vertical_lines="all", header_rule=False)
     t, _, ax = draw(style, data=data, header_layout=layout)
     assert _cell_texts(t, 0) == ["", "2024", "2025", "", "Weights"]
     assert _cell_texts(t, 1) == ["", "Q4", "Q1", "Q2", ""]
     # 5 columns of 80 px, 3 rows of 100 px; header rows 100-300 px
-    lines = sorted(_ends(v) for v in _by_gid(ax, "mtl-header-vline"))
+    lines = sorted(_ends(v) for v in _by_gid(ax, "mtk-header-vline"))
     assert lines == [
         (80, 100, 80, 300),
         (160, 100, 160, 300),
@@ -229,7 +229,7 @@ def test_period_header_as_a_configuration(draw):
 def test_header_style_without_row_style_keeps_title_in_label_cell(draw):
     index = pd.MultiIndex.from_tuples([("T", "a"), ("T", "b")])
     data = pd.DataFrame({"v": [1, 2]}, index=index)
-    t, _, _ = draw(mtl.plain_header, data=data)
+    t, _, _ = draw(mtk.plain_header, data=data)
     assert _cell_texts(t, 1) == ["T", ""]
     assert _cell_texts(t, 2) == ["a", "1"]
 
@@ -248,13 +248,13 @@ def test_without_style_levels_are_boxed_spans(draw):
     # "A" spans its two columns once; "B" is one column wide, a cell text
     assert _cell_texts(t, 0) == ["", "", "", "B"]
     assert _cell_texts(t, 1) == ["", "x", "y", "z"]
-    assert [a.get_text() for a in _by_gid(ax, "mtl-span-text")] == ["A"]
+    assert [a.get_text() for a in _by_gid(ax, "mtk-span-text")] == ["A"]
     # body cells keep the back end's edges
     assert t.artist[2, 1].visible_edges == "BRTL"
 
 
 # --------------------------------------------------------------------------------------
-# default break rules of mtl.table
+# default break rules of mtk.table
 
 # quarters, then the year itself: "2025" over Q3 and Q4 must not cover the year
 YEAR_AFTER_QUARTERS = pd.DataFrame(
@@ -275,7 +275,7 @@ def _top_spans(t):
 
 
 def test_table_breaks_by_default_with_a_header_style(draw):
-    t, _, _ = draw(mtl.booktabs, data=YEAR_AFTER_QUARTERS)
+    t, _, _ = draw(mtk.booktabs, data=YEAR_AFTER_QUARTERS)
     assert _top_spans(t) == [
         ("2025", 0, 1),
         ("2025", 2, 2),
@@ -285,7 +285,7 @@ def test_table_breaks_by_default_with_a_header_style(draw):
 
 def test_table_breaks_by_default_for_a_styler(draw):
     styler = YEAR_AFTER_QUARTERS.style.format("{:.1f}")
-    t, _, _ = draw(mtl.booktabs, data=styler)
+    t, _, _ = draw(mtk.booktabs, data=styler)
     assert _top_spans(t) == [
         ("2025", 0, 1),
         ("2025", 2, 2),
@@ -294,20 +294,20 @@ def test_table_breaks_by_default_for_a_styler(draw):
 
 
 def test_table_breaks_empty_list_turns_the_rules_off(draw):
-    t, _, _ = draw(mtl.booktabs, data=YEAR_AFTER_QUARTERS, breaks=[])
+    t, _, _ = draw(mtk.booktabs, data=YEAR_AFTER_QUARTERS, breaks=[])
     assert _top_spans(t) == [("2025", 0, 2), ("2026", 3, 4)]
 
 
 def test_table_breaks_takes_own_rules(draw):
-    t, _, _ = draw(mtl.booktabs, data=YEAR_AFTER_QUARTERS, breaks=lambda c: [1])
+    t, _, _ = draw(mtk.booktabs, data=YEAR_AFTER_QUARTERS, breaks=lambda c: [1])
     assert _top_spans(t) == [("2025", 0, 0), ("2025", 1, 2), ("2026", 3, 4)]
 
 
 def test_table_breaks_with_a_header_layout_raises(draw):
-    layout = mtl.HeaderLayout.from_columns(YEAR_AFTER_QUARTERS.columns)
+    layout = mtk.HeaderLayout.from_columns(YEAR_AFTER_QUARTERS.columns)
     with pytest.raises(ValueError, match="breaks"):
         draw(
-            mtl.booktabs,
+            mtk.booktabs,
             data=YEAR_AFTER_QUARTERS,
             header_layout=layout,
             breaks=[],

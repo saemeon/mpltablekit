@@ -15,7 +15,7 @@ import pytest
 from matplotlib.table import table as mpl_table
 from matplotlib.transforms import Bbox
 
-import mpltablelayers as mtl
+import mpltablekit as mtk
 from tests.sizing import equal_columns
 
 matplotlib.use("Agg")
@@ -57,7 +57,7 @@ def drawn():
     ax = fig.add_axes((0, 0, 1, 1))
     ax.axis("off")
     data = pd.DataFrame(VALUES, index=INDEX, columns=COLUMNS)
-    t = mtl.table(data, ax=ax, bbox=(0, 0, 1, 1))
+    t = mtk.table(data, ax=ax, bbox=(0, 0, 1, 1))
     equal_columns(t)  # hand-computed grid of equal columns
     # the reference: matplotlib's own table with the hand-written grid
     ref_fig = plt.figure(figsize=(4, 3), dpi=100)
@@ -153,7 +153,7 @@ def test_loc_all_rows_of_a_column_on_multiindex_rows():
     # (slice(None), "a") is no row key; pandas 3 raises InvalidIndexError on `in`
     index = pd.MultiIndex.from_tuples([("x", "y"), ("x", "z")])
     fig, ax = plt.subplots()
-    t = mtl.table(pd.DataFrame({"a": [1, 2], "b": [3, 4]}, index=index), ax=ax)
+    t = mtk.table(pd.DataFrame({"a": [1, 2], "b": [3, 4]}, index=index), ax=ax)
     sel = t.loc[:, "a"]
     plt.close(fig)
     # drawn: header row 0, title "x" row 1, rows 2-3; label column 0
@@ -227,20 +227,20 @@ GRID_COLS = [
 
 @pytest.fixture
 def drawn_cols():
-    from mpltablelayers._backend import MatplotlibBackend
-    from mpltablelayers._table import _texts
+    from mpltablekit._backend import MatplotlibBackend
+    from mpltablekit._table import _texts
 
     fig = plt.figure(figsize=(4, 3), dpi=100)
     ax = fig.add_axes((0, 0, 1, 1))
     data = pd.DataFrame(VALUES, index=INDEX, columns=COLUMNS)
-    header = mtl.HeaderLayout.from_columns(data.columns)
-    rows = mtl.RowLayout.from_frame(data)
-    spec = mtl.TableSpec.from_frame(
+    header = mtk.HeaderLayout.from_columns(data.columns)
+    rows = mtk.RowLayout.from_frame(data)
+    spec = mtk.TableSpec.from_frame(
         rows.data, header=header, rows=rows, empty_cols=(1, 3), label_cols=2
     )
     backend = MatplotlibBackend()
     backend.build(spec, _texts(spec, rows.data, header, rows), ax, bbox=(0, 0, 1, 1))
-    t = mtl.Table(rows.data, spec, backend)
+    t = mtk.Table(rows.data, spec, backend)
     equal_columns(t)  # hand-computed grid of equal columns
     ref_fig = plt.figure(figsize=(4, 3), dpi=100)
     ref_ax = ref_fig.add_axes((0, 0, 1, 1))
@@ -297,9 +297,9 @@ def test_labels_cover_all_label_columns(drawn_cols):
     _assert_selection_cols(t, ref, sel, [(4, 0), (4, 1)])
 
 
-# Empty columns through mtl.table: label, Q1, empty, Q2, Q1, empty.
+# Empty columns through mtk.table: label, Q1, empty, Q2, Q1, empty.
 GRID_EMPTY = [[row[0], *row[2:]] for row in GRID_COLS]
-# mtl.table spans "2025" over its columns (with the empty column between them)
+# mtk.table spans "2025" over its columns (with the empty column between them)
 GRID_EMPTY[0] = ["", "", "", "", "2026", ""]
 
 
@@ -308,7 +308,7 @@ def drawn_empty():
     fig = plt.figure(figsize=(4, 3), dpi=100)
     ax = fig.add_axes((0, 0, 1, 1))
     data = pd.DataFrame(VALUES, index=INDEX, columns=COLUMNS)
-    t = mtl.table(data, ax=ax, bbox=(0, 0, 1, 1), empty_cols=(1, 3))
+    t = mtk.table(data, ax=ax, bbox=(0, 0, 1, 1), empty_cols=(1, 3))
     equal_columns(t)  # hand-computed grid of equal columns
     ref_fig = plt.figure(figsize=(4, 3), dpi=100)
     ref_ax = ref_fig.add_axes((0, 0, 1, 1))

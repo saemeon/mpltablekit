@@ -7,7 +7,7 @@ import pandas as pd
 import pytest
 from matplotlib.lines import Line2D
 
-import mpltablelayers as mtl
+import mpltablekit as mtk
 
 matplotlib.use("Agg")
 
@@ -17,14 +17,14 @@ def t():
     fig, ax = plt.subplots(figsize=(4, 3), dpi=100)
     ax.axis("off")
     data = pd.DataFrame({"a": [1, -2], "b": [3, 4]}, index=["x", "y"])
-    table = mtl.table(data, ax=ax, bbox=(0, 0, 1, 1))
+    table = mtk.table(data, ax=ax, bbox=(0, 0, 1, 1))
     fig.canvas.draw()
     yield table
     plt.close(fig)
 
 
 def _hooks(t):
-    return getattr(t.artist, "_mtl_layout_hooks", [])
+    return getattr(t.artist, "_mtk_layout_hooks", [])
 
 
 # LayerGroup: a live sequence of layers
@@ -37,7 +37,7 @@ def test_group_is_a_sequence_of_its_layers(t):
     assert group[0] is group.layers[0]
     assert group[-1] is group.layers[3]
     part = group[1:3]
-    assert isinstance(part, mtl.LayerGroup)
+    assert isinstance(part, mtk.LayerGroup)
     assert list(part) == group.layers[1:3]
 
 
@@ -88,11 +88,11 @@ def test_remove_of_a_group_removes_every_layer(t):
 
 
 def test_layer_label_is_set_and_read(t):
-    layer = mtl.Layer(t.loc["x", "a"], [Line2D([0, 1], [0, 1])], label="mine")
+    layer = mtk.Layer(t.loc["x", "a"], [Line2D([0, 1], [0, 1])], label="mine")
     assert layer.get_label() == "mine"
     layer.set_label("other")
     assert layer.label == "other"
-    assert mtl.Layer(t.loc["x", "a"], []).get_label() == ""
+    assert mtk.Layer(t.loc["x", "a"], []).get_label() == ""
 
 
 def test_verbs_label_their_layers(t):
@@ -146,7 +146,7 @@ def test_heat_mappable_is_reachable_through_the_table(t):
 # Refit
 
 
-class _Counter(mtl.Layer):
+class _Counter(mtk.Layer):
     def __init__(self, selection):
         super().__init__(selection, [])
         self.calls = 0

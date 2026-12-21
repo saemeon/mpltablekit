@@ -11,7 +11,7 @@ a strip of results and a bar against a target.
 import matplotlib.pyplot as plt
 import pandas as pd
 
-import mpltablelayers as mtl
+import mpltablekit as mtk
 
 league = pd.DataFrame(
     {
@@ -33,7 +33,7 @@ points = league.sum(axis=1)
 
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
-t = mtl.table(league, ax=ax, bbox=(0, 0, 1, 1), fontsize=11, empty_cols=[4])
+t = mtk.table(league, ax=ax, bbox=(0, 0, 1, 1), fontsize=11, empty_cols=[4])
 t.cells[0, 5].span("Points")
 
 # ``t.cells`` selects by drawn positions: row 0 is the header, column 5 the empty
@@ -75,13 +75,13 @@ results = pd.DataFrame(
 
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
-t = mtl.table(results, ax=ax, bbox=(0, 0, 1, 1), fontsize=11, edges="open")
+t = mtk.table(results, ax=ax, bbox=(0, 0, 1, 1), fontsize=11, edges="open")
 t.header[0].rule("below")
 _ = t.header[0, ["Last 10", "Goal"]].set(ha="center")
 
 _ = t.plot(
-    "Last 10", mtl.cell_winloss, pad=(-6, -6), color="#4a7ab5", loss_color="#c0504d"
+    "Last 10", mtk.cell_winloss, pad=(-6, -6), color="#4a7ab5", loss_color="#c0504d"
 )
-_ = t.plot("Goal", mtl.cell_bullet, pad=(-6, -7), ranges=(10, 20, 30), color="#4a7ab5")
+_ = t.plot("Goal", mtk.cell_bullet, pad=(-6, -7), ranges=(10, 20, 30), color="#4a7ab5")
 
 _ = plt.tight_layout()

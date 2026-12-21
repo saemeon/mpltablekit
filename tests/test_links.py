@@ -9,7 +9,7 @@ from matplotlib.colors import to_rgba
 from matplotlib.lines import Line2D
 from matplotlib.patches import ConnectionPatch, Rectangle
 
-import mpltablelayers as mtl
+import mpltablekit as mtk
 from tests.sizing import equal_columns
 
 matplotlib.use("Agg")
@@ -28,7 +28,7 @@ def drawn():
     data = pd.DataFrame(
         {"a": [1.0, 4.0], "b": [3.0, 2.0], "c": [5.0, 6.0]}, index=["x", "y"]
     )
-    t = mtl.table(data, ax=ax, bbox=(0, 0, 1, 1))
+    t = mtk.table(data, ax=ax, bbox=(0, 0, 1, 1))
     equal_columns(t)  # hand-computed grid of equal columns
     fig.canvas.draw()
     yield t, fig
@@ -296,7 +296,7 @@ def two_tables():
     for left in (0, 0.5):
         ax = fig.add_axes((left, 0, 0.5, 1))
         ax.axis("off")
-        t = mtl.table(data, ax=ax, bbox=(0, 0, 1, 1))
+        t = mtk.table(data, ax=ax, bbox=(0, 0, 1, 1))
         equal_columns(t)
         tables.append(t)
     fig.canvas.draw()
@@ -357,7 +357,7 @@ def chart_row(request):
         {"a": [1.0, 4.0, None], "b": [3.0, 2.0, None], "c": [5.0, 6.0, None]},
         index=index,
     )
-    t = mtl.table(data, ax=ax, bbox=(0, 0, 1, 1))
+    t = mtk.table(data, ax=ax, bbox=(0, 0, 1, 1))
     equal_columns(t)  # hand-computed grid of equal columns
     yield t, fig
     plt.close(fig)

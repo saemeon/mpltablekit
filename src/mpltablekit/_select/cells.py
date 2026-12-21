@@ -149,7 +149,7 @@ class Cells:
         --------
         >>> parts = sel.split(per)
         >>> if len(parts) > 1:
-        ...     return mtl.LayerGroup(sel, [my_verb(p, per="box") for p in parts])
+        ...     return mtk.LayerGroup(sel, [my_verb(p, per="box") for p in parts])
         """
         if per not in _PER:
             msg = f"per {per!r}: use one of {', '.join(map(repr, _PER))}"
@@ -280,13 +280,13 @@ class Cells:
     def where(self, cond: Any, data: pd.DataFrame) -> Cells:
         """Return the selected cells that meet a condition, as ``DataFrame.where``.
 
-        As `mpltablelayers.Selection.where`, with the data drawn in the body
+        As `mpltablekit.Selection.where`, with the data drawn in the body
         given.
 
         Parameters
         ----------
         cond : pandas.Series, pandas.DataFrame, array, callable or pd.col expression
-            Condition, as for `mpltablelayers.Selection.where`.
+            Condition, as for `mpltablekit.Selection.where`.
         data : pandas.DataFrame
             Data drawn in the body.
         """

@@ -6,7 +6,7 @@ import pandas as pd
 import pytest
 from matplotlib.colors import to_rgba
 
-import mpltablelayers as mtl
+import mpltablekit as mtk
 
 matplotlib.use("Agg")
 
@@ -27,7 +27,7 @@ DATA = pd.DataFrame(
 def t():
     fig, ax = plt.subplots(figsize=(4, 3))
     ax.axis("off")
-    table = mtl.table(DATA, ax=ax, bbox=(0, 0, 1, 1))
+    table = mtk.table(DATA, ax=ax, bbox=(0, 0, 1, 1))
     yield table
     plt.close(fig)
 
@@ -55,7 +55,7 @@ def _cells(group):
     ],
 )
 def test_highlight_max(t, axis, expected):
-    assert _cells(mtl.highlight_max(t.loc[:, :], axis=axis).layers[-1]) == expected
+    assert _cells(mtk.highlight_max(t.loc[:, :], axis=axis).layers[-1]) == expected
 
 
 @pytest.mark.parametrize(
@@ -69,7 +69,7 @@ def test_highlight_max(t, axis, expected):
     ],
 )
 def test_highlight_min(t, axis, expected):
-    assert _cells(mtl.highlight_min(t.loc[:, :], axis=axis).layers[-1]) == expected
+    assert _cells(mtk.highlight_min(t.loc[:, :], axis=axis).layers[-1]) == expected
 
 
 def test_default_axis_is_per_column(t):
@@ -102,14 +102,14 @@ def test_header_and_label_cells_are_skipped(t):
 def test_all_nan_group_highlights_nothing():
     data = pd.DataFrame({"a": [None, None], "b": [1.0, 2.0]}, index=["x", "y"])
     fig, ax = plt.subplots()
-    table = mtl.table(data, ax=ax)
+    table = mtk.table(data, ax=ax)
     assert _cells(table.loc[:, :].highlight_max().layers[-1]) == {(2, 2)}
     plt.close(fig)
 
 
 def test_unknown_axis_raises(t):
     with pytest.raises(ValueError, match="axis"):
-        mtl.highlight_max(t.loc[:, :], axis=2)
+        mtk.highlight_max(t.loc[:, :], axis=2)
 
 
 # highlight_between
@@ -182,7 +182,7 @@ def test_highlight_between_unknown_inclusive_raises(t):
 
 
 def test_highlight_null(t):
-    assert _cells(mtl.highlight_null(t.loc[:, :]).layers[-1]) == {(2, 2)}
+    assert _cells(mtk.highlight_null(t.loc[:, :]).layers[-1]) == {(2, 2)}
 
 
 def test_highlight_null_skips_header_and_label_cells(t):
@@ -212,6 +212,6 @@ def test_props_give_an_outline(t):
 
 def test_returns_one_patch_layer_per_cell(t):
     group = t.loc[:, :].highlight_max().layers[-1]
-    assert isinstance(group, mtl.LayerGroup)
-    assert all(isinstance(layer, mtl.PatchLayer) for layer in group.layers)
+    assert isinstance(group, mtk.LayerGroup)
+    assert all(isinstance(layer, mtk.PatchLayer) for layer in group.layers)
     assert len(group.layers) == 4

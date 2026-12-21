@@ -13,7 +13,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-import mpltablelayers as mtl
+import mpltablekit as mtk
 
 rng = np.random.default_rng(3)
 shops = ["Harbour", "Old Town", "Station", "Market", "Riverside", "Airport"]
@@ -39,7 +39,7 @@ def scribble(selection, *, per="block", pad=(0, 4), rng=None, **props):
     rng = np.random.default_rng(rng)
     props.setdefault("color", "#c0504d")
     props.setdefault("linewidth", 1.4)
-    props.setdefault("zorder", mtl.OUTLINE_ZORDER)
+    props.setdefault("zorder", mtk.OUTLINE_ZORDER)
     layers = []
     for part in selection.split(per):
         turn = np.linspace(0, 2.15 * 2 * np.pi, 200)
@@ -47,9 +47,9 @@ def scribble(selection, *, per="block", pad=(0, 4), rng=None, **props):
         start = rng.uniform(0, 2 * np.pi)
         x = 0.5 + radius * np.cos(turn + start)
         y = 0.5 + radius * np.sin(turn + start)
-        layers.append(mtl.PathLayer(part, list(zip(x, y)), pad=pad, **props))
+        layers.append(mtk.PathLayer(part, list(zip(x, y)), pad=pad, **props))
     if len(layers) > 1:
-        mtl.LayerGroup(selection, layers, label="scribble")
+        mtk.LayerGroup(selection, layers, label="scribble")
     else:
         layers[0].set_label("scribble")
     return selection
@@ -64,7 +64,7 @@ def scribble(selection, *, per="block", pad=(0, 4), rng=None, **props):
 
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
-t = mtl.table(
+t = mtk.table(
     sales, ax=ax, bbox=(0.02, 0.04, 0.78, 0.86), edges="horizontal", fontsize=11
 )
 ax.set_title("Units sold per shop, with a reviewer's marks", loc="left", fontsize=12)

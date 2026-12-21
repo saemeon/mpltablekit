@@ -1,4 +1,4 @@
-"""Sphinx configuration for the mpltablelayers documentation."""
+"""Sphinx configuration for the mpltablekit documentation."""
 
 import logging
 import sys
@@ -8,10 +8,10 @@ from pathlib import Path
 # _scraper.py sits next to this file
 sys.path.insert(0, str(Path(__file__).parent))
 
-project = "mpltablelayers"
+project = "mpltablekit"
 author = "Simon Niederberger"
 copyright = "2026, Simon Niederberger"
-release = _version("mpltablelayers")
+release = _version("mpltablekit")
 version = ".".join(release.split(".")[:2])
 
 extensions = [
@@ -61,7 +61,7 @@ sphinx_gallery_conf = {
 }
 
 html_theme = "pydata_sphinx_theme"
-html_title = "mpltablelayers"
+html_title = "mpltablekit"
 html_theme_options = {
     "github_url": "https://github.com/saemeon/mpltablelayers",
     "navbar_align": "left",
@@ -75,8 +75,8 @@ llms_txt_full_build = True
 llms_txt_exclude = ["sg_execution_times", "**/sg_execution_times", "genindex", "search"]
 llms_txt_description = "Tables for matplotlib, built from layers"
 llms_txt_details = (
-    "Install with `pip install mpltablelayers` and import it as "
-    "`import mpltablelayers as mtl`. `mtl.table(df, ax=ax)` draws a pandas "
+    "Install with `pip install mpltablekit` and import it as "
+    "`import mpltablekit as mtk`. `mtk.table(df, ax=ax)` draws a pandas "
     "DataFrame and returns a `Table`. `t.loc`, `t.iloc`, `t.cells`, `t.rows`, "
     "`t.header` and `t.labels` select cells as a `Selection`, with pandas keys: "
     "labels, positions, masks, functions of `t.data` and `pd.col` expressions. "
@@ -84,10 +84,10 @@ llms_txt_details = (
     "sets their look. Every element on the table is a plain matplotlib artist on "
     "`Selection.transform`; `shade`, `outline` and `rule` take `per=` (block, "
     "cell, box). Every public function whose first argument is a selection or a "
-    "table is also a method of the same name: `mtl.shade(sel)` is `sel.shade()`. "
+    "table is also a method of the same name: `mtk.shade(sel)` is `sel.shade()`. "
     "`sel.indent()`, `sel.insert_title_row(text)` and `sel.insert_empty_row()` "
     "give a plain row index its structure; insert rows before you style the "
-    "table. `mtl.table(styler)` imports an existing pandas Styler. The API page lists "
+    "table. `mtk.table(styler)` imports an existing pandas Styler. The API page lists "
     "every public name; the gallery shows each feature as runnable code."
 )
 

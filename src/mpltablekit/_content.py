@@ -44,7 +44,7 @@ def set_content(table: Table, layer: Layer, on: bool) -> None:
     positions = layer.selection.positions
     if on:
         # the z-orders to go back to; a private note of this module on the layer
-        cast(Any, layer)._mtl_zorders = [
+        cast(Any, layer)._mtk_zorders = [
             artist.get_zorder() for artist in layer.artists
         ]
         for artist in layer.artists:
@@ -52,7 +52,7 @@ def set_content(table: Table, layer: Layer, on: bool) -> None:
         for position in positions:
             sizes.content.setdefault(position, []).append(layer)
     else:
-        zorders = getattr(layer, "_mtl_zorders", [])
+        zorders = getattr(layer, "_mtk_zorders", [])
         for artist, zorder in zip(layer.artists, zorders, strict=False):
             artist.set_zorder(zorder)
         for position in positions:
@@ -65,10 +65,10 @@ def set_content(table: Table, layer: Layer, on: bool) -> None:
         hidden = (row, col) in sizes.content
         cell = table.backend.cell(row, col)
         # the cell asks its content layers under the auto font size
-        cast(Any, cell)._mtl_content = tuple(sizes.content.get((row, col), ()))
+        cast(Any, cell)._mtk_content = tuple(sizes.content.get((row, col), ()))
         # toggle only what a content layer hid, so a text hidden by hand stays so
-        if getattr(cell, "_mtl_hidden", False) != hidden:
-            cast(Any, cell)._mtl_hidden = hidden
+        if getattr(cell, "_mtk_hidden", False) != hidden:
+            cast(Any, cell)._mtk_hidden = hidden
             cell.get_text().set_visible(not hidden)
     table.artist.stale = True
 
@@ -107,7 +107,7 @@ def check_copies(
     """Raise if a content layer shows a copy of the text of one of the cells.
 
     `icons` and `delta_arrows` with ``in_layout=True`` draw a copy of the cell
-    text, made when the verb is called (``layer._mtl_text_copy`` holds the
+    text, made when the verb is called (``layer._mtk_text_copy`` holds the
     verb). A text key other than those in `COPY_FOLLOWS` would change only the
     hidden cell text.
 
@@ -123,7 +123,7 @@ def check_copies(
         return
     for position in positions:
         for layer in sizes.content.get(position, ()):
-            verb = getattr(layer, "_mtl_text_copy", None)
+            verb = getattr(layer, "_mtk_text_copy", None)
             if verb is None:
                 continue
             msg = (
@@ -141,7 +141,7 @@ def padded_width(table: Table, row: int, col: int, width: float) -> float:
     In display units, as `width`. A cell text pads by the same rule.
     """
     cell = table.backend.cell(row, col)
-    padded = getattr(cell, "_mtl_padded", None)
+    padded = getattr(cell, "_mtk_padded", None)
     return width if padded is None else padded(width)
 
 
@@ -156,7 +156,7 @@ def cell_text(table: Table, row: int, col: int) -> Text:
 def text_pad(table: Table, row: int, col: int, renderer) -> float:
     """Return the horizontal padding of a cell's text, in display units."""
     cell = table.backend.cell(row, col)
-    pad = getattr(cell, "_mtl_pad_px", None)
+    pad = getattr(cell, "_mtk_pad_px", None)
     return 0.0 if pad is None else float(pad(renderer))
 
 

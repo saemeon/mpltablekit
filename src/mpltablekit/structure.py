@@ -112,7 +112,7 @@ def insert_title_row(
 
     Examples
     --------
-    >>> t = mtl.table(income, header=mtl.booktabs)
+    >>> t = mtk.table(income, header=mtk.booktabs)
     >>> t.rows["Products"].insert_title_row("Revenue")
     >>> t.rows["Staff"].insert_title_row("Costs").insert_empty_row()
     >>> t.titles["Revenue"].set(color="C0")

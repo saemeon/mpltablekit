@@ -1,4 +1,4 @@
-# mpltablelayers
+# mpltablekit
 
 hub: toolkit
 kind: library
@@ -17,6 +17,6 @@ Styled overlay layers (span cells, background shading, multi-level headers) on t
 - Read `devdocs/memory.md` before larger tasks: it holds the table API gotchas.
 - Gallery examples follow fixed rules (directory, file name, docstring, `# %%` cells): read `devdocs/architecture.md` before you add or change one.
 - `blume` and `plottable` are supported back ends but not runtime dependencies: they are in the `doc` dependency group (for their gallery examples), not in `[project] dependencies`.
-- Public interface is flat (owner, 2026-12-18): every public name is importable from `mpltablelayers`; modules are internal. Design: `devdocs/design-table-object.md`.
+- Public interface is flat (owner, 2026-12-18): every public name is importable from `mpltablekit`; modules are internal. Design: `devdocs/design-table-object.md`.
 - sphinx-gallery writes `docs/auto_examples/`. Do not edit those files by hand.
 - `local/` is untracked: notes on downstream users and the word list of the `local-words` hook. Read it before work for a downstream package; never commit its content.

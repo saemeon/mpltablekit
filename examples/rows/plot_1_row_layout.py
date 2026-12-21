@@ -8,7 +8,7 @@ the indent steps of selected rows (last section).
 
 Each level of the index is one indent step. An outer label with a row of its own is a
 parent; a first-level label without a row of its own is a title, drawn once above its
-rows. A key such as ``("_", None)`` without values is an empty row. ``mtl.table``
+rows. A key such as ``("_", None)`` without values is an empty row. ``mtk.table``
 draws the layout with a row style; here the preset ``indented_rows`` (see "Row
 styles" for the others).
 """
@@ -17,7 +17,7 @@ styles" for the others).
 import matplotlib.pyplot as plt
 import pandas as pd
 
-import mpltablelayers as mtl
+import mpltablekit as mtk
 
 # Library loans in thousands, by medium
 index = pd.MultiIndex.from_tuples(
@@ -46,7 +46,7 @@ data = pd.DataFrame(
 # -------------------
 # Row positions count the rows of ``layout.data``, the data without its empty rows.
 
-layout = mtl.RowLayout.from_frame(data)
+layout = mtk.RowLayout.from_frame(data)
 print("labels:    ", layout.labels)
 print("levels:    ", layout.levels)
 print("parents:   ", layout.parents)
@@ -64,11 +64,11 @@ def draw(data, figsize):
     """Draw a frame with indented row labels."""
     fig, ax = plt.subplots(figsize=figsize)
     ax.axis("off")
-    _ = mtl.table(
+    _ = mtk.table(
         data,
         ax=ax,
-        header=mtl.booktabs,
-        rows=mtl.indented_rows,
+        header=mtk.booktabs,
+        rows=mtk.indented_rows,
         bbox=(0, 0, 1, 1),
         fontsize=11,
     )
@@ -125,7 +125,7 @@ visits = pd.DataFrame(
 
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
-t = mtl.table(visits, ax=ax, theme="report", bbox=(0, 0, 1, 1), fontsize=11)
+t = mtk.table(visits, ax=ax, theme="report", bbox=(0, 0, 1, 1), fontsize=11)
 t.rows[regions].bold()
 t.rows[lambda d: ~d.index.isin(regions)].indent()
 

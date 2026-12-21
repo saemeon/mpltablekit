@@ -9,10 +9,10 @@ import numpy as np
 import pandas as pd
 import pytest
 
-import mpltablelayers as mtl
-from mpltablelayers import grid
-from mpltablelayers._select import keys
-from mpltablelayers._select.cells import Cells
+import mpltablekit as mtk
+from mpltablekit import grid
+from mpltablekit._select import keys
+from mpltablekit._select.cells import Cells
 
 matplotlib.use("Agg")
 
@@ -74,7 +74,7 @@ FLAT = pd.DataFrame(
 def _draw(frame, **kwargs):
     fig, ax = plt.subplots()
     ax.axis("off")
-    table = mtl.table(frame, ax=ax, **kwargs)
+    table = mtk.table(frame, ax=ax, **kwargs)
     return fig, table
 
 
@@ -87,14 +87,14 @@ def named():
 
 @pytest.fixture
 def pivot():
-    fig, table = _draw(NAMED, rows=mtl.label_columns)
+    fig, table = _draw(NAMED, rows=mtk.label_columns)
     yield table
     plt.close(fig)
 
 
 @pytest.fixture
 def parents():
-    fig, table = _draw(PARENTS, rows=mtl.indented_rows)
+    fig, table = _draw(PARENTS, rows=mtk.indented_rows)
     yield table
     plt.close(fig)
 

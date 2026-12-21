@@ -103,7 +103,7 @@ def layout(table: Any, renderer) -> None:
     a width (`Layer.get_required_width`), then a layer on one row asks for a
     height for the width of its cells (`Layer.get_required_height`).
     """
-    sizes: Sizes | None = getattr(table, "_mtl_sizes", None)
+    sizes: Sizes | None = getattr(table, "_mtk_sizes", None)
     ax = table.axes
     if sizes is None or ax is None or not ax.bbox.width or not ax.bbox.height:
         return
@@ -187,7 +187,7 @@ def _content_layers(sizes: Sizes) -> list[Any]:
 def required_width(cells: dict, col: int, n_rows: int, renderer) -> float:
     """Return the width the texts of a drawn column need, in display units."""
     widths = [
-        cells[row, col]._mtl_required_width(renderer)
+        cells[row, col]._mtk_required_width(renderer)
         for row in range(n_rows)
         if (row, col) in cells
     ]
@@ -227,7 +227,7 @@ def warn_overflow(table: Any) -> None:
     Run at a draw, not at each layout: a layout for a tight layout may see an
     axes that is narrower than the one drawn.
     """
-    sizes: Sizes | None = getattr(table, "_mtl_sizes", None)
+    sizes: Sizes | None = getattr(table, "_mtk_sizes", None)
     if sizes is not None and sizes.overflow:
         warnings.warn(sizes.overflow, UserWarning, stacklevel=2)
 
@@ -251,7 +251,7 @@ def record(table: Any, renderer) -> None:
 
     Run after every placement of the cells (a ``bbox``, an alignment).
     """
-    sizes: Sizes | None = getattr(table, "_mtl_sizes", None)
+    sizes: Sizes | None = getattr(table, "_mtk_sizes", None)
     fig = table.get_figure(root=True)
     if sizes is None or fig is None or not sizes.rows_px:
         return

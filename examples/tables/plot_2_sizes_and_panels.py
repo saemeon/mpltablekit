@@ -13,7 +13,7 @@ import matplotlib.pyplot as plt
 import pandas as pd
 from matplotlib.colors import Normalize
 
-import mpltablelayers as mtl
+import mpltablekit as mtk
 
 # sphinx_gallery_thumbnail_number = 3
 
@@ -43,8 +43,8 @@ rain = pd.DataFrame(
 
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
-t = mtl.table(
-    rain, ax=ax, header=mtl.booktabs, rows=mtl.indented_rows, fontsize=11,
+t = mtk.table(
+    rain, ax=ax, header=mtk.booktabs, rows=mtk.indented_rows, fontsize=11,
     bbox=(0, 0, 1, 1),
 )  # fmt: skip
 
@@ -60,8 +60,8 @@ _ = plt.tight_layout()
 
 fig, ax = plt.subplots(figsize=(4.2, 2.9))
 ax.axis("off")
-t = mtl.table(
-    rain, ax=ax, header=mtl.booktabs, rows=mtl.indented_rows, fontsize=11,
+t = mtk.table(
+    rain, ax=ax, header=mtk.booktabs, rows=mtk.indented_rows, fontsize=11,
     loc="center", label_width=10,
 )  # fmt: skip
 _ = t.cells[:, :].set(height=1.4)
@@ -72,7 +72,7 @@ _ = plt.tight_layout()
 # %%
 # Small multiples
 # ---------------
-# ``mtl.table`` draws in any axes, so a grid of ``plt.subplots`` holds one small
+# ``mtk.table`` draws in any axes, so a grid of ``plt.subplots`` holds one small
 # table per panel. ``heat`` with one shared ``Normalize`` colours every table on the
 # same scale, so a colour means the same temperature in each city. ``edges="open"``
 # leaves out the outer border. Each table gives the made-up mean temperature of a
@@ -92,7 +92,7 @@ fig, axes = plt.subplots(2, 2, figsize=(6, 4.2))
 for ax, (city, temps) in zip(axes.flat, cities.items(), strict=True):
     ax.axis("off")
     frame = pd.DataFrame(temps, index=years, columns=seasons)
-    t = mtl.table(
+    t = mtk.table(
         frame, ax=ax, bbox=(0, 0, 1, 1), fontsize=10, cellLoc="center", edges="open"
     )
     t.loc[:, :].heat("RdBu_r", norm=norm)

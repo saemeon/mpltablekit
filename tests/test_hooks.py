@@ -4,7 +4,7 @@ import matplotlib
 import matplotlib.pyplot as plt
 import pytest
 
-from mpltablelayers import _hooks
+from mpltablekit import _hooks
 
 matplotlib.use("Agg")
 

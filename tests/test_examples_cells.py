@@ -71,10 +71,10 @@ A figure split over two cells.
 import matplotlib.pyplot as plt
 import pandas as pd
 
-import mpltablelayers as mtl
+import mpltablekit as mtk
 
 fig, ax = plt.subplots()
-t = mtl.table(pd.DataFrame({"a": [1, 2]}), ax=ax)
+t = mtk.table(pd.DataFrame({"a": [1, 2]}), ax=ax)
 
 # %%
 # The shade below is lost on the built page.

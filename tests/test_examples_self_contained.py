@@ -27,7 +27,7 @@ def problems(source: str) -> list[str]:
             parts = name.split(".")
             if parts[0] in LOCAL:
                 found.append(f"local module {name}")
-            elif parts[0] == "mpltablelayers" and len(parts) > 1:
+            elif parts[0] == "mpltablekit" and len(parts) > 1:
                 found.append(f"submodule {name}: use the top-level name")
     return found
 
@@ -39,6 +39,6 @@ def test_example_is_self_contained(script):
 
 def test_problems_finds_helpers_and_submodules():
     source = (
-        "from . import util\nimport run_all\nfrom mpltablelayers._table import table\n"
+        "from . import util\nimport run_all\nfrom mpltablekit._table import table\n"
     )
     assert len(problems(source)) == 3

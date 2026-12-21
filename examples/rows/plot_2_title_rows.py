@@ -12,7 +12,7 @@ from ``insert_title_row`` (last section).
 import matplotlib.pyplot as plt
 import pandas as pd
 
-import mpltablelayers as mtl
+import mpltablekit as mtk
 
 index = pd.MultiIndex.from_tuples(
     [
@@ -36,11 +36,11 @@ stock = pd.DataFrame(
 
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
-t = mtl.table(
+t = mtk.table(
     stock,
     ax=ax,
-    header=mtl.booktabs,
-    rows=mtl.title_rows,
+    header=mtk.booktabs,
+    rows=mtk.title_rows,
     fontsize=11,
     bbox=(0, 0, 1, 1),
 )
@@ -54,7 +54,7 @@ _ = plt.tight_layout()
 # ``title_props`` takes the keys of ``Selection.set``. Here the titles sit at the
 # top of a shaded row and keep the default padding.
 
-style = mtl.RowStyle(
+style = mtk.RowStyle(
     mode="titles",
     title_props={
         "fontweight": "bold",
@@ -66,10 +66,10 @@ style = mtl.RowStyle(
 
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
-t = mtl.table(
+t = mtk.table(
     stock,
     ax=ax,
-    header=mtl.booktabs,
+    header=mtk.booktabs,
     rows=style,
     fontsize=11,
     bbox=(0, 0, 1, 1),
@@ -90,7 +90,7 @@ plain = stock.droplevel(0)
 
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
-t = mtl.table(plain, ax=ax, header=mtl.booktabs, fontsize=11, bbox=(0, 0, 1, 1))
+t = mtk.table(plain, ax=ax, header=mtk.booktabs, fontsize=11, bbox=(0, 0, 1, 1))
 t.rows["Apples"].insert_title_row("Fruit")
 t.rows["Carrots"].insert_title_row("Vegetables").insert_empty_row(height=0.5)
 t.labels[:].set(ha="left")

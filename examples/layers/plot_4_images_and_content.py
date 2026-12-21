@@ -16,7 +16,7 @@ import pandas as pd
 from matplotlib.colors import to_rgb
 from matplotlib.offsetbox import HPacker, OffsetImage, TextArea, VPacker
 
-import mpltablelayers as mtl
+import mpltablekit as mtk
 
 
 def stripes(*colors, horizontal=False):
@@ -50,7 +50,7 @@ league = pd.DataFrame(
 
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
-t = mtl.table(league, ax=ax, bbox=(0, 0, 1, 1), fontsize=11)
+t = mtk.table(league, ax=ax, bbox=(0, 0, 1, 1), fontsize=11)
 # in the layout, each badge replaces the code text of its cell
 t.loc[:, "Badge"].images(badges, pad=-4, in_layout=True, interpolation="nearest")
 t.loc[:, "Points"].shade(facecolor="#e3eef8")
@@ -86,9 +86,9 @@ band = blue + (1 - blue) * gradient
 
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
-week = mtl.table(weather, ax=ax, bbox=(0, 0, 1, 1), fontsize=11)
-_ = mtl.ImageLayer(week.cells[0, 0], logo, pad=-3)
-_ = mtl.ImageLayer(week.loc["Lakeview", :], band, aspect="auto", pad=(0, -2))
+week = mtk.table(weather, ax=ax, bbox=(0, 0, 1, 1), fontsize=11)
+_ = mtk.ImageLayer(week.cells[0, 0], logo, pad=-3)
+_ = mtk.ImageLayer(week.loc["Lakeview", :], band, aspect="auto", pad=(0, -2))
 
 _ = plt.tight_layout()
 
@@ -111,11 +111,11 @@ ports = pd.DataFrame(
 
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
-harbours = mtl.table(ports, ax=ax, header=mtl.booktabs, bbox=(0, 0, 1, 1), fontsize=11)
+harbours = mtk.table(ports, ax=ax, header=mtk.booktabs, bbox=(0, 0, 1, 1), fontsize=11)
 harbours.cells[:, 1].set(ha="center")
 
 # The busiest port in a larger, bold font: its row grows to the new font size.
-_ = mtl.TextLayer(
+_ = mtk.TextLayer(
     harbours.loc["Harbourside", "Ships"],
     "412",
     fontsize=18,
@@ -125,7 +125,7 @@ _ = mtl.TextLayer(
 )
 # A note of three lines in its own font, put in the layout after it is made:
 # its row grows to fit it.
-note = mtl.TextLayer(
+note = mtk.TextLayer(
     harbours.loc["Bayport", "Note"],
     "Storm repairs:\nberth 4 closed\nuntil March",
     fontsize=9,
@@ -177,10 +177,10 @@ def week_bars(values, height=10):
 
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
-t = mtl.table(
+t = mtk.table(
     sales,
     ax=ax,
-    header=mtl.booktabs,
+    header=mtk.booktabs,
     formats={"Sales (k)": "{:.1f}", "Visitors": "{:,}"},
     bbox=(0, 0, 1, 1),
     fontsize=11,
@@ -190,7 +190,7 @@ for shop in shops:
     # image beside text: the label column widens to fit both
     bars = OffsetImage(week_bars(weeks.loc[shop]), zoom=1.2)
     name = HPacker(children=[bars, TextArea(shop)], sep=5, align="center")
-    _ = mtl.CellContent(t.labels[shop], name)
+    _ = mtk.CellContent(t.labels[shop], name)
     for column in sales.columns:
         # value over a muted change: the row grows to fit two lines
         value = t.loc[shop, column].texts[0]
@@ -198,7 +198,7 @@ for shop in shops:
             f"{change.loc[shop, column]:+.1f} %".replace("-", "\u2212"),
             textprops={"color": "0.45", "size": "small"},
         )
-        _ = mtl.CellContent(
+        _ = mtk.CellContent(
             t.loc[shop, column],
             VPacker(children=[TextArea(value), delta], align="right"),
         )
@@ -227,10 +227,10 @@ stations = pd.DataFrame(
 
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
-air = mtl.table(
+air = mtk.table(
     stations,
     ax=ax,
-    header=mtl.booktabs,
+    header=mtk.booktabs,
     formats={"vs. normal": lambda v: f"{v:+.1f} %".replace("-", "\u2212")},
     bbox=(0, 0, 1, 1),
     fontsize=11,
@@ -278,13 +278,13 @@ products = pd.DataFrame(
 
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
-t = mtl.table(
+t = mtk.table(
     products.set_index("Product"),
     ax=ax,
     bbox=(0, 0, 1, 1),
     fontsize=11,
-    header=mtl.booktabs,
-    rows=mtl.title_rows,
+    header=mtk.booktabs,
+    rows=mtk.title_rows,
     formats={"Units": "{:,}", "Price": "{:.2f}"},
 )
 t.labels[:].map(note_below)
@@ -319,18 +319,18 @@ branches = pd.DataFrame(
 
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
-t = mtl.table(
+t = mtk.table(
     branches,
     ax=ax,
     bbox=(0, 0, 1, 1),
     fontsize=11,
-    header=mtl.booktabs,
+    header=mtk.booktabs,
     formats={
         "Visitors": "{:,}",
-        "Change": mtl.fmt_number(1, sign=True),
+        "Change": mtk.fmt_number(1, sign=True),
     },
 )
-t.loc[:, ["Visitors", "Orders"]].apply(mtl.data_bars, axis=0, vmin=0)
+t.loc[:, ["Visitors", "Orders"]].apply(mtk.data_bars, axis=0, vmin=0)
 t.loc[:, "Change"].map(mark_change, pass_cell=True)
 
 _ = plt.tight_layout()

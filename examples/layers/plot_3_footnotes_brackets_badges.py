@@ -12,7 +12,7 @@ boxed text next to a cell.
 import matplotlib.pyplot as plt
 import pandas as pd
 
-import mpltablelayers as mtl
+import mpltablekit as mtk
 
 rain = pd.DataFrame(
     {
@@ -26,7 +26,7 @@ rain = pd.DataFrame(
 
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
-t = mtl.table(rain, ax=ax, bbox=(0, 0.3, 1, 0.7), edges="open", fontsize=11)
+t = mtk.table(rain, ax=ax, bbox=(0, 0.3, 1, 0.7), edges="open", fontsize=11)
 t.loc["Mean", :].rule("above")
 
 # The footnote list comes below the table; the source always stays last.
@@ -51,7 +51,7 @@ _ = plt.tight_layout()
 
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
-marks = mtl.table(rain.iloc[:4, :3], ax=ax, bbox=(0, 0.25, 1, 0.75), fontsize=11)
+marks = mtk.table(rain.iloc[:4, :3], ax=ax, bbox=(0, 0.25, 1, 0.75), fontsize=11)
 marks.header[0, :].shade("#e3eef8")
 # marks.artist is matplotlib's table: marks.artist[row, col] is a drawn cell.
 for col, ha in enumerate(["left", "center", "right"], start=1):
@@ -84,7 +84,7 @@ league = pd.DataFrame(
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
 # label_width (in em) leaves room for the badge inside the label cell
-standings = mtl.table(
+standings = mtk.table(
     league, ax=ax, bbox=(0, 0.02, 0.76, 0.86), edges="open", fontsize=11,
     label_width=8,
 )  # fmt: skip
@@ -117,7 +117,7 @@ _ = plt.tight_layout()
 
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
-regions = mtl.table(
+regions = mtk.table(
     league, ax=ax, bbox=(0.22, 0.02, 0.78, 0.96), edges="open", fontsize=11
 )
 regions.cells[0, :].rule("below", linewidth=1)

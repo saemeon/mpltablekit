@@ -1,19 +1,19 @@
-"""The selection engine (`mpltablelayers._select`) runs on pandas alone."""
+"""The selection engine (`mpltablekit._select`) runs on pandas alone."""
 
 import subprocess
 import sys
 from pathlib import Path
 
-import mpltablelayers
+import mpltablekit
 
 # The parent package imports matplotlib in its __init__, so an empty stand-in
 # takes its place: the engine and everything it imports must load without it.
 PROBE = """
 import sys, types
-parent = types.ModuleType("mpltablelayers")
+parent = types.ModuleType("mpltablekit")
 parent.__path__ = [{path!r}]
-sys.modules["mpltablelayers"] = parent
-import mpltablelayers._select as engine
+sys.modules["mpltablekit"] = parent
+import mpltablekit._select as engine
 import pandas as pd
 data = pd.DataFrame({{"Q4": [1, 5]}}, index=["a", "b"])
 spec = engine.TableSpec.from_frame(data, rows=engine.RowLayout.from_frame(data))
@@ -24,7 +24,7 @@ print(sorted(m for m in sys.modules if m.split(".")[0] == "matplotlib"))
 
 
 def test_engine_imports_no_matplotlib():
-    path = str(Path(mpltablelayers.__file__).parent)
+    path = str(Path(mpltablekit.__file__).parent)
     result = subprocess.run(
         [sys.executable, "-c", PROBE.format(path=path)],
         capture_output=True,

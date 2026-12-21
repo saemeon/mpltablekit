@@ -1,6 +1,6 @@
 """Selection engine: the table spec, its layouts and key resolution, in pandas only.
 
-Imports no matplotlib; `mpltablelayers.Selection` wraps its `Cells` for drawing.
+Imports no matplotlib; `mpltablekit.Selection` wraps its `Cells` for drawing.
 """
 
 from .cells import Cell, Cells, Rect

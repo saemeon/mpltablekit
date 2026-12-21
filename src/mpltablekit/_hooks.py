@@ -12,8 +12,8 @@ from collections.abc import Callable
 
 from matplotlib.artist import Artist
 
-_HOOKS = "_mtl_layout_hooks"
-_TRIGGER = "_mtl_layout_trigger"
+_HOOKS = "_mtk_layout_hooks"
+_TRIGGER = "_mtk_layout_trigger"
 
 
 class _LayoutTrigger(Artist):
@@ -37,7 +37,7 @@ def on_layout(table, func: Callable[[], None]) -> None:
     if hooks is None:
         hooks = []
         setattr(table, _HOOKS, hooks)
-        if not getattr(type(table), "_mtl_runs_hooks", False):
+        if not getattr(type(table), "_mtk_runs_hooks", False):
             msg = f"{type(table).__name__} does not run layout hooks"
             raise TypeError(msg)
         if table.axes is not None:

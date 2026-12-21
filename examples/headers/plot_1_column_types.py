@@ -5,7 +5,7 @@ Header levels from column types
 ``HeaderLayout.from_columns`` turns flat columns of timestamps, intervals, split
 texts and periods into header levels, with break rules that split a span.
 
-The data keys stay as they are; only the drawn header changes. ``mtl.table`` takes the
+The data keys stay as they are; only the drawn header changes. ``mtk.table`` takes the
 expander as part of ``header_layout=``; with a header style and no layout, it picks the
 expander from the column types (``expand_auto``).
 """
@@ -17,7 +17,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-import mpltablelayers as mtl
+import mpltablekit as mtk
 
 rng = np.random.default_rng(1)
 
@@ -27,10 +27,10 @@ def draw(layout, data, title):
     fig, ax = plt.subplots(figsize=(6, 4.2))
     ax.axis("off")
     ax.set_title(title, loc="left", fontsize=10, family="monospace")
-    _ = mtl.table(
+    _ = mtk.table(
         data.round(1),
         ax=ax,
-        header=mtl.grouped,
+        header=mtk.grouped,
         header_layout=layout,
         bbox=(0, 0, 1, 0.95),
         fontsize=11,
@@ -49,8 +49,8 @@ data = pd.DataFrame(
     index=["North", "South", "East", "West", "Centre"],
     columns=columns,
 )
-layout = mtl.HeaderLayout.from_columns(
-    data.columns, expand=mtl.expand_datetimes(("year", "quarter", "month"))
+layout = mtk.HeaderLayout.from_columns(
+    data.columns, expand=mtk.expand_datetimes(("year", "quarter", "month"))
 )
 draw(layout, data, "expand_datetimes(('year', 'quarter', 'month'))")
 
@@ -68,9 +68,9 @@ data = pd.DataFrame(
     index=["2021", "2022", "2023", "2024", "2025"],
     columns=columns,
 )
-layout = mtl.HeaderLayout.from_columns(
+layout = mtk.HeaderLayout.from_columns(
     data.columns,
-    expand=mtl.expand_intervals(
+    expand=mtk.expand_intervals(
         fmt="{left}–{right}",
         group=lambda i: "under 30" if i.right <= 30 else "30 and over",
     ),
@@ -98,7 +98,7 @@ data = pd.DataFrame(
     index=["2021", "2022", "2023", "2024", "2025"],
     columns=columns,
 )
-layout = mtl.HeaderLayout.from_columns(data.columns, expand=mtl.expand_split("|"))
+layout = mtk.HeaderLayout.from_columns(data.columns, expand=mtk.expand_split("|"))
 draw(layout, data, "expand_split('|')")
 
 _ = plt.tight_layout()
@@ -106,7 +106,7 @@ _ = plt.tight_layout()
 # %%
 # Period columns with the year above
 # ----------------------------------
-# With a header style and no layout, ``mtl.table`` turns flat ``pandas.Period``
+# With a header style and no layout, ``mtk.table`` turns flat ``pandas.Period``
 # columns into two header levels, the year above the quarter or month. The table
 # shows the made-up sales of a bike shop: quarters first, then the months of the
 # last quarter. By default, the break rule ``breaks_frequency`` breaks the "2025"
@@ -130,15 +130,15 @@ bikes = pd.DataFrame(
     columns=bike_columns,
 )
 
-bold_year = dataclasses.replace(mtl.booktabs, bold_levels=[0])
+bold_year = dataclasses.replace(mtk.booktabs, bold_levels=[0])
 
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
-t = mtl.table(
+t = mtk.table(
     bikes,
     ax=ax,
     header=bold_year,
-    rows=mtl.indented_rows,
+    rows=mtk.indented_rows,
     bbox=(0, 0, 1, 1),
     fontsize=11,
 )
@@ -164,18 +164,18 @@ for span in bike_layout.spans:
 # Without break rules
 # -------------------
 # ``breaks=[]`` turns the break rules off: one "2025" span covers quarters and
-# months alike. ``breaks`` also takes other rules, e.g. ``[mtl.breaks_frequency]``.
+# months alike. ``breaks`` also takes other rules, e.g. ``[mtk.breaks_frequency]``.
 # The preset ``boxed`` draws a box around each header cell, so each span is easy to
 # see.
 
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
-t = mtl.table(
+t = mtk.table(
     bikes,
     ax=ax,
-    header=mtl.boxed,
+    header=mtk.boxed,
     breaks=[],
-    rows=mtl.indented_rows,
+    rows=mtk.indented_rows,
     bbox=(0, 0, 1, 1),
     fontsize=11,
 )

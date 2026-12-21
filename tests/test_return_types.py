@@ -7,7 +7,7 @@ import pandas as pd
 import pytest
 from matplotlib.axes import Axes
 
-import mpltablelayers as mtl
+import mpltablekit as mtk
 
 matplotlib.use("Agg")
 
@@ -17,7 +17,7 @@ def t():
     fig, ax = plt.subplots(figsize=(4, 3), dpi=100)
     ax.axis("off")
     data = pd.DataFrame({"a": [1, -2], "b": [3, 4]}, index=["x", "y"])
-    table = mtl.table(data, ax=ax, bbox=(0, 0, 1, 1))
+    table = mtk.table(data, ax=ax, bbox=(0, 0, 1, 1))
     fig.canvas.draw()
     yield table
     plt.close(fig)
@@ -61,14 +61,14 @@ def test_verbs_chain_on_the_selection(t):
 
 def test_functions_return_the_selection_too(t):
     sel = t.loc["x", :]
-    assert mtl.shade(sel) is sel
-    assert mtl.outline(sel, per="cell") is sel
-    assert mtl.rule(sel) is sel
-    assert mtl.heat(sel) is sel
-    assert mtl.annotate(sel, "n") is sel
-    assert mtl.span(t.cells[0, 1:3]) is not None
-    assert isinstance(mtl.span(t.cells[0, 1:3]), mtl.Selection)
-    assert mtl.map_cells(mtl.PatchLayer, sel) is sel
+    assert mtk.shade(sel) is sel
+    assert mtk.outline(sel, per="cell") is sel
+    assert mtk.rule(sel) is sel
+    assert mtk.heat(sel) is sel
+    assert mtk.annotate(sel, "n") is sel
+    assert mtk.span(t.cells[0, 1:3]) is not None
+    assert isinstance(mtk.span(t.cells[0, 1:3]), mtk.Selection)
+    assert mtk.map_cells(mtk.PatchLayer, sel) is sel
 
 
 def test_span_and_images_return_the_selection(t):
@@ -82,7 +82,7 @@ def test_a_split_verb_still_groups_its_parts(t):
     sel = t.loc[:, :]
     sel.shade(per="cell")
     group = t.layers["shade"][-1]
-    assert isinstance(group, mtl.LayerGroup)
+    assert isinstance(group, mtk.LayerGroup)
     assert len(group) == 4
 
 
@@ -97,18 +97,18 @@ def test_add_axes_verbs_return_axes(t):
 
 def test_add_layer_verbs_return_their_layer(t):
     bracket = t.loc[:, "b"].add_bracket("right")
-    assert isinstance(bracket, mtl.Layer)
+    assert isinstance(bracket, mtk.Layer)
     assert bracket.label == "add_bracket"
     badge = t.loc["x", "a"].add_badge("new")
-    assert isinstance(badge, mtl.Layer)
+    assert isinstance(badge, mtk.Layer)
     assert badge.label == "add_badge"
     footnote = t.loc["x", "a"].add_footnote("Estimate.")
-    assert isinstance(footnote, mtl.Layer)
+    assert isinstance(footnote, mtk.Layer)
     key = t.labels[:].add_color_key(["red", "blue"])
-    assert isinstance(key, mtl.Layer)
+    assert isinstance(key, mtk.Layer)
     chart = t.artist.figure.add_axes((0.5, 0, 0.5, 0.5))
     connection = t.loc["x", "a"].add_connection((0, 0), chart)
-    assert isinstance(connection, mtl.LinkLayer)
+    assert isinstance(connection, mtk.LinkLayer)
     assert connection.label == "add_connection"
 
 
@@ -129,10 +129,10 @@ def test_selection_layers_overlap(t):
 def test_selection_layers_is_a_view(t):
     t.loc["x", :].shade()
     view = t.loc["x", "a"].layers
-    assert isinstance(view, mtl.LayerGroup)
+    assert isinstance(view, mtk.LayerGroup)
     assert all(layer.parent is t.layers for layer in view)
     with pytest.raises(TypeError):
-        view.add(mtl.Layer(t.loc["x", "a"], []))
+        view.add(mtk.Layer(t.loc["x", "a"], []))
 
 
 def test_remove_through_selection_layers(t):

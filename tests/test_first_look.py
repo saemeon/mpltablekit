@@ -9,7 +9,7 @@ import matplotlib.pyplot as plt
 import pandas as pd
 import pytest
 
-import mpltablelayers as mtl
+import mpltablekit as mtk
 
 matplotlib.use("Agg")
 
@@ -40,19 +40,19 @@ SALES = pd.DataFrame(
 )
 
 
-@pytest.mark.parametrize("rows", [None, mtl.indented_rows])
+@pytest.mark.parametrize("rows", [None, mtk.indented_rows])
 @pytest.mark.parametrize("bbox", [(0, 0, 1, 1), None])
 def test_label_column_fits_long_labels(ax, rows, bbox):
-    t = mtl.table(SALES, ax=ax, rows=rows, bbox=bbox, fontsize=11)
+    t = mtk.table(SALES, ax=ax, rows=rows, bbox=bbox, fontsize=11)
     ax.figure.canvas.draw()
     for r in range(len(SALES)):
         assert _overflow(t, t.spec.drawn_row(r), 0) <= 0
 
 
-@pytest.mark.parametrize("rows", [None, mtl.indented_rows])
+@pytest.mark.parametrize("rows", [None, mtk.indented_rows])
 def test_label_column_fits_long_labels_blume(ax, rows):
     pytest.importorskip("blume", reason="blume is not installed")
-    t = mtl.table(
+    t = mtk.table(
         SALES, ax=ax, rows=rows, bbox=(0, 0, 1, 1), fontsize=11, backend="blume"
     )
     ax.figure.canvas.draw()
@@ -66,14 +66,14 @@ def test_label_column_fits_indented_labels(ax):
         [("Bikes", None), ("Bikes", "Mountain bikes"), ("Bikes", "Road bikes")]
     )
     data = SALES.set_axis(index)
-    t = mtl.table(data, ax=ax, rows=mtl.indented_rows, bbox=(0, 0, 1, 1), fontsize=11)
+    t = mtk.table(data, ax=ax, rows=mtk.indented_rows, bbox=(0, 0, 1, 1), fontsize=11)
     ax.figure.canvas.draw()
     assert _overflow(t, t.spec.drawn_row(1), 0) <= 0
 
 
 def test_label_column_shrinks_to_short_labels(ax):
     data = SALES.set_axis(["A", "B", "C"])
-    t = mtl.table(data, ax=ax, bbox=(0, 0, 1, 1), fontsize=11)
+    t = mtk.table(data, ax=ax, bbox=(0, 0, 1, 1), fontsize=11)
     ax.figure.canvas.draw()
     widths = [t.backend.cell(1, c).get_width() for c in range(6)]
     # one-letter labels need less than a sixth; the data columns share the rest
@@ -90,7 +90,7 @@ def test_label_column_shrinks_to_short_labels(ax):
 )
 def test_empty_row_keeps_whole_numbers_whole(ax, index):
     data = pd.DataFrame({"2024": [412, None, 31], "2025": [1.5, None, 2.0]}, index)
-    t = mtl.table(data, ax=ax)
+    t = mtk.table(data, ax=ax)
     texts = [
         t.backend.cell(t.spec.drawn_row(r), 1).get_text().get_text() for r in (0, 1)
     ]
@@ -102,13 +102,13 @@ def test_empty_row_keeps_whole_numbers_whole(ax, index):
 
 def test_float_column_without_empty_row_stays_float(ax):
     data = pd.DataFrame({"x": [1.0, 2.0]}, index=["A", "B"])
-    t = mtl.table(data, ax=ax)
+    t = mtk.table(data, ax=ax)
     assert t.backend.cell(1, 1).get_text().get_text() == "1.0"
 
 
 def test_missing_value_in_a_kept_row_stays_float(ax):
     data = pd.DataFrame({"x": [1, None, None, 2]}, index=["A", "B", "", "C"])
-    t = mtl.table(data, ax=ax)
+    t = mtk.table(data, ax=ax)
     assert t.backend.cell(1, 1).get_text().get_text() == "1.0"
 
 
@@ -120,7 +120,7 @@ MULTI = pd.DataFrame(
 
 
 def test_column_multiindex_spans_without_header(ax):
-    t = mtl.table(MULTI, ax=ax)
+    t = mtk.table(MULTI, ax=ax)
     top = [t.backend.cell(0, c).get_text().get_text() for c in range(1, 5)]
     # one span text per group, not "Goals" in each cell
     assert top.count("Goals") == 0
@@ -130,7 +130,7 @@ def test_column_multiindex_spans_without_header(ax):
 
 
 def test_flat_columns_without_header_unchanged(ax):
-    t = mtl.table(SALES, ax=ax)
+    t = mtk.table(SALES, ax=ax)
     assert t.artists == []
     assert t.backend.cell(0, 1).visible_edges == "BRTL"
     assert t.backend.cell(1, 1).visible_edges == "BRTL"

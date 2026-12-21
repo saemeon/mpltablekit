@@ -13,7 +13,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-import mpltablelayers as mtl
+import mpltablekit as mtk
 
 # %%
 # A table below a monthly time series
@@ -47,10 +47,10 @@ def chart(figsize):
     ax.tick_params(labelbottom=False)
     ax.grid(axis="x", color="0.85")
     ax.set_ylabel("Temperature (°C)")
-    t = mtl.table(months, ax=ax, fontsize=10, cellLoc="center", edges="open")
+    t = mtk.table(months, ax=ax, fontsize=10, cellLoc="center", edges="open")
     t.header[0].rule("below")
     t.artist.auto_set_column_width([0])
-    mtl.align_below(t, ax, col_edges=edges, pad=2)
+    mtk.align_below(t, ax, col_edges=edges, pad=2)
     return ax
 
 
@@ -94,16 +94,16 @@ ax_sales.tick_params(labelbottom=False)
 ax_sales.set_ylabel("Sales (k)")
 ax_sales.spines[["top", "right"]].set_visible(False)
 
-t_sales = mtl.table(sales, ax=ax_sales, fontsize=10, cellLoc="center", edges="open")
+t_sales = mtk.table(sales, ax=ax_sales, fontsize=10, cellLoc="center", edges="open")
 t_sales.header[0].rule("below")
 t_sales.artist.auto_set_column_width([0])
-mtl.align_below(t_sales, ax_sales, pad=2)
+mtk.align_below(t_sales, ax_sales, pad=2)
 
-t_goal = mtl.table(targets, ax=ax_sales, fontsize=10, cellLoc="center", edges="open")
+t_goal = mtk.table(targets, ax=ax_sales, fontsize=10, cellLoc="center", edges="open")
 t_goal.header[0].set(visible=False, height=0)
 t_goal.cells[:, :].set(color="#4a7ab5")
 t_goal.artist.auto_set_column_width([0])
-mtl.align_columns(t_goal, t_sales, side="below", pad=0)
+mtk.align_columns(t_goal, t_sales, side="below", pad=0)
 
 _ = plt.tight_layout()
 
@@ -134,9 +134,9 @@ ax_league.set_xlabel("Points")
 ax_league.spines[["top", "right"]].set_visible(False)
 
 games = league[["Played", "Won", "Lost"]]
-t_league = mtl.table(games, ax=ax_league, fontsize=10, cellLoc="center", edges="open")
+t_league = mtk.table(games, ax=ax_league, fontsize=10, cellLoc="center", edges="open")
 t_league.header[0].rule("below")
 t_league.artist.auto_set_column_width(range(4))
-mtl.align_beside(t_league, ax_league, row_centers=games.index, pad=4)
+mtk.align_beside(t_league, ax_league, row_centers=games.index, pad=4)
 
 _ = plt.tight_layout()

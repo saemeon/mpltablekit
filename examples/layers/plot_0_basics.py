@@ -13,7 +13,7 @@ instead of one over the whole selection.
 import matplotlib.pyplot as plt
 import pandas as pd
 
-import mpltablelayers as mtl
+import mpltablekit as mtk
 
 sales = pd.DataFrame(
     {
@@ -27,7 +27,7 @@ sales = pd.DataFrame(
 
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
-t = mtl.table(
+t = mtk.table(
     sales, ax=ax, theme="report", na_rep="", bbox=(0, 0, 0.86, 1), fontsize=11
 )
 
@@ -95,7 +95,7 @@ for panel, title in (
 ):
     panel.axis("off")
     panel.set_title(title, fontsize=10, family="monospace")
-    loans_table = mtl.table(loans, ax=panel, bbox=(0, 0, 1, 1), fontsize=10)
+    loans_table = mtk.table(loans, ax=panel, bbox=(0, 0, 1, 1), fontsize=10)
     column = loans_table.iloc[:, 1]  # April: body rows only, title rows between
     if panel is left:
         column.shade(facecolor="#e3eef8")

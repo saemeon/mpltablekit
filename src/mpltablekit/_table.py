@@ -310,7 +310,7 @@ class Table:
     def frame(self) -> Frame:
         """What surrounds the grid: title, notes, footnote list, source.
 
-        See `mpltablelayers.Frame`, e.g. ``t.frame.set_title("Sales, 2025")``.
+        See `mpltablekit.Frame`, e.g. ``t.frame.set_title("Sales, 2025")``.
         """
         from . import frame
 
@@ -341,13 +341,13 @@ class Table:
         return _content.text_pad(self, row, col, renderer)
 
     def add_note(self, *args: Any, **kwargs: Any) -> Any:
-        """Write a note below or above the table; see `mpltablelayers.add_note`."""
+        """Write a note below or above the table; see `mpltablekit.add_note`."""
         from . import layers
 
         return layers.add_note(self, *args, **kwargs)
 
     def plot_column(self, *args: Any, **kwargs: Any) -> Any:
-        """Draw a chart in each cell of a column; see `mpltablelayers.plot_column`."""
+        """Draw a chart in each cell of a column; see `mpltablekit.plot_column`."""
         from . import cellaxes
 
         return cellaxes.plot_column(self, *args, **kwargs)
@@ -357,25 +357,25 @@ class Table:
         return self.plot_column(*args, **kwargs)
 
     def align_below(self, *args: Any, **kwargs: Any) -> None:
-        """Place the table below an axes; see `mpltablelayers.align_below`."""
+        """Place the table below an axes; see `mpltablekit.align_below`."""
         from .align import align_below
 
         align_below(self, *args, **kwargs)
 
     def align_beside(self, *args: Any, **kwargs: Any) -> None:
-        """Place the table beside an axes; see `mpltablelayers.align_beside`."""
+        """Place the table beside an axes; see `mpltablekit.align_beside`."""
         from .align import align_beside
 
         align_beside(self, *args, **kwargs)
 
     def align_columns(self, *args: Any, **kwargs: Any) -> None:
-        """Place each data column between edges; see `mpltablelayers.align_columns`."""
+        """Place each data column between edges; see `mpltablekit.align_columns`."""
         from .align import align_columns
 
         align_columns(self, *args, **kwargs)
 
     def align_rows(self, *args: Any, **kwargs: Any) -> None:
-        """Centre each data row on a value; see `mpltablelayers.align_rows`."""
+        """Centre each data row on a value; see `mpltablekit.align_rows`."""
         from .align import align_rows
 
         align_rows(self, *args, **kwargs)
@@ -408,7 +408,7 @@ def table(
     ----------
     data : pandas.DataFrame or pandas.io.formats.style.Styler
         Data to draw, or a Styler of it, e.g. ``df.style.format("{:.1f}")``.
-        pandas needs jinja2 for ``df.style``: install ``mpltablelayers[styler]``.
+        pandas needs jinja2 for ``df.style``: install ``mpltablekit[styler]``.
     ax : matplotlib.axes.Axes, optional
         Axes to draw in. If None, the current axes.
     header : HeaderStyle, optional

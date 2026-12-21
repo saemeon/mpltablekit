@@ -8,7 +8,7 @@ import pytest
 from matplotlib.patches import ConnectionPatch, Rectangle
 from matplotlib.table import Table as MplTable
 
-import mpltablelayers as mtl
+import mpltablekit as mtk
 from tests.sizing import equal_columns
 
 matplotlib.use("Agg")
@@ -26,7 +26,7 @@ def drawn():
     data = pd.DataFrame({"a": [1, 2], "b": [3.5, None]}, index=["x", "y"])
     # bbox fills the axes: 3 drawn columns (label, a, b) of width 1/3 and
     # 3 drawn rows (header, x, y) of height 1/3
-    t = mtl.table(data, ax=ax, bbox=(0, 0, 1, 1))
+    t = mtk.table(data, ax=ax, bbox=(0, 0, 1, 1))
     equal_columns(t)  # hand-computed grid of equal columns
     fig.canvas.draw()
     yield t, fig, ax
@@ -42,7 +42,7 @@ def _cell_px(row, col, w=W, h=H):
 
 def test_table_returns_table_with_matplotlib_artist(drawn):
     t, _, _ = drawn
-    assert isinstance(t, mtl.Table)
+    assert isinstance(t, mtk.Table)
     assert isinstance(t.artist, MplTable)
     assert t.spec.shape == (3, 3)
 
@@ -89,7 +89,7 @@ def test_window_extent_and_call(drawn):
 def test_window_extent_lays_out_an_undrawn_table():
     fig = plt.figure(figsize=(4, 3), dpi=100)
     ax = fig.add_axes((0, 0, 1, 1))
-    t = mtl.table(pd.DataFrame({"a": [1]}), ax=ax, bbox=(0, 0, 1, 1))
+    t = mtk.table(pd.DataFrame({"a": [1]}), ax=ax, bbox=(0, 0, 1, 1))
     equal_columns(t)  # hand-computed grid of equal columns
     # 2 x 2 drawn cells; body cell (1, 1) is the bottom-right quarter
     extent = t.iloc[0, 0].get_window_extent(fig.canvas.get_renderer())
@@ -112,7 +112,7 @@ def test_transform_follows_cell_sizes():
     # The table is placed by loc, not bbox, so a wider column moves the cells.
     fig = plt.figure(figsize=(4, 3), dpi=100)
     ax = fig.add_axes((0, 0, 1, 1))
-    t = mtl.table(pd.DataFrame({"a": [1], "b": [2]}), ax=ax, loc="center")
+    t = mtk.table(pd.DataFrame({"a": [1], "b": [2]}), ax=ax, loc="center")
     sel = t.loc[0, "b"]  # drawn (1, 2)
     fig.canvas.draw()
     before = sel.transform.transform([[0, 0], [1, 1]])
@@ -171,8 +171,8 @@ def test_equal_selections_share_one_live_bbox(drawn):
 
 
 def test_unbound_selection_has_no_transform():
-    spec = mtl.TableSpec.from_frame(pd.DataFrame({"a": [1]}))
-    sel = mtl.Selection(spec, ((0, 0),))
+    spec = mtk.TableSpec.from_frame(pd.DataFrame({"a": [1]}))
+    sel = mtk.Selection(spec, ((0, 0),))
     with pytest.raises(ValueError, match="not bound"):
         _ = sel.transform
 
@@ -223,7 +223,7 @@ def test_back_fill_without_visible_edges():
     # The fill no longer needs a closed edge path (devdocs/memory.md gotcha).
     fig = plt.figure(figsize=(4, 3), dpi=100)
     ax = fig.add_axes((0, 0, 1, 1))
-    t = mtl.table(pd.DataFrame({"a": [1]}), ax=ax, bbox=(0, 0, 1, 1), edges="open")
+    t = mtk.table(pd.DataFrame({"a": [1]}), ax=ax, bbox=(0, 0, 1, 1), edges="open")
     equal_columns(t)  # hand-computed grid of equal columns
     t.artist[1, 1].set_facecolor("red")
     fig.canvas.draw()

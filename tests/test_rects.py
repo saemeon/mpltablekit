@@ -10,9 +10,9 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from mpltablelayers._select import keys
-from mpltablelayers._select.cells import Cells
-from mpltablelayers._select.spec import TableSpec
+from mpltablekit._select import keys
+from mpltablekit._select.cells import Cells
+from mpltablekit._select.spec import TableSpec
 from tests.layouts import HeaderLayout, example_frame, example_layouts
 
 

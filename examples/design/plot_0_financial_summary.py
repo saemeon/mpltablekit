@@ -15,7 +15,7 @@ table (G14).
 import matplotlib.pyplot as plt
 import pandas as pd
 
-import mpltablelayers as mtl
+import mpltablekit as mtk
 
 income = pd.DataFrame(
     {
@@ -37,20 +37,20 @@ income = pd.DataFrame(
 income["Change (%)"] = (income["2025"] / income["2024"] - 1) * 100
 
 
-amount = mtl.fmt_number(1)
-change = mtl.fmt_number(1, sign=True)
+amount = mtk.fmt_number(1)
+change = mtk.fmt_number(1, sign=True)
 
 fig, ax = plt.subplots(figsize=(6, 4.4))
 ax.axis("off")
-t = mtl.table(
+t = mtk.table(
     income,
     ax=ax,
-    header=mtl.booktabs,
-    rows=mtl.title_rows,
+    header=mtk.booktabs,
+    rows=mtk.title_rows,
     formats={
         "2024": amount,
         "2025": amount,
-        "Change (%)": mtl.fmt_number(1, sign=True),
+        "Change (%)": mtk.fmt_number(1, sign=True),
     },
     bbox=(0, 0, 1, 1),
     fontsize=11,
@@ -61,7 +61,7 @@ t.rows["Staff"].insert_title_row("Costs")
 
 t.header[0, :].set(ha="right")
 
-# Subtotals are rows of the data: mpltablelayers computes no values, it only
+# Subtotals are rows of the data: mpltablekit computes no values, it only
 # styles the rows you give it. A rule above the numbers only, as in accounts.
 subtotals = ["Total revenue", "Total costs"]
 t.loc[subtotals, :].rule("above", linewidth=0.6, color="0.4")

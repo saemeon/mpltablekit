@@ -1,6 +1,6 @@
 # What is supported
 
-mpltablelayers is heading for its first release, 0.1. This page lists each feature with its status. It follows the project roadmap of 2026-12-18.
+mpltablekit is heading for its first release, 0.1. This page lists each feature with its status. It follows the project roadmap of 2026-12-18.
 
 | Status | Meaning |
 |---|---|

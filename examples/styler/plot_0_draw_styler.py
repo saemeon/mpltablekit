@@ -2,7 +2,7 @@
 Draw a pandas Styler
 ====================
 
-``mtl.table`` takes a pandas ``Styler`` and draws what ``read_styler`` reads.
+``mtk.table`` takes a pandas ``Styler`` and draws what ``read_styler`` reads.
 
 Background colours become the cell fills, and bold, italic, text colour and alignment
 become the text properties of each cell. The table draws the Styler's formatted texts,
@@ -18,7 +18,7 @@ import matplotlib.pyplot as plt
 import pandas as pd
 from matplotlib.patches import Rectangle
 
-import mpltablelayers as mtl
+import mpltablekit as mtk
 
 # Monthly sales of a bakery chain, in thousands, and the change on last month in %.
 sales = pd.DataFrame(
@@ -63,7 +63,7 @@ styler = (
 
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
-t = mtl.table(styler, ax=ax, bbox=(0, 0, 1, 1), fontsize=11)
+t = mtk.table(styler, ax=ax, bbox=(0, 0, 1, 1), fontsize=11)
 
 print("values of the North column:", [float(v) for v in t.loc[:, "North"].values])
 
@@ -79,7 +79,7 @@ _ = plt.tight_layout()
 
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
-t = mtl.table(styler, ax=ax, bbox=(0, 0, 1, 1), fontsize=11)
+t = mtk.table(styler, ax=ax, bbox=(0, 0, 1, 1), fontsize=11)
 coffee = t.loc["Coffee", :]
 outline = Rectangle(
     (0, 0), 1, 1, transform=coffee.transform, fill=False, lw=2.5, ec="#c00000"
@@ -96,7 +96,7 @@ _ = plt.tight_layout()
 # columns, the style of each styled cell and the formatted texts. Cells count from 0
 # in the shown data; the header row is row -1.
 
-styled = mtl.read_styler(styler)
+styled = mtk.read_styler(styler)
 print(styled.data, end="\n\n")
 # a header cell, a fall in "Change" and the total of "North"
 for cell in [(-1, 0), (1, 3), (4, 0)]:
@@ -105,14 +105,14 @@ for cell in [(-1, 0), (1, 3), (4, 0)]:
 # %%
 # CSS that a table does not draw
 # ------------------------------
-# ``mtl.table`` and ``read_styler`` warn once per CSS property that a table does not
+# ``mtk.table`` and ``read_styler`` warn once per CSS property that a table does not
 # draw, e.g. a font size or the gradient of ``Styler.bar``, and list it in
 # ``left_out``. The table draws the rest.
 
 bars = sales[shops].style.bar().set_properties(**{"font-size": "8pt"})
 with warnings.catch_warnings(record=True) as caught:
     warnings.simplefilter("always")
-    unread = mtl.read_styler(bars)
+    unread = mtk.read_styler(bars)
 print("left out:", unread.left_out)
 for warning in caught:
     print("warning: ", warning.message)

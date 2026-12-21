@@ -10,7 +10,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-import mpltablelayers as mtl
+import mpltablekit as mtk
 from tests.sizing import equal_columns
 
 matplotlib.use("agg")
@@ -28,7 +28,7 @@ def draw():
         ax = fig.add_axes((0, 0, 1, 1))
         ax.axis("off")
         kwargs.setdefault("fontsize", 10)
-        t = mtl.table(data, ax=ax, header=style, bbox=(0, 0, 1, 1), **kwargs)
+        t = mtk.table(data, ax=ax, header=style, bbox=(0, 0, 1, 1), **kwargs)
         equal_columns(t)  # hand-computed grid of equal columns
         fig.canvas.draw()
         figures.append(fig)
@@ -61,7 +61,7 @@ def _ink_y(dark, x0, x1, y0, y1):
 
 
 def _vlines(ax):
-    return [a for a in ax.get_children() if a.get_gid() == "mtl-header-vline"]
+    return [a for a in ax.get_children() if a.get_gid() == "mtk-header-vline"]
 
 
 def _ends(line):
@@ -75,7 +75,7 @@ def _ends(line):
 
 @pytest.mark.parametrize("span", ["spancell", "blank"])
 def test_header_rows_are_taller_and_texts_sit_at_the_bottom(draw, span):
-    t, fig, _ = draw(mtl.HeaderStyle(span=span, header_rule=False))
+    t, fig, _ = draw(mtk.HeaderStyle(span=span, header_rule=False))
     t.header[:].set(height=1.4, va="bottom")
     # 2 header rows of 1.4 and 2 body rows of 1: 300 / 4.8 = 62.5 px per row
     row, head = 62.5, 87.5
@@ -95,7 +95,7 @@ def test_header_rows_are_taller_and_texts_sit_at_the_bottom(draw, span):
 
 
 def test_header_height_and_alignment_follow_a_resize(draw):
-    t, fig, _ = draw(mtl.plain_header)
+    t, fig, _ = draw(mtk.plain_header)
     t.header[:].set(height=1.4, va="bottom")
     fig.set_size_inches(6, 4)
     # 400 / 4.8 = 83.33 px per body row, 116.67 per header row
@@ -138,10 +138,10 @@ def test_linewidth_sets_the_drawn_edge_width(draw):
 def _period_data():
     columns = [*pd.period_range("2024Q4", periods=3, freq="Q"), "Weights"]
     data = pd.DataFrame([[1.0] * 4], index=["CPI"], columns=columns)
-    layout = mtl.HeaderLayout.from_columns(
+    layout = mtk.HeaderLayout.from_columns(
         data.columns,
-        expand=mtl.expand_periods(),
-        breaks=[mtl.breaks_empty_labels, mtl.breaks_frequency],
+        expand=mtk.expand_periods(),
+        breaks=[mtk.breaks_empty_labels, mtk.breaks_frequency],
     )
     return data, layout
 
@@ -149,7 +149,7 @@ def _period_data():
 @pytest.mark.parametrize("value", ["groups", "all"])
 @pytest.mark.parametrize("span", ["spancell", "blank"])
 def test_vertical_lines_are_drawn_once_per_column(draw, value, span):
-    style = mtl.HeaderStyle(span=span, vertical_lines=value, header_rule=False)
+    style = mtk.HeaderStyle(span=span, vertical_lines=value, header_rule=False)
     t, fig, ax = draw(style)
     xs = [_ends(line)[0] for line in _vlines(ax)]
     assert len(xs) == len(set(xs))
@@ -165,7 +165,7 @@ def test_vertical_lines_are_drawn_once_per_column(draw, value, span):
 
 def test_labels_draws_a_line_left_of_each_label(draw):
     data, layout = _period_data()
-    style = mtl.HeaderStyle(span="blank", vertical_lines="labels", header_rule=False)
+    style = mtk.HeaderStyle(span="blank", vertical_lines="labels", header_rule=False)
     t, fig, ax = draw(style, data=data, header_layout=layout)
     # 5 columns of 80 px, 3 rows of 100 px; header rows 100-300 px
     # row 0: "", 2024, 2025, "", Weights; row 1: "", Q4, Q1, Q2, ""
@@ -191,7 +191,7 @@ def test_labels_draws_a_line_left_of_each_label(draw):
 
 def test_labels_follows_a_resize(draw):
     data, layout = _period_data()
-    style = mtl.HeaderStyle(span="blank", vertical_lines="labels", header_rule=False)
+    style = mtk.HeaderStyle(span="blank", vertical_lines="labels", header_rule=False)
     t, fig, ax = draw(style, data=data, header_layout=layout)
     t.cells[:, :].set(visible=False)
     fig.set_size_inches(6, 4)
@@ -208,7 +208,7 @@ def test_labels_follows_a_resize(draw):
 
 def test_labels_with_spancell_skips_empty_labels(draw):
     data, layout = _period_data()
-    style = mtl.HeaderStyle(vertical_lines="labels", header_rule=False)
+    style = mtk.HeaderStyle(vertical_lines="labels", header_rule=False)
     t, fig, ax = draw(style, data=data, header_layout=layout)
     lines = sorted(_ends(v) for v in _vlines(ax))
     # 2025 spans Q1 and Q2 as one cell: no line at 240 in row 0

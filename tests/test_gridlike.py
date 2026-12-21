@@ -9,10 +9,10 @@ from dataclasses import dataclass
 import pandas as pd
 import pytest
 
-import mpltablelayers
-from mpltablelayers._select import gridlike, keys
-from mpltablelayers._select.cells import Cells
-from mpltablelayers._select.spec import TableSpec
+import mpltablekit
+from mpltablekit._select import gridlike, keys
+from mpltablekit._select.cells import Cells
+from mpltablekit._select.spec import TableSpec
 from tests.layouts import example_frame, example_layouts
 
 
@@ -147,6 +147,6 @@ def test_body_indexer_and_cells_methods(grid, spec):
 
 
 def test_public_names():
-    assert mpltablelayers.Cells is Cells
-    assert mpltablelayers.GridLike is gridlike.GridLike
-    assert mpltablelayers.TableSpec is TableSpec
+    assert mpltablekit.Cells is Cells
+    assert mpltablekit.GridLike is gridlike.GridLike
+    assert mpltablekit.TableSpec is TableSpec

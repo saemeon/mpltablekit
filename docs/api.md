@@ -1,9 +1,9 @@
 # API reference
 
-Every public name is importable from `mpltablelayers`.
+Every public name is importable from `mpltablekit`.
 
 ```{eval-rst}
-.. currentmodule:: mpltablelayers
+.. currentmodule:: mpltablekit
 ```
 
 ## Table
@@ -18,7 +18,7 @@ Selections take conditions as pandas' `.loc` does: a boolean mask, a function of
 
 Index levels count as names, where pandas has no answer. In the row position, `pd.col` names a data column or a row-index level, as `DataFrame.query` resolves names, e.g. `t.loc[pd.col("region") == "North"]`; a name that is both raises an error. In the column position of `t.loc` and in `t.header`, `pd.col` names a column level, e.g. `t.header[:, pd.col("year") == "2026"]`. Unnamed levels are `0`, `1`, .... `t.header` also takes a column level name for its header row (`t.header["year", :]`), and `t.labels` a row level, by int or name, for its label cells (`t.labels[:, "shop"]`).
 
-A theme is a named set of defaults that `table` applies while it builds the table: `mtl.table(df, theme="report")` gives booktabs rules, numbers formatted and right-aligned by data type, text left-aligned, an en dash for missing values and the index name in the corner cell. An argument passed to `table` wins over the theme for what it sets (`header`, `rows`, each column of `formats`, `na_rep`, `cellLoc`); see the `theme` parameter of `table`.
+A theme is a named set of defaults that `table` applies while it builds the table: `mtk.table(df, theme="report")` gives booktabs rules, numbers formatted and right-aligned by data type, text left-aligned, an en dash for missing values and the index name in the corner cell. An argument passed to `table` wins over the theme for what it sets (`header`, `rows`, each column of `formats`, `na_rep`, `cellLoc`); see the `theme` parameter of `table`.
 
 ## Number formats
 

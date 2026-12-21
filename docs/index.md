@@ -1,11 +1,11 @@
-# mpltablelayers
+# mpltablekit
 
-**Tables for matplotlib, built from layers.** mpltablelayers draws pandas DataFrames as tables on [matplotlib](https://matplotlib.org/stable/api/table_api.html), [blume](https://github.com/swfiua/blume) and [plottable](https://github.com/znstrider/plottable). You select cells as in pandas, by label, position or condition, and put layers on them: shades, outlines, rules, data bars, footnotes, even small charts. Each selection knows where its cells sit and gives that as a matplotlib transform, so every layer is a plain matplotlib artist that follows its cells. See the [gallery](auto_examples/index.rst) for what you can draw, and [What is supported](status.md) for the status of each feature.
+**Tables for matplotlib, built from layers.** mpltablekit draws pandas DataFrames as tables on [matplotlib](https://matplotlib.org/stable/api/table_api.html), [blume](https://github.com/swfiua/blume) and [plottable](https://github.com/znstrider/plottable). You select cells as in pandas, by label, position or condition, and put layers on them: shades, outlines, rules, data bars, footnotes, even small charts. Each selection knows where its cells sit and gives that as a matplotlib transform, so every layer is a plain matplotlib artist that follows its cells. See the [gallery](auto_examples/index.rst) for what you can draw, and [What is supported](status.md) for the status of each feature.
 
 ## Installation
 
 ```bash
-pip install mpltablelayers
+pip install mpltablekit
 ```
 
 ## Quickstart
@@ -14,7 +14,7 @@ pip install mpltablelayers
 import matplotlib.pyplot as plt
 import pandas as pd
 
-import mpltablelayers as mtl
+import mpltablekit as mtk
 
 sales = pd.DataFrame(
     {"Q1": [120, 85, 64], "Q2": [135, 92, 58], "Q3": [128, 110, 71]},
@@ -23,7 +23,7 @@ sales = pd.DataFrame(
 
 fig, ax = plt.subplots(figsize=(4, 2))
 ax.axis("off")
-t = mtl.table(sales, ax=ax, header=mtl.booktabs)
+t = mtk.table(sales, ax=ax, header=mtk.booktabs)
 
 # Select by label, as DataFrame.loc, and shade the cells.
 t.loc["Cheese", :].shade(facecolor="#fde8d8")
@@ -48,7 +48,7 @@ You select cells, then you say what happens to them.
 t.loc[:, "Q3"].where(lambda d: d > 100).bold().outline(edgecolor="C3")
 ```
 
-1. **Draw the table.** `mtl.table(df)` draws the DataFrame. Title rows and empty rows come right after, before any styling.
+1. **Draw the table.** `mtk.table(df)` draws the DataFrame. Title rows and empty rows come right after, before any styling.
 2. **Which cells?** Select them as in pandas. The result is a `Selection`.
 3. **What happens to them?** Call a verb on the selection. Most verbs return the selection, so calls chain. An `add_*` verb returns what it adds, for example the new axes. For anything else, `map` and `apply` run [your own function](#own-function) on each cell, column or row.
 

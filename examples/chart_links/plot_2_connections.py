@@ -12,7 +12,7 @@ the axis limits change.
 import matplotlib.pyplot as plt
 import pandas as pd
 
-import mpltablelayers as mtl
+import mpltablekit as mtk
 
 # %%
 # Lines to a chart
@@ -58,7 +58,7 @@ chart.set_title("Visitors (thousands)", loc="left", fontsize=10)
 chart.spines[["top", "right"]].set_visible(False)
 
 ax_table.axis("off")
-t = mtl.table(
+t = mtk.table(
     summary,
     ax=ax_table,
     bbox=(0.05, 0.3, 0.95, 0.45),
@@ -109,7 +109,7 @@ boxes = {"2025": (0, 0, 0.8, 1), "2026": (0.25, 0, 0.75, 1)}
 for ax, year in zip((ax_left, ax_right), sales, strict=True):
     ax.axis("off")
     frame = ranked[year].to_frame("Sold (kg)")
-    tables[year] = mtl.table(frame, ax=ax, bbox=boxes[year], fontsize=11, edges="open")
+    tables[year] = mtk.table(frame, ax=ax, bbox=boxes[year], fontsize=11, edges="open")
     tables[year].header[0].rule("below")
     ax.set_title(year, fontsize=11, fontweight="bold")
 left, right = tables["2025"], tables["2026"]

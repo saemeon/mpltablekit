@@ -3,7 +3,7 @@ Header presets and options
 ==========================
 
 The presets ``booktabs``, ``plain_header``, ``boxed`` and ``grouped`` draw the same
-two-level header in four ways; pass one as ``header=`` to ``mtl.table``. A
+two-level header in four ways; pass one as ``header=`` to ``mtk.table``. A
 ``HeaderStyle`` of your own sets spans, vertical lines and rules, and
 ``Selection.set`` sets the header height, the vertical alignment and the edge width.
 """
@@ -12,7 +12,7 @@ two-level header in four ways; pass one as ``header=`` to ``mtl.table``. A
 import matplotlib.pyplot as plt
 import pandas as pd
 
-import mpltablelayers as mtl
+import mpltablekit as mtk
 
 columns = pd.MultiIndex.from_product([["2024", "2025"], ["H1", "H2"]])
 sales = pd.DataFrame(
@@ -29,11 +29,11 @@ sales = pd.DataFrame(
 
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
-t = mtl.table(
+t = mtk.table(
     sales,
     ax=ax,
-    header=mtl.booktabs,
-    rows=mtl.indented_rows,
+    header=mtk.booktabs,
+    rows=mtk.indented_rows,
     bbox=(0, 0, 1, 1),
     fontsize=11,
 )
@@ -46,20 +46,20 @@ _ = plt.tight_layout()
 # bottom and trimmed span rules, ``boxed`` draws a box around each header cell
 # and ``grouped`` a line between the top-level groups.
 presets = {
-    "plain_header": mtl.plain_header,
-    "booktabs": mtl.booktabs,
-    "boxed": mtl.boxed,
-    "grouped": mtl.grouped,
+    "plain_header": mtk.plain_header,
+    "booktabs": mtk.booktabs,
+    "boxed": mtk.boxed,
+    "grouped": mtk.grouped,
 }
 fig, axs = plt.subplots(2, 2, figsize=(9, 6.2))
 for ax, (name, style) in zip(axs.flat, presets.items(), strict=True):
     ax.axis("off")
     ax.set_title(name, loc="left", fontsize=11, family="monospace")
-    t = mtl.table(
+    t = mtk.table(
         sales,
         ax=ax,
         header=style,
-        rows=mtl.indented_rows,
+        rows=mtk.indented_rows,
         bbox=(0, 0, 1, 0.92),
         fontsize=10,
     )
@@ -97,13 +97,13 @@ rain = pd.DataFrame(
     columns=rain_columns,
 )
 
-style = mtl.HeaderStyle(
+style = mtk.HeaderStyle(
     span="blank", vertical_lines="labels", bold_levels=[0], rule_width=1.2
 )
 
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
-t = mtl.table(
+t = mtk.table(
     rain, ax=ax, header=style, edges="horizontal", bbox=(0, 0, 1, 1), fontsize=11
 )
 t.header[:].set(height=1.4, va="bottom")
@@ -125,8 +125,8 @@ for ax, lines in zip(axs, ["all", "labels"], strict=True):
     ax.set_title(
         f'vertical_lines="{lines}"', loc="left", fontfamily="monospace", fontsize=10
     )
-    style = mtl.HeaderStyle(span="blank", vertical_lines=lines, bold_levels=[0])
-    t = mtl.table(rain.head(3), ax=ax, header=style, bbox=(0, 0, 1, 1), fontsize=10)
+    style = mtk.HeaderStyle(span="blank", vertical_lines=lines, bold_levels=[0])
+    t = mtk.table(rain.head(3), ax=ax, header=style, bbox=(0, 0, 1, 1), fontsize=10)
     t.header[:].set(height=1.4, va="bottom")
 
 _ = plt.tight_layout()

@@ -22,7 +22,7 @@ import pandas as pd
 import pytest
 from matplotlib.colors import to_rgba
 
-import mpltablelayers as mtl
+import mpltablekit as mtk
 
 matplotlib.use("Agg")
 
@@ -42,7 +42,7 @@ def make():
     def _make(data=DATA, **kwargs):
         fig, ax = plt.subplots()
         figures.append(fig)
-        t = mtl.table(data, ax=ax, **kwargs)
+        t = mtk.table(data, ax=ax, **kwargs)
         return t
 
     yield _make
@@ -91,7 +91,7 @@ def test_values_label_column_gives_the_row_label(make):
 
 
 def test_values_label_columns_give_the_row_label_at_their_level(make):
-    t = make(rows=mtl.RowStyle(mode="columns"))
+    t = make(rows=mtk.RowStyle(mode="columns"))
     # rows: header 0, header 1, then the three body rows; two label columns
     _same(_row(t, 2), ["P", "a", 1, -2.0, 3])
     _same(_row(t, 3), ["P", "b", 4, np.nan, -6])
@@ -284,7 +284,7 @@ def test_images_draw_in_body_cells_only(make):
 
 def test_map_cells_skips_header_and_label_cells(make):
     t = make(NUMERIC)
-    mtl.map_cells(mtl.TextLayer, t.cells[:, :], "*", (0.9, 0.5))
+    mtk.map_cells(mtk.TextLayer, t.cells[:, :], "*", (0.9, 0.5))
     group = t.layers["map_cells"][-1]
     assert len(group) == 4
 
@@ -380,7 +380,7 @@ def test_values_texts_and_set_on_a_plottable_table():
     data = pd.DataFrame({"a": [1, -2], "b": [3, 4]}, index=pd.Index(["x", "y"]))
     fig, ax = plt.subplots()
     try:
-        t = mtl.Table.wrap(plottable.Table(data, ax=ax))
+        t = mtk.Table.wrap(plottable.Table(data, ax=ax))
         assert t.cells[:, :].values == [None, "a", "b", "x", 1, 3, "y", -2, 4]
         assert t.cells[0, :].texts[1:] == ["a", "b"]
         t.loc[:, :].set(color=lambda v: "red" if v < 0 else None)
@@ -393,13 +393,13 @@ def test_values_texts_and_set_on_a_plottable_table():
 def test_map_cells_draws_on_missing_cells_but_not_on_headers(make):
     # nine body cells, one of them NaN; header and label cells are no data
     t = make()
-    mtl.map_cells(mtl.TextLayer, t.cells[:, :], "*", (0.9, 0.5))
+    mtk.map_cells(mtk.TextLayer, t.cells[:, :], "*", (0.9, 0.5))
     assert len(t.layers["map_cells"][-1]) == 9
 
 
 def test_map_cells_draws_on_a_selection_of_label_cells(make):
     t = make()
-    mtl.map_cells(mtl.TextLayer, t.labels[:], "*", (0.9, 0.5))
+    mtk.map_cells(mtk.TextLayer, t.labels[:], "*", (0.9, 0.5))
     assert len(t.layers["map_cells"][-1]) == 3
 
 
