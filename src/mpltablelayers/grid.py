@@ -207,7 +207,7 @@ class Selection(Cells):
     def set(
         self,
         *,
-        na_action: Literal["ignore"] | None = "ignore",
+        na_action: Literal["ignore"] | None = None,
         pass_cell: bool = False,
         **props: Any,
     ) -> Selection:
@@ -241,9 +241,10 @@ class Selection(Cells):
 
         Parameters
         ----------
-        na_action : {"ignore", None}
-            If "ignore", a callable skips the cells without a value (NaN, None):
-            they keep the property. If None, it is called on them too.
+        na_action : {None, "ignore"}
+            If None, a callable is called on the cells without a value too, with
+            NaN or None, as ``DataFrame.map``. If "ignore", it skips them: they
+            keep the property.
         pass_cell : bool
             If True, each callable gets the cell as a `Selection` of one cell
             instead of its value: ``cell.value``, ``cell.text``, ``cell.region``,
@@ -486,7 +487,7 @@ class Selection(Cells):
         na_action : {None, "ignore"}
             If None, call `func` on cells without a value too (missing data,
             or None for an empty or corner cell), as ``Series.map``. If
-            "ignore", skip them. `set` skips them unless told otherwise.
+            "ignore", skip them.
         pass_cell : bool
             If True, call `func` with the cell instead of its value, as in
             `set`.

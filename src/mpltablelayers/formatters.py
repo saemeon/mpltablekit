@@ -101,8 +101,8 @@ def fmt_number(
         Decimal mark.
     na_rep : str, optional
         Text of a missing value (NaN, None, NA). If None, the ``na_rep`` of
-        `table` in ``formats``, and an empty text elsewhere. `Selection.set`
-        calls the function on a missing value only with ``na_action=None``.
+        `table` in ``formats``; in `Selection.set` the cell keeps its text; an
+        empty text elsewhere.
 
     Returns
     -------
@@ -169,8 +169,8 @@ def fmt_percent(
         Decimal mark.
     na_rep : str, optional
         Text of a missing value (NaN, None, NA). If None, the ``na_rep`` of
-        `table` in ``formats``, and an empty text elsewhere. `Selection.set`
-        calls the function on a missing value only with ``na_action=None``.
+        `table` in ``formats``; in `Selection.set` the cell keeps its text; an
+        empty text elsewhere.
 
     Returns
     -------

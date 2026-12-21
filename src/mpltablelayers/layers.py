@@ -1155,12 +1155,14 @@ def map_cells(
     layer: Callable[..., Layer],
     selection: Selection,
     *args: Any,
-    na_action: Literal["ignore"] | None = "ignore",
+    na_action: Literal["ignore"] | None = None,
     **params: Any,
 ) -> Selection:
     """Make one layer per cell, with parameters from the cell's value.
 
-    Natural mode: per cell; one layer on each cell, no ``per=``.
+    Natural mode: per cell; one layer on each cell, no ``per=``. If the
+    selection holds a body cell, only its body cells get a layer, as in
+    `Selection.set`.
 
     Parameters
     ----------
@@ -1171,9 +1173,10 @@ def map_cells(
     *args
         Positional arguments of `layer`; a callable is called with the value.
     na_action : {None, "ignore"}
-        If "ignore", skip the cells without a data value (missing, or outside the
-        body), as ``DataFrame.map``. If None, make a layer on them too; a callable
-        parameter then gets the missing value (None or NaN).
+        If None, make a layer on the cells without a data value too, as
+        ``DataFrame.map``: a callable gets NaN or None for a missing value, and
+        None for each cell of a selection without body cells. If "ignore", skip
+        these cells.
     **params
         Keyword arguments of `layer`; a callable is called with the value, e.g.
         ``facecolor=lambda v: "red" if v < 0 else "none"``.
@@ -1187,7 +1190,16 @@ def map_cells(
     if na_action not in ("ignore", None):
         raise ValueError(f"na_action {na_action!r}: use 'ignore' or None")
     layers = []
-    for cell, value in _valued_cells(selection, _data_values(selection), na_action):
+    cells = selection
+    # as `set`: with a body cell in the selection, only the body cells count
+    body = [
+        position
+        for position, key in zip(selection.positions, selection.keys(), strict=True)
+        if key is not None
+    ]
+    if body:
+        cells = replace(selection, positions=tuple(body))
+    for cell, value in _valued_cells(cells, _data_values(cells), na_action):
         cell_args = [_resolve(a, value) for a in args]
         cell_params = {k: _resolve(v, value) for k, v in params.items()}
         made = layer(cell, *cell_args, **cell_params)

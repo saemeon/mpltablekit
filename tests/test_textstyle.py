@@ -83,8 +83,8 @@ def test_bold_function_of_the_value(t):
 def test_bold_function_false_undoes_a_bold_cell(t):
     t.loc[:, "Change"].bold()
     t.loc[:, "Change"].bold(lambda v: v < 0)
-    # NaN cell is skipped and stays bold; 3 and 0 are set back to normal
-    assert _weights(t, 2) == ["bold", "normal", "bold", "normal"]
+    # NaN < 0 is False, as in pandas, so the NaN cell goes back to normal too
+    assert _weights(t, 2) == ["bold", "normal", "normal", "normal"]
 
 
 def test_bold_accepts_numpy_bool(t):

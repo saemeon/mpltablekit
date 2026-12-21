@@ -152,7 +152,15 @@ def test_set_text_formats_per_row(ax):
     assert _body_texts(t, "Target") == ["50.0", "[x]"]
 
 
-def test_set_keeps_the_text_of_missing_values_by_default(ax):
+def test_set_keeps_the_text_of_missing_values_without_na_rep(ax):
+    t = mtl.table(pd.DataFrame({"a": [np.nan, 2.0]}), ax=ax, na_rep="–")
+    t.loc[:, :].set(text=mtl.fmt_number(0))
+    assert _body_texts(t, "a") == ["–", "2"]
+
+
+def test_set_writes_the_na_rep_of_the_formatter(ax):
     t = mtl.table(pd.DataFrame({"a": [np.nan]}), ax=ax, na_rep="–")
-    t.loc[:, :].set(text=mtl.fmt_number(0, na_rep="[x]"))
+    t.loc[:, :].set(text=mtl.fmt_number(0, na_rep="[x]"), na_action="ignore")
     assert _body_texts(t, "a") == ["–"]
+    t.loc[:, :].set(text=mtl.fmt_number(0, na_rep="[x]"))
+    assert _body_texts(t, "a") == ["[x]"]

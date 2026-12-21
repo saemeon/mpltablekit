@@ -368,7 +368,9 @@ def test_map_cells_one_layer_per_value_with_value_params(drawn):
         seen.append(value)
         return "red" if value > 1.5 else "blue"
 
-    group = mtl.map_cells(mtl.PatchLayer, t.loc[:, :], facecolor=color).layers[-1]
+    group = mtl.map_cells(
+        mtl.PatchLayer, t.loc[:, :], facecolor=color, na_action="ignore"
+    ).layers[-1]
     # b at y is missing: three cells of four
     assert seen == [1.0, 3.0, 2.0]
     assert len(group.layers) == 3
@@ -377,7 +379,7 @@ def test_map_cells_one_layer_per_value_with_value_params(drawn):
     assert reds == [0, 1, 1]
 
 
-def test_map_cells_na_action_none_maps_missing_values_too(drawn):
+def test_map_cells_maps_missing_values_too_by_default(drawn):
     t, fig, _ = drawn
     seen = []
 
@@ -385,9 +387,7 @@ def test_map_cells_na_action_none_maps_missing_values_too(drawn):
         seen.append(value)
         return "red" if pd.isna(value) else "blue"
 
-    group = mtl.map_cells(
-        mtl.PatchLayer, t.loc[:, :], facecolor=color, na_action=None
-    ).layers[-1]
+    group = mtl.map_cells(mtl.PatchLayer, t.loc[:, :], facecolor=color).layers[-1]
     # all four cells, b at y (drawn (2, 2)) missing
     assert seen[:3] == [1.0, 3.0, 2.0]
     assert len(seen) == 4
@@ -397,7 +397,7 @@ def test_map_cells_na_action_none_maps_missing_values_too(drawn):
     assert group.layers[3].artist.get_facecolor()[:3] == (1, 0, 0)
 
 
-def test_map_cells_na_action_ignore_is_the_default(drawn):
+def test_map_cells_na_action_ignore_skips_missing_values(drawn):
     t, _, _ = drawn
     group = mtl.map_cells(mtl.PatchLayer, t.loc[:, :], na_action="ignore").layers[-1]
     assert len(group.layers) == 3

@@ -80,7 +80,7 @@ t.loc[:, ["Sales", "Margin"]].apply(mtl.data_bars, axis=0)
 
 `map` with values works as pandas' `Series.map`. `apply` takes `axis` as pandas' `Styler.apply` does, but it passes a selection, not a Series: the data is in `part.values`. Both return the selection, so they chain. A plain loop over `sel.iter_cells()` does the same as `map` with `pass_cell=True`.
 
-`map` also calls your function on missing values, as pandas does, so you can mark them. Pass `na_action="ignore"` to skip them. `set` with a function skips them by default.
+`map`, `map_cells` and `set` also call your function on missing values, as pandas does, so you can mark them. Pass `na_action="ignore"` to skip them.
 
 ## A verb of your own
 

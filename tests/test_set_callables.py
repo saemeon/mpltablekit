@@ -128,7 +128,7 @@ def test_set_callable_gets_the_value_of_each_body_cell(make):
     t = make()
     calls = []
     t.loc[:, :].set(color=lambda v: calls.append(v))
-    assert calls == [1, -2.0, 3, 4, -6, 7, 8.0, 9]
+    _same(calls, [1, -2.0, 3, 4, np.nan, -6, 7, 8.0, 9])
 
 
 def test_set_callable_on_a_mixed_selection_runs_on_body_cells_only(make):
@@ -140,7 +140,7 @@ def test_set_callable_on_a_mixed_selection_runs_on_body_cells_only(make):
         return "red" if v < 0 else None
 
     t.cells[:, :].set(color=red_if_negative)
-    assert calls == [1, -2.0, 3, 4, -6, 7, 8.0, 9]
+    _same(calls, [1, -2.0, 3, 4, np.nan, -6, 7, 8.0, 9])
     assert _color(t, 3, 2) == RED  # -2.0
     assert _color(t, 4, 3) == RED  # -6
     assert _color(t, 3, 1) == BLACK  # 1: None leaves it unchanged
@@ -169,31 +169,31 @@ def test_set_callable_on_header_and_label_cells_runs_on_all(make):
     assert sorted(calls) == ["a", "b", "c", "x", "y", "z"]
 
 
-def test_set_callable_skips_nan_by_default(make):
+def test_set_callable_with_na_action_ignore_skips_nan(make):
     t = make()
     calls = []
-    t.loc[:, ("A", "y")].set(color=lambda v: calls.append(v))
+    t.loc[:, ("A", "y")].set(color=lambda v: calls.append(v), na_action="ignore")
     assert calls == [-2.0, 8.0]
 
 
-def test_set_callable_with_na_action_none_gets_nan(make):
+def test_set_callable_gets_nan_by_default(make):
     t = make()
     calls = []
-    t.loc[:, ("A", "y")].set(color=lambda v: calls.append(v), na_action=None)
+    t.loc[:, ("A", "y")].set(color=lambda v: calls.append(v))
     _same(calls, [-2.0, np.nan, 8.0])
 
 
-def test_set_callable_with_na_action_none_gets_none_of_a_corner_cell(make):
-    t = make()
-    calls = []
-    t.cells[0:2, 0].set(color=lambda v: calls.append(v), na_action=None)
-    assert calls == [None, None]
-
-
-def test_set_callable_skips_cells_without_value_by_default(make):
+def test_set_callable_gets_none_of_a_corner_cell(make):
     t = make()
     calls = []
     t.cells[0:2, 0].set(color=lambda v: calls.append(v))
+    assert calls == [None, None]
+
+
+def test_set_callable_with_na_action_ignore_skips_a_corner_cell(make):
+    t = make()
+    calls = []
+    t.cells[0:2, 0].set(color=lambda v: calls.append(v), na_action="ignore")
     assert calls == []
 
 
@@ -337,7 +337,7 @@ def test_pass_cell_gives_each_callable_the_one_cell_selection(make):
         seen.append((cell.value, cell.text, cell.region, cell.keys()[0]))
         return None
 
-    t.loc[:, ("A", "y")].set(color=record, pass_cell=True)
+    t.loc[:, ("A", "y")].set(color=record, na_action="ignore", pass_cell=True)
     assert seen == [
         (-2.0, "-2.0", ("body", "body"), (("P", "a"), ("A", "y"))),
         (8.0, "8.0", ("body", "body"), (("Q", "c"), ("A", "y"))),
@@ -348,18 +348,18 @@ def test_pass_cell_follows_the_same_cells_rule(make):
     t = make()
     calls = []
     t.cells[:, :].set(color=lambda cell: calls.append(cell.region), pass_cell=True)
-    assert calls == [("body", "body")] * 8
+    assert calls == [("body", "body")] * 9
     calls.clear()
-    t.cells[0:2, :].set(color=lambda cell: calls.append(cell.value), pass_cell=True)
+    t.cells[0:2, :].set(
+        color=lambda cell: calls.append(cell.value), na_action="ignore", pass_cell=True
+    )
     assert calls == ["A", "A", "B", "x", "y", "z"]
 
 
-def test_pass_cell_with_na_action_none_includes_nan(make):
+def test_pass_cell_includes_nan_by_default(make):
     t = make()
     calls = []
-    t.loc[:, ("A", "y")].set(
-        color=lambda cell: calls.append(cell.text), pass_cell=True, na_action=None
-    )
+    t.loc[:, ("A", "y")].set(color=lambda cell: calls.append(cell.text), pass_cell=True)
     assert calls == ["-2.0", "", "8.0"]
 
 
@@ -388,3 +388,16 @@ def test_values_texts_and_set_on_a_plottable_table():
         assert to_rgba(t.backend.cell(1, 1).text.get_color()) != RED
     finally:
         plt.close(fig)
+
+
+def test_map_cells_draws_on_missing_cells_but_not_on_headers(make):
+    # nine body cells, one of them NaN; header and label cells are no data
+    t = make()
+    mtl.map_cells(mtl.TextLayer, t.cells[:, :], "*", (0.9, 0.5))
+    assert len(t.layers["map_cells"][-1]) == 9
+
+
+def test_map_cells_draws_on_a_selection_of_label_cells(make):
+    t = make()
+    mtl.map_cells(mtl.TextLayer, t.labels[:], "*", (0.9, 0.5))
+    assert len(t.layers["map_cells"][-1]) == 3

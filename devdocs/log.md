@@ -466,3 +466,6 @@ Owner: a function on a selection acts with the verbs, so the core is select, the
 
 ## [2026-12-21] decision | Selection.map passes missing values
 Owner: skipping missing values is no good general rule, since one may want to mark them. `Selection.map` now has `na_action=None` by default, as `Series.map` (was "ignore"; unreleased, so nothing breaks). `set` and `map_cells` keep "ignore": changing them can affect existing code. So `map` and `set` differ, and the docs say so.
+
+## [2026-12-21] decision | set and map_cells pass missing values too
+Owner: match pandas in `set` and `map_cells` as in `map`; supersedes the "keep ignore" part of the entry above. Breaking against 0.2.0 (stage alpha), listed under Changed. Decided here (coordinator): a formatter without `na_rep` keeps the cell text in `set`, or `set(text=fmt_number(1))` would blank the table's `na_rep`; `map_cells` runs on the body cells only if the selection holds one, the rule of `set`, since header cells are not missing data. `bold`, `italic` and `color` follow `set`.

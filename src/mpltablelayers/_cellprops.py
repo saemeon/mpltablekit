@@ -20,6 +20,7 @@ from matplotlib.transforms import ScaledTranslation
 from . import _content, _sizes
 from ._backend import VPAD_EM, PlottableBackend, get_figure
 from ._select.spec import Region
+from .formatters import _Formatter
 
 if TYPE_CHECKING:
     from ._table import Table
@@ -71,7 +72,7 @@ def apply(
     sel: Selection,
     props: dict[str, Any],
     *,
-    na_action: str | None = "ignore",
+    na_action: str | None = None,
     pass_cell: bool = False,
 ) -> None:
     """Set `props` on every cell of `sel`; see `Selection.set`."""
@@ -104,14 +105,27 @@ def _apply_callables(
         # a selection of header, label and title cells runs on their labels
         cells = list(zip(sel.positions, sel.values, strict=True))
     for position, value in cells:
-        if na_action == "ignore" and _is_missing(value):
+        missing = _is_missing(value)
+        if na_action == "ignore" and missing:
             continue
         cell = sel._with((position,))
         arg = cell if pass_cell else value
-        resolved = {key: func(arg) for key, func in funcs.items()}
+        resolved = {
+            key: func(arg)
+            for key, func in funcs.items()
+            if not (missing and _keeps_missing(func))
+        }
         resolved = {key: v for key, v in resolved.items() if v is not None}
         if resolved:
             _apply(cell, resolved)
+
+
+def _keeps_missing(func: Any) -> bool:
+    """Whether `func` is a formatter with no text of its own for a missing value.
+
+    The cell then keeps its text, e.g. the ``na_rep`` of the table.
+    """
+    return isinstance(func, _Formatter) and func.na_rep is None
 
 
 def shown_text(table: Table, row: int, col: int) -> str:

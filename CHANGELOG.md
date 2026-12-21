@@ -181,6 +181,15 @@ Before 1.0, a minor release can break the API.
 
 ### Changed
 
+- `Selection.set` with a function, and `map_cells`, now call the function on
+  missing values too (`na_action=None`), as `DataFrame.map`; before, they
+  skipped them. So do `bold`, `italic` and `color` with a function. Pass
+  `na_action="ignore"` to `set` or `map_cells` for the old behaviour. A
+  function that cannot take NaN, None or `pd.NA` now raises on them. A
+  `fmt_number` or `fmt_percent` without `na_rep` leaves the text of a missing
+  value as it is. `map_cells` on a selection with body cells still skips the
+  header and label cells; on header or label cells alone it now draws a layer
+  on each.
 - With a fixed font size, each data column is at least as wide as its texts
   need, and the columns that need less share the rest of the box equally.
   Before, a column that needed more than an equal share widened the table past

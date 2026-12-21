@@ -72,8 +72,8 @@ def bold(selection: Selection, value: Choice = True) -> Selection:
     True sets ``fontweight="bold"``, False sets ``"normal"`` (to undo) and None
     leaves the cell unchanged. A mapping or a function gets each cell's value
     (see `Selection.values`) and gives True, False or None; a value that is no
-    key of the mapping leaves the cell unchanged. Cells without a value (NaN,
-    None) are skipped, as in ``set``.
+    key of the mapping leaves the cell unchanged. A function gets missing values
+    (NaN, None) too; to skip them, use ``set`` with ``na_action="ignore"``.
 
     Parameters
     ----------
@@ -110,8 +110,8 @@ def italic(selection: Selection, value: Choice = True) -> Selection:
     True sets ``fontstyle="italic"``, False sets ``"normal"`` (to undo) and None
     leaves the cell unchanged. A mapping or a function gets each cell's value
     (see `Selection.values`) and gives True, False or None; a value that is no
-    key of the mapping leaves the cell unchanged. Cells without a value (NaN,
-    None) are skipped, as in ``set``.
+    key of the mapping leaves the cell unchanged. A function gets missing values
+    (NaN, None) too; to skip them, use ``set`` with ``na_action="ignore"``.
 
     Parameters
     ----------
@@ -146,9 +146,9 @@ def color(selection: Selection, value: Any) -> Selection:
     Natural mode: per cell, as `Selection.set`, so there is no ``per=``.
     A mapping or a function gets each cell's value (see `Selection.values`) and
     gives a colour; None, or a value that is no key of the mapping, leaves the
-    cell unchanged. Cells without a value (NaN, None) are skipped, as in
-    ``set``. A mapping works only in these shortcuts, not in ``set``, where some
-    properties take a dict.
+    cell unchanged. A function gets missing values (NaN, None) too; to skip them,
+    use ``set`` with ``na_action="ignore"``. A mapping works only in these
+    shortcuts, not in ``set``, where some properties take a dict.
 
     Parameters
     ----------
