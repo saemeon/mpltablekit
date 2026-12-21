@@ -511,3 +511,6 @@ Coordinator, within the owner's choices. `align_decimals(sel, decimal=".")` is a
 
 ## [2026-12-21] decision | Small visual ideas: circle inside built, four dropped
 Owner: build the circle that fits its cell, drop the rest: `sketch_params` as a keyword (`plt.rc_context({"path.sketch": ...})` works), blume's padding that changes with dpi, thinner outlines on the table's outer edge, and content column widths with the auto font size. API: `outline("circle", inside=True)`, as `add_bracket(outside=)`; `square="inside"` in `selection_transform` and `PatchLayer`.
+
+## [2026-12-21] done | 0.3.0 released
+Owner pushed `f703187` and published the GitHub release `v0.3.0`. CI (Test, Checks, Docs) and the publish run passed; PyPI serves a wheel and an sdist. The PyPI install draws a table on Python 3.11 and 3.14.
