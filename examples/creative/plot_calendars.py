@@ -73,7 +73,7 @@ t = mtk.table(
 t.cells[:, :].set(edgecolor="white", linewidth=2)
 t.header[0].set(fontweight="bold")
 t.header[0, ["Sat", "Sun"]].set(color="#c0504d")
-t.loc[:, :].heat(
+t.body.heat(
     "Blues",
     Normalize(0, rain.max()),
     colorbar={"label": "rain in mm", "fraction": 0.04, "pad": 0.03},
@@ -83,9 +83,9 @@ for (w, weekday), day in dates.stack().dropna().items():
     dark = calendar.at[w, weekday] > 7
     day_numbers(t.loc[w, weekday], day, color="white" if dark else "0.35")
 
-t.loc[:, :].where(lambda d: d > 7).set(color="white")
+t.body.where(lambda d: d > 7).set(color="white")
 
-wettest = t.loc[:, :].where(lambda d: d == d.max().max())
+wettest = t.body.where(lambda d: d == d.max().max())
 with plt.rc_context({"path.sketch": (1, 60, 1.5)}):
     wettest.outline("ellipse", pad=(1, 3), edgecolor="#c0504d", linewidth=1.6)
 ax.set_title("Rain in April, in mm per day", loc="left", fontsize=12)

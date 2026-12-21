@@ -6,7 +6,7 @@ import contextlib
 import dataclasses
 import weakref
 from collections.abc import Callable, Hashable, Iterator, Mapping, Sequence
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 import matplotlib.pyplot as plt
 import pandas as pd
@@ -28,7 +28,7 @@ if TYPE_CHECKING:
     from ._styles import Parts
     from ._themes import Theme
     from .frame import Frame
-    from .layers import LayerGroup
+    from .layers import LayerGroup, Pad, TextLayer
 
 __all__ = ["Table", "table"]
 
@@ -40,7 +40,7 @@ class Table:
     """A drawn table, with selections bound to it.
 
     Make it with `table`, or wrap a plottable table with `Table.wrap`. Selections
-    (`loc`, `iloc`, `cells`, `rows`, `header`, `labels`, `titles`) return a
+    (`loc`, `iloc`, `cells`, `rows`, `header`, `labels`, `titles`, `body`) return a
     `Selection` whose ``transform`` follows the drawn cells.
 
     Attributes
@@ -147,6 +147,15 @@ class Table:
         functions of `data` that return one.
         """
         return self._indexer(keys.iloc)
+
+    @property
+    def body(self) -> grid.Selection:
+        """Select every body cell, as ``t.loc[:, :]``.
+
+        The values of `data`, without header, row labels, title rows and empty
+        rows, e.g. ``t.body.heat()``.
+        """
+        return self._bind(keys.body(self.spec))
 
     @property
     def cells(self) -> Indexer:
@@ -328,6 +337,27 @@ class Table:
     def _content_text_height(self, text: Any, renderer) -> float:
         return _content.text_height(text, renderer)
 
+    def _cover(self, selection: grid.Selection, patch: Any) -> None:
+        """Note that a patch lies over the cells, so their texts are not drawn."""
+        covered = set(selection.positions)
+        labels: dict[int, Any] = {}
+        for position in selection.positions:
+            # our cells (_BackFill) read it; the Cell stub does not know it
+            cell = cast(Any, self.backend.cell(*position))
+            cell._mtk_covers = (*cell._mtk_covers, patch)
+            for label in self._span_texts.get(position, []):
+                labels[id(label)] = label
+        for label in labels.values():
+            # a label that also stands over other cells still shows there
+            if covered.issuperset(label.positions):
+                label.text.covers = (*label.text.covers, patch)
+
+    def _align_decimals(self, selection: grid.Selection, decimal: str) -> None:
+        """Line up the decimal marks of each column; see `align_decimals`."""
+        from . import _decimals
+
+        _decimals.align(selection, decimal)
+
     def _shown_text(self, row: int, col: int) -> Any:
         """Return the text artist seen in a cell: a label over it, or its own."""
         covering = self._span_texts.get((row, col), [])
@@ -339,45 +369,113 @@ class Table:
     def _content_pad(self, row: int, col: int, renderer) -> float:
         return _content.text_pad(self, row, col, renderer)
 
-    def add_note(self, *args: Any, **kwargs: Any) -> Any:
+    def add_note(
+        self,
+        text: str,
+        *,
+        side: str = "below",
+        loc: str = "left",
+        pad: float = 4,
+        **props: Any,
+    ) -> TextLayer:
         """Write a note below or above the table; see `mpltablekit.add_note`."""
         from . import layers
 
-        return layers.add_note(self, *args, **kwargs)
+        return layers.add_note(self, text, side=side, loc=loc, pad=pad, **props)
 
-    def plot_column(self, *args: Any, **kwargs: Any) -> Any:
+    def plot_column(
+        self,
+        col: Hashable,
+        fn: Callable[..., Any],
+        *,
+        sharex: bool = True,
+        sharey: bool = True,
+        pad: Pad = 0,
+        keep_text: bool = False,
+        **kwargs: Any,
+    ) -> list[Axes]:
         """Draw a chart in each cell of a column; see `mpltablekit.plot_column`."""
         from . import cellaxes
 
-        return cellaxes.plot_column(self, *args, **kwargs)
+        return cellaxes.plot_column(
+            self,
+            col,
+            fn,
+            sharex=sharex,
+            sharey=sharey,
+            pad=pad,
+            keep_text=keep_text,
+            **kwargs,
+        )
 
-    def plot(self, *args: Any, **kwargs: Any) -> Any:
+    def plot(
+        self,
+        col: Hashable,
+        fn: Callable[..., Any],
+        *,
+        sharex: bool = True,
+        sharey: bool = True,
+        pad: Pad = 0,
+        keep_text: bool = False,
+        **kwargs: Any,
+    ) -> list[Axes]:
         """Draw a chart in each cell of a column; short for `Table.plot_column`."""
-        return self.plot_column(*args, **kwargs)
+        return self.plot_column(
+            col,
+            fn,
+            sharex=sharex,
+            sharey=sharey,
+            pad=pad,
+            keep_text=keep_text,
+            **kwargs,
+        )
 
-    def align_below(self, *args: Any, **kwargs: Any) -> None:
+    def align_below(
+        self, ax: Axes, col_edges: Sequence[Any] | None = None, *, pad: float = 4
+    ) -> None:
         """Place the table below an axes; see `mpltablekit.align_below`."""
-        from .align import align_below
+        from . import align
 
-        align_below(self, *args, **kwargs)
+        align.align_below(self, ax, col_edges, pad=pad)
 
-    def align_beside(self, *args: Any, **kwargs: Any) -> None:
+    def align_beside(
+        self,
+        ax: Axes,
+        row_centers: Sequence[Any] | None = None,
+        *,
+        side: str = "left",
+        pad: float = 4,
+    ) -> None:
         """Place the table beside an axes; see `mpltablekit.align_beside`."""
-        from .align import align_beside
+        from . import align
 
-        align_beside(self, *args, **kwargs)
+        align.align_beside(self, ax, row_centers, side=side, pad=pad)
 
-    def align_columns(self, *args: Any, **kwargs: Any) -> None:
+    def align_columns(
+        self,
+        to: Axes | Table | Transform,
+        edges: Sequence[Any] | None = None,
+        *,
+        side: str | None = None,
+        pad: float = 4,
+    ) -> None:
         """Place each data column between edges; see `mpltablekit.align_columns`."""
-        from .align import align_columns
+        from . import align
 
-        align_columns(self, *args, **kwargs)
+        align.align_columns(self, to, edges, side=side, pad=pad)
 
-    def align_rows(self, *args: Any, **kwargs: Any) -> None:
+    def align_rows(
+        self,
+        to: Axes | Table | Transform,
+        centers: Sequence[Any] | None = None,
+        *,
+        side: str | None = None,
+        pad: float = 4,
+    ) -> None:
         """Centre each data row on a value; see `mpltablekit.align_rows`."""
-        from .align import align_rows
+        from . import align
 
-        align_rows(self, *args, **kwargs)
+        align.align_rows(self, to, centers, side=side, pad=pad)
 
 
 def table(

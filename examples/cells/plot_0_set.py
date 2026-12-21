@@ -84,7 +84,7 @@ _ = plt.tight_layout()
 # None leaves the cell unchanged, and a cell without a value (NaN) is skipped, as in
 # pandas' ``DataFrame.map``.
 #
-# Here ``t.loc[:, :]`` gets each temperature, and the cell of the missing reading is
+# Here ``t.body`` gets each temperature, and the cell of the missing reading is
 # skipped. ``t.header[0, :]`` gets each label of the top header row; the text
 # ``Winter`` spans three columns, and setting it on any of them sets it.
 # ``t.labels[:]`` gets each city.
@@ -107,7 +107,7 @@ fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
 t = mtk.table(weather, ax=ax, header=mtk.booktabs, fontsize=11, bbox=(0, 0, 1, 1))
 
-t.loc[:, :].set(color=lambda v: "#c0504d" if v < 0 else None)
+t.body.set(color=lambda v: "#c0504d" if v < 0 else None)
 t.header[0, :].set(fontweight=lambda label: "bold" if label == "Winter" else None)
 t.labels[:].set(color=lambda label: "#4a7ab5" if label.endswith("vale") else None)
 
@@ -131,7 +131,7 @@ def colder_than_december(cell):
     return "#e3eef8" if cell.value < weather.loc[city, ("Winter", "Dec")] else None
 
 
-t.loc[:, :].set(facecolor=colder_than_december, pass_cell=True)
+t.body.set(facecolor=colder_than_december, pass_cell=True)
 
 _ = plt.tight_layout()
 

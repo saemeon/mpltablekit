@@ -17,7 +17,7 @@ import pandas as pd
 from matplotlib.artist import Artist
 from matplotlib.axes import Axes
 from matplotlib.lines import Line2D
-from matplotlib.patches import ConnectionPatch, Rectangle
+from matplotlib.patches import ConnectionPatch, Patch, Rectangle
 from matplotlib.text import Text
 from matplotlib.transforms import (
     Affine2DBase,
@@ -393,7 +393,7 @@ def _span_text(t: _table.Table, label: str, sel, gid: str = "mtk-span-text") -> 
     """
     first = t.backend.cell(sel.rows[0], sel.cols[0])
     cell_text = first.get_text()
-    text = Text(
+    text = _LabelText(
         0.5, 0.5, label, horizontalalignment="center", verticalalignment="center",
         fontproperties=cell_text.get_fontproperties(), color=cell_text.get_color(),
         clip_on=False, gid=gid,
@@ -407,6 +407,16 @@ def _span_text(t: _table.Table, label: str, sel, gid: str = "mtk-span-text") -> 
 
 # --------------------------------------------------------------------------------------
 # rows
+
+
+class _LabelText(Text):
+    """A label over several cells; not drawn where a `span` covers all of them."""
+
+    covers: tuple[Patch, ...] = ()
+
+    def draw(self, renderer: Any) -> None:
+        if not _backend.is_covered(self.covers):
+            super().draw(renderer)
 
 
 class EmOffset(Affine2DBase):

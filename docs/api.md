@@ -78,7 +78,7 @@ Selections of the same table combine as `pandas.Index` does: `a | b` (cells of e
 
 ## Change the cells
 
-`Selection.set` sets the properties of the selected cells, their texts and their rows: cell edges and fills, text look and alignment, row heights and column widths. Header styles and row styles apply their settings through it. A property may be a function of the cell's value, as in pandas' `DataFrame.map`: `t.loc[:, :].set(color=lambda v: "red" if v < 0 else None)`.
+`Selection.set` sets the properties of the selected cells, their texts and their rows: cell edges and fills, text look and alignment, row heights and column widths. Header styles and row styles apply their settings through it. A property may be a function of the cell's value, as in pandas' `DataFrame.map`: `t.body.set(color=lambda v: "red" if v < 0 else None)`.
 
 ```{eval-rst}
 .. automethod:: Selection.set

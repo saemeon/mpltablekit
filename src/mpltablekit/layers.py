@@ -1551,10 +1551,9 @@ def span(selection: Selection, text: str | None = None, **props: Any) -> Selecti
 
     Notes
     -----
-    A span covers the cell texts, it does not remove them. In vector output
-    (PDF, SVG) the covered texts stay in the file and can be selected and
-    copied. To withhold a value, leave it out of the data, e.g. with
-    ``formats={col: lambda v: ""}`` in `table`.
+    The texts of the covered cells are not drawn, so a PDF or SVG does not hold
+    them, unless the fill of the span is transparent. Layers under the span
+    (e.g. `icons`) are covered, but stay in the file.
     """
     refuse_per("span", props)
     if len(selection.blocks()) > 1:
@@ -1590,6 +1589,7 @@ def span(selection: Selection, text: str | None = None, **props: Any) -> Selecti
     x, dx = {"left": (0, 2), "center": (0.5, 0), "right": (1, -2)}[ha]
     rect = PatchLayer(selection, **rect_props)
     rect.set_label("box")
+    table._cover(selection, rect.artist)
     label = TextLayer(selection, text, (x, 0.5), offset=(dx, 0), **props)
     label.set_label("text")
     LayerGroup(selection, [rect, label], label="span")
@@ -1631,8 +1631,8 @@ def outline(
     rounding : float
         Corner radius of ``"round"``, in points.
     **props
-        Patch properties, as ``Patch.set``. Not filled unless ``fill=True`` or a
-        ``facecolor`` is given.
+        Patch properties, as ``Patch.set``, but ``color`` is the colour of the
+        edge only. Not filled unless ``fill=True`` or a ``facecolor`` is given.
 
     Returns
     -------
@@ -1649,7 +1649,12 @@ def outline(
         raise ValueError(msg)
     if per == "region" and kind != "box":
         raise ValueError(f'per="region" draws a box outline, not kind {kind!r}')
-    if "facecolor" not in props and "color" not in props:
+    # Patch reads color as the colour of edge and face; an outline has an edge
+    if "color" in props:
+        color = props.pop("color")
+        if not {"edgecolor", "ec"} & props.keys():
+            props["edgecolor"] = color
+    if not {"facecolor", "fc"} & props.keys():
         props.setdefault("fill", False)
     # "region" draws one shape over the whole selection, as "box"
     parts = [selection] if per == "region" else _parts(selection, per)

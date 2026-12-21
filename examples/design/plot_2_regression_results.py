@@ -45,47 +45,37 @@ def stars(estimate, error):
     return "***" if z > 3.29 else "**" if z > 2.58 else "*" if z > 1.96 else ""
 
 
-# Each term takes two rows: the estimate, then its standard error. A right-
-# aligned column lines up on the decimal point only if every text has the same
-# width after its last digit. Thin and hair spaces fill in for a closing
-# parenthesis and for missing stars; their widths match the glyphs of the
-# default font, DejaVu Sans.
-PAREN = "\N{THIN SPACE}\N{HAIR SPACE}\N{HAIR SPACE}"  # as wide as ")"
-STAR = "\N{THIN SPACE}\N{THIN SPACE}\N{HAIR SPACE}"  # as wide as "*"
-
+# Each term takes two rows: the estimate, then its standard error.
 rows = {}
 for term in terms:
     est_row, se_row = [], []
     for model in estimates:
         est, se = estimates.at[term, model], errors.at[term, model]
         if pd.isna(est):
-            est_row.append("\N{EN DASH}" + PAREN + 3 * STAR)
+            est_row.append("\N{EN DASH}")
             se_row.append("")
             continue
-        mark = stars(est, se)
-        est_text = mtk.fmt_number(3)(est)
-        est_row.append(est_text + mark + (3 - len(mark)) * STAR + PAREN)
-        se_row.append(f"({se:.3f})" + 3 * STAR)
+        est_row.append(mtk.fmt_number(3)(est) + stars(est, se))
+        se_row.append(f"({se:.3f})")
     rows[(term, "estimate")] = est_row
     rows[(term, "error")] = se_row
 for name, values in fit.iterrows():
-    rows[(name, "fit")] = [v + PAREN + 3 * STAR for v in values]
+    rows[(name, "fit")] = list(values)
 
 table = pd.DataFrame.from_dict(rows, orient="index", columns=estimates.columns)
 # The term names show once, on the estimate row.
 table.index = [
     term if kind != "error" else f" {i}" for i, (term, kind) in enumerate(table.index)
 ]
-# The model numbers end where the numbers end.
-table.columns = pd.MultiIndex.from_product(
-    [["Output per hour (log)"], [f"{model}{3 * STAR}" for model in table.columns]]
-)
+table.columns = pd.MultiIndex.from_product([["Output per hour (log)"], table.columns])
 
 fig, ax = plt.subplots(figsize=(6, 4.4))
 ax.axis("off")
 t = mtk.table(table, ax=ax, header=mtk.booktabs, bbox=(0, 0, 1, 1), fontsize=11)
 t.labels[:].set(ha="left")
-t.header[1, :].set(ha="right")
+# The decimal points line up; stars and parentheses hang on either side. The model
+# numbers in the header take part.
+(t.header[1, :] | t.body).align_decimals()
 # The standard-error rows hold no label.
 t.labels[[name for name in table.index if name.startswith(" ")]].set(text="")
 t.rows[["Observations"]].rule("above", linewidth=0.6)

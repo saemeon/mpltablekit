@@ -265,6 +265,7 @@ class SpanText:
 
     def __init__(self, table: Table, text: Text, sel: Selection) -> None:
         self.text = text
+        self.positions = sel.positions
         self.fontsize_set = False
         rows, cols = sel.rows, sel.cols
         backend = table.backend

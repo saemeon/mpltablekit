@@ -89,7 +89,7 @@ cmap = plt.get_cmap("RdBu_r")
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
 heat_table = mtk.table(weather, ax=ax, bbox=(0, 0, 1, 1), fontsize=11)
-mtk.map_cells(mtk.PatchLayer, heat_table.loc[:, :], facecolor=lambda v: cmap(norm(v)))
+mtk.map_cells(mtk.PatchLayer, heat_table.body, facecolor=lambda v: cmap(norm(v)))
 
 _ = plt.tight_layout()
 
@@ -129,6 +129,6 @@ def out_of_range(value):
     return "#c0504d" if abs(value - 7.0) > 0.5 else "none"
 
 
-mtk.map_cells(corner_mark, lab.loc[:, :], color=out_of_range)
+mtk.map_cells(corner_mark, lab.body, color=out_of_range)
 
 _ = plt.tight_layout()

@@ -56,7 +56,7 @@ readings = pd.DataFrame(
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
 bars = mtk.table(readings, ax=ax, bbox=(0, 0, 1, 1), fontsize=11)
-bars.loc[:, :].data_bars(vmin=-3, vmax=3, color="#a9c0dd")
+bars.body.data_bars(vmin=-3, vmax=3, color="#a9c0dd")
 
 _ = plt.tight_layout()
 

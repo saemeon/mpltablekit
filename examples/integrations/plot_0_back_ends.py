@@ -42,7 +42,7 @@ t = mtk.table(
     backend="blume",
     fontsize=11,
 )
-t.loc[:, :].heat(cmap="coolwarm", alpha=0.6)
+t.body.heat(cmap="coolwarm", alpha=0.6)
 t.loc["Southbay", "Jul"].outline("ellipse", pad=1, edgecolor="black", linewidth=1.2)
 t.cells[3, :].rule("below", trim=4, linewidth=0.6)
 t.add_note("Mean temperature in °C, made-up cities.", pad=6)

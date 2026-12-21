@@ -52,6 +52,9 @@ class Sizes:
         Drawn cell ``(row, col)`` -> the content layers on it (layers in the
         layout), in the order added. Their requests count for the sizes, and the
         cell text is hidden.
+    decimals : list
+        Groups of texts aligned on their decimal marks (`_decimals.Group`),
+        measured at each layout.
     rows_px, cols_px : list of float
         Row heights and column widths of the last layout, in pixels, before a
         ``bbox`` scales them or an alignment places the cells.
@@ -72,6 +75,7 @@ class Sizes:
     indent: float | None = None
     span_texts: dict[int, list[Text]] = dataclasses.field(default_factory=dict)
     content: dict[tuple[int, int], list[Any]] = dataclasses.field(default_factory=dict)
+    decimals: list[Any] = dataclasses.field(default_factory=list)
     rows_px: list[float] = dataclasses.field(default_factory=list)
     cols_px: list[float] = dataclasses.field(default_factory=list)
     rows_pt: list[float] = dataclasses.field(default_factory=list)
@@ -116,6 +120,9 @@ def layout(table: Any, renderer) -> None:
         # the auto font size only shrinks: start each layout from the base size
         for cell in cells.values():
             cell.set_fontsize(sizes.fontsize)
+
+    for group in sizes.decimals:
+        group.update(renderer)
 
     content = _content_layers(sizes)
     asked: dict[int, float] = {}

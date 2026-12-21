@@ -127,6 +127,18 @@ class Backend(Protocol):
         """Run `func` each time the cells are placed."""
 
 
+def is_covered(patches: Sequence[Patch]) -> bool:
+    """Return whether one of the patches is drawn and opaque."""
+    return any(
+        patch.get_figure() is not None
+        and patch.get_visible()
+        and patch.get_fill()
+        and patch.get_zorder() > CONTENT_ZORDER
+        and mcolors.to_rgba(patch.get_facecolor())[3] == 1
+        for patch in patches
+    )
+
+
 # the mixin is placed before a Patch subclass, so super().draw is Patch.draw
 _PatchBase = Patch if TYPE_CHECKING else object
 
@@ -135,19 +147,27 @@ class _BackFill(_PatchBase):
     """Mixin for a cell that leaves its fill to the back end.
 
     ``_mtk_pad_em``, if set, is the horizontal text padding in em of the cell's
-    font size; it replaces the back end's padding.
+    font size; it replaces the back end's padding. ``_mtk_covers`` holds the
+    patches drawn over the cell by `span`; under an opaque one the text is not
+    drawn.
     """
 
     _mtk_pad_em: float | None = None
+    _mtk_covers: tuple[Patch, ...] = ()
 
     def draw(self, renderer) -> None:
         # Patch.draw reads the private _facecolor; the public colour stays as set
         face = self._facecolor
         self._facecolor = (0.0, 0.0, 0.0, 0.0)
+        text = cast(Cell, self).get_text()
+        visible = text._visible  # ty: ignore[unresolved-attribute]
+        # a hidden text measures as empty, so hide a covered one at the draw only
+        text._visible = visible and not is_covered(self._mtk_covers)  # ty: ignore[unresolved-attribute]
         try:
             super().draw(renderer)
         finally:
             self._facecolor = face
+            text._visible = visible  # ty: ignore[unresolved-attribute]
 
     def _set_text_position(self, renderer) -> None:
         # private in matplotlib, so its stub leaves it out
@@ -180,6 +200,8 @@ class _BackFill(_PatchBase):
         content, _ = self._mtk_content_extent(renderer)
         if self._mtk_pad_em is None:
             required = super().get_required_width(renderer)  # ty: ignore[unresolved-attribute]
+            # a text shifted to its decimal mark needs the shift too
+            required += self._mtk_to_table(self._mtk_shift())
             if not content:
                 return required
             return max(required, self._mtk_to_table(content))
@@ -215,9 +237,14 @@ class _BackFill(_PatchBase):
         text = cell.get_text()
         if not text.get_text():
             return 0.0
-        # an indent is a translation in the text's transform (identity otherwise)
-        indent = abs(text.get_transform().transform((0, 0))[0])
-        return self._mtk_padded(text.get_window_extent(renderer).width + indent)
+        width = text.get_window_extent(renderer).width + self._mtk_shift()
+        return self._mtk_padded(width)
+
+    def _mtk_shift(self) -> float:
+        """Return how far an indent or a decimal alignment moves the text, in px."""
+        # a translation in the text's transform, the identity otherwise
+        text = cast(Cell, self).get_text()
+        return abs(float(text.get_transform().transform((0, 0))[0]))
 
     def _mtk_padded(self, width: float) -> float:
         """Return the cell width that content of `width` needs, padding included.
@@ -486,6 +513,7 @@ def _blume_classes() -> tuple[type, type]:
             that follow the cell font size count too.
             """
             width, height = super().get_required_dimensions(renderer)
+            width += self._mtk_to_table(self._mtk_shift())
             content_width, content_height = self._mtk_content_extent(renderer)
             if not content_width:
                 return width, height
@@ -502,8 +530,8 @@ def _blume_classes() -> tuple[type, type]:
             text = self._text
             if not text.get_text():
                 return 0.0
-            indent = abs(text.get_transform().transform((0, 0))[0])
-            return self._mtk_padded(text.get_window_extent(renderer).width + indent)
+            width = text.get_window_extent(renderer).width + self._mtk_shift()
+            return self._mtk_padded(width)
 
         def _mtk_padded(self, width: float) -> float:
             if self._mtk_pad_em is not None:

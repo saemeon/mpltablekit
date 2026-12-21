@@ -52,10 +52,10 @@ scores = pd.DataFrame(
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
 t = mtk.table(scores, ax=ax, bbox=(0, 0, 1, 1), fontsize=11, header=mtk.booktabs)
-t.loc[:, :].set(ha="center")
+t.body.set(ha="center")
 t.header[0, :].set(ha="center")
 
-extremes = t.loc[:, :].where(lambda d: (d < 50) | (d >= 90))
+extremes = t.body.where(lambda d: (d < 50) | (d >= 90))
 circle(
     extremes,
     edgecolor=lambda values: "#c0504d" if values[0] < 50 else "#3f8a52",
@@ -77,7 +77,7 @@ _ = plt.tight_layout()
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
 t = mtk.table(scores, ax=ax, bbox=(0, 0, 1, 1), fontsize=11, header=mtk.booktabs)
-t.loc[:, :].set(ha="center")
+t.body.set(ha="center")
 t.header[0, :].set(ha="center")
 
 circle(

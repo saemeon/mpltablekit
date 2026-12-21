@@ -49,6 +49,11 @@ EXCEPTIONS = {
     # `span` takes the look of the text it covers; a label over several cells is
     # one artist of the table, which no public name gives.
     ("layers", "_shown_text"),
+    # A text under a span is not drawn; the cell draws its own text, so the cells
+    # must know the span.
+    ("layers", "_cover"),
+    # Decimal alignment measures texts in the table layout, before the widths.
+    ("textstyle", "_align_decimals"),
     # A layer tells its table that it styles it, and checks that its selection
     # is of the grid as drawn now: core of `Layer` (devdocs/design-row-structure.md).
     ("layers", "_use"),

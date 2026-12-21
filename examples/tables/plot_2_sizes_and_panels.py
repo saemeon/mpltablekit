@@ -95,7 +95,7 @@ for ax, (city, temps) in zip(axes.flat, cities.items(), strict=True):
     t = mtk.table(
         frame, ax=ax, bbox=(0, 0, 1, 1), fontsize=10, cellLoc="center", edges="open"
     )
-    t.loc[:, :].heat("RdBu_r", norm=norm)
+    t.body.heat("RdBu_r", norm=norm)
     ax.set_title(city, loc="left", fontsize=10, fontweight="bold")
 
 _ = plt.tight_layout()

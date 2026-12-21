@@ -80,7 +80,7 @@ from .layers import (
 )
 from .links import add_color_key, add_column_axes, add_connection, add_row_axes
 from .structure import indent, insert_empty_row, insert_title_row
-from .textstyle import bold, color, italic
+from .textstyle import align_decimals, bold, color, italic
 
 # Flat names for the namespaced helpers (owner, 2026-12-18: flat interface).
 expand_periods = expand.periods
@@ -134,6 +134,7 @@ __all__ = [
     "align_below",
     "align_beside",
     "align_columns",
+    "align_decimals",
     "align_rows",
     "annotate",
     "apply",

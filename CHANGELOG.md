@@ -18,6 +18,12 @@ a source around the table, and your own functions on cells with `map` and
 
 ### Added
 
+- `align_decimals(sel, decimal=".")` lines up the numbers of each column on
+  their decimal marks. Stars, a percent sign or parentheses do not move the
+  digits, and the column grows to fit. It is measured at each draw.
+- `color(sel, "auto")` makes each text white or dark, whichever contrasts more
+  with the fill of its cell: `t.body.heat().color("auto")`.
+- `Table.body` selects every body cell, as `t.loc[:, :]`.
 - `Selection.map(func, na_action=None)`: as `Series.map`, `func` gets each
   cell's value (the label of a header or row-label cell) and returns a
   `matplotlib.offsetbox` box, drawn in the cell as `CellContent`, or None to
@@ -191,6 +197,11 @@ a source around the table, and your own functions on cells with `map` and
 
 ### Changed
 
+- `outline(color=...)` sets the colour of the edge only; before, it also filled
+  the box. Give `facecolor` for a fill.
+- The texts of the cells under an opaque `span` are not drawn, so a PDF or SVG
+  no longer holds them. The cells keep their room, and `Selection.texts` still
+  gives the texts.
 - **Breaking:** the package is renamed from `mpltablelayers` to `mpltablekit`,
   imported as `import mpltablekit as mtk`. Install `mpltablekit` and change the
   import; the public names are the same. The old name is no longer on PyPI. The

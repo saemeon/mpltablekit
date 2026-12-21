@@ -101,7 +101,7 @@ def circle(sel, *, per="cell", **props):
     return sel
 
 
-circle(t.loc[:, :].where(lambda d: d > 40), edgecolor="C3", linewidth=1.5)
+circle(t.body.where(lambda d: d > 40), edgecolor="C3", linewidth=1.5)
 ```
 
 - The ellipse is given in the cell's box, (0, 0)–(1, 1), so it fits any cell size and follows the cell when the figure changes size.

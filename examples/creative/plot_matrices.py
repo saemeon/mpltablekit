@@ -38,7 +38,7 @@ t = mtk.table(
     edges="open",
 )  # fmt: skip
 # a scale up to twice the largest count keeps the fills light under the numbers
-t.loc[:, :].heat("Blues", norm=Normalize(0, 2 * counts.to_numpy().max()))
+t.body.heat("Blues", norm=Normalize(0, 2 * counts.to_numpy().max()))
 for kind in kinds:
     t.loc[kind, kind].outline(edgecolor="0.3", linewidth=1)
 
@@ -103,6 +103,6 @@ def sign_color(value):
     return "#4a7ab5" if value > 0 else "#c0504d"
 
 
-mtk.map_cells(circle, t_corr.loc[:, :], value=abs, facecolor=sign_color)
+mtk.map_cells(circle, t_corr.body, value=abs, facecolor=sign_color)
 
 _ = plt.tight_layout()

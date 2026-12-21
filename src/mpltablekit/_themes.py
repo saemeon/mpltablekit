@@ -23,6 +23,9 @@ MAX_DECIMALS = 2
 #: Significant digits of a float column whose values are not exact at MAX_DECIMALS.
 SIGNIFICANT = 3
 
+#: An integer column with all values in this range holds years: no separator.
+YEARS = (1900, 2100)
+
 
 @dataclass(frozen=True)
 class Theme:
@@ -99,6 +102,16 @@ def decimals(values: pd.Series) -> int:
     return result
 
 
+def is_years(values: pd.Series) -> bool:
+    """Return True if every value is a whole number in `YEARS`; NaN may occur."""
+    numbers = values.dropna().astype(float)
+    if numbers.empty:
+        return False
+    first, last = YEARS
+    result = numbers.between(first, last).all() and (numbers % 1 == 0).all()
+    return bool(result)
+
+
 def formats(body: pd.DataFrame) -> dict[Hashable, Callable[[Any], str]]:
     """Return a formatter for each number column of `body`, by column label."""
     found: dict[Hashable, Callable[[Any], str]] = {}
@@ -106,7 +119,9 @@ def formats(body: pd.DataFrame) -> dict[Hashable, Callable[[Any], str]]:
         column = body.iloc[:, c]
         if not is_number(column) or label in found:
             continue
-        if pd.api.types.is_integer_dtype(column.dtype):
+        if is_years(column):
+            found[label] = formatters.fmt_number(0, thousands=None)
+        elif pd.api.types.is_integer_dtype(column.dtype):
             found[label] = formatters.fmt_number(0)
         else:
             found[label] = formatters.fmt_number(decimals(column))

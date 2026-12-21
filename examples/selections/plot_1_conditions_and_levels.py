@@ -36,7 +36,7 @@ ax.axis("off")
 t = mtk.table(rain, ax=ax, bbox=(0, 0, 1, 1), fontsize=11)
 
 # a function that returns a boolean DataFrame: a mask of single cells
-t.loc[:, :].where(lambda d: d >= 80).shade(facecolor="#e3eef8")
+t.body.where(lambda d: d >= 80).shade(facecolor="#e3eef8")
 
 # pd.col in the row position: April wetter than January, in Rome, Madrid, Vienna
 t.loc[pd.col("Apr") > pd.col("Jan"), "Apr"].outline(edgecolor="#c0504d", linewidth=1.5)
@@ -79,7 +79,7 @@ fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
 t = mtk.table(rain, ax=ax, bbox=(0, 0, 1, 1), fontsize=11)
 
-below_100 = t.loc[:, :].where(lambda d: d < 100)
+below_100 = t.body.where(lambda d: d < 100)
 wettest = below_100.where(lambda d: d.eq(d.max(axis=1), axis=0))
 wettest.shade(facecolor="#e3eef8")
 
@@ -99,7 +99,7 @@ fig, axes = plt.subplots(2, 2, figsize=(7, 4.9))
 for ax, per in zip(axes.flat, ["block", "cell", "box", "region"], strict=True):
     ax.axis("off")
     t = mtk.table(rain, ax=ax, bbox=(0, 0, 1, 1), fontsize=10)
-    wet = t.loc[:, :].where(lambda d: d >= 60)
+    wet = t.body.where(lambda d: d >= 60)
     wet.shade(facecolor="#e3eef8", per="cell")
     # a negative pad keeps the outlines of adjacent cells apart
     wet.outline(per=per, edgecolor="#c0504d", linewidth=1.5, pad=-2)
@@ -120,7 +120,7 @@ fig, axes = plt.subplots(1, 2, figsize=(6.4, 4.4))
 for ax, per in zip(axes, ["block", "cell"], strict=True):
     ax.axis("off")
     t = mtk.table(rain, ax=ax, bbox=(0, 0, 1, 1), fontsize=10)
-    wettest = t.loc[:, :].where(lambda d: d.eq(d.max(axis=1), axis=0))
+    wettest = t.body.where(lambda d: d.eq(d.max(axis=1), axis=0))
     wettest.shade(facecolor="#e3eef8", per="cell")
     wettest.annotate(
         "max",

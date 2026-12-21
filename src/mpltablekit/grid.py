@@ -6,7 +6,7 @@ resolves pandas keys to positions; a `Selection` binds them to a drawn table.
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Callable, Hashable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field, fields
 from functools import cached_property
 from typing import TYPE_CHECKING, Any, Literal
@@ -17,12 +17,17 @@ from ._select.cells import Cell, Cells
 from ._select.spec import Region
 
 if TYPE_CHECKING:
+    import pandas as pd
     from matplotlib.axes import Axes
+    from matplotlib.colors import Colormap, Normalize
     from matplotlib.figure import Figure
+    from matplotlib.offsetbox import OffsetBox
     from matplotlib.transforms import Bbox, Transform
 
     from ._table import Table
-    from .layers import LayerGroup
+    from .cellmarks import _Image
+    from .layers import CellContent, Layer, LayerGroup, LinkLayer, Pad, TextLayer
+    from .textstyle import Choice
 
 __all__ = ["Selection"]
 
@@ -381,75 +386,125 @@ class Selection(Cells):
 
     # Text shortcuts for one `set` property each, imported late.
 
-    def bold(self, *args: Any, **kwargs: Any) -> Selection:
+    def bold(
+        self,
+        value: Choice = True,
+        *,
+        na_action: Literal["ignore"] | None = None,
+        pass_cell: bool = False,
+    ) -> Selection:
         """Set the texts bold; see `mpltablekit.bold`."""
         from . import textstyle
 
-        return textstyle.bold(self, *args, **kwargs)
+        return textstyle.bold(self, value, na_action=na_action, pass_cell=pass_cell)
 
-    def italic(self, *args: Any, **kwargs: Any) -> Selection:
+    def italic(
+        self,
+        value: Choice = True,
+        *,
+        na_action: Literal["ignore"] | None = None,
+        pass_cell: bool = False,
+    ) -> Selection:
         """Set the texts italic; see `mpltablekit.italic`."""
         from . import textstyle
 
-        return textstyle.italic(self, *args, **kwargs)
+        return textstyle.italic(self, value, na_action=na_action, pass_cell=pass_cell)
 
-    def color(self, *args: Any, **kwargs: Any) -> Selection:
+    def color(
+        self,
+        value: Any,
+        *,
+        na_action: Literal["ignore"] | None = None,
+        pass_cell: bool = False,
+    ) -> Selection:
         """Set the text colour; see `mpltablekit.color`."""
         from . import textstyle
 
-        return textstyle.color(self, *args, **kwargs)
+        return textstyle.color(self, value, na_action=na_action, pass_cell=pass_cell)
+
+    def align_decimals(self, *, decimal: str = ".") -> Selection:
+        """Line up the decimal marks; see `mpltablekit.align_decimals`."""
+        from . import textstyle
+
+        return textstyle.align_decimals(self, decimal=decimal)
 
     # Row structure: one-line delegates to `structure`, imported late.
 
-    def indent(self, *args: Any, **kwargs: Any) -> Selection:
+    def indent(self, steps: int = 1) -> Selection:
         """Indent the row labels; see `mpltablekit.indent`."""
         from . import structure
 
-        return structure.indent(self, *args, **kwargs)
+        return structure.indent(self, steps)
 
-    def insert_title_row(self, *args: Any, **kwargs: Any) -> Selection:
+    def insert_title_row(self, text: str, where: str = "above") -> Selection:
         """Insert a title row; see `mpltablekit.insert_title_row`."""
         from . import structure
 
-        return structure.insert_title_row(self, *args, **kwargs)
+        return structure.insert_title_row(self, text, where)
 
-    def insert_empty_row(self, *args: Any, **kwargs: Any) -> Selection:
+    def insert_empty_row(
+        self, where: str = "above", height: float = 1.0, key: Hashable | None = None
+    ) -> Selection:
         """Insert an empty row; see `mpltablekit.insert_empty_row`."""
         from . import structure
 
-        return structure.insert_empty_row(self, *args, **kwargs)
+        return structure.insert_empty_row(self, where, height, key)
 
     # Layers: one-line delegates to `layers`, imported late (matplotlib).
 
-    def shade(self, *args: Any, **kwargs: Any) -> Selection:
+    def shade(
+        self, facecolor: Any = "0.9", *, per: str = "block", pad: Pad = 0, **props: Any
+    ) -> Selection:
         """Fill the box of the selection; see `mpltablekit.shade`."""
         from . import layers
 
-        return layers.shade(self, *args, **kwargs)
+        return layers.shade(self, facecolor, per=per, pad=pad, **props)
 
-    def span(self, *args: Any, **kwargs: Any) -> Selection:
+    def span(self, text: str | None = None, **props: Any) -> Selection:
         """Draw one cell over the selection; see `mpltablekit.span`."""
         from . import layers
 
-        return layers.span(self, *args, **kwargs)
+        return layers.span(self, text, **props)
 
-    def outline(self, *args: Any, **kwargs: Any) -> Selection:
+    def outline(
+        self,
+        kind: str = "box",
+        *,
+        per: str = "block",
+        pad: Pad = 0,
+        rounding: float = 4,
+        **props: Any,
+    ) -> Selection:
         """Outline the selection; see `mpltablekit.outline`."""
         from . import layers
 
-        return layers.outline(self, *args, **kwargs)
+        return layers.outline(self, kind, per=per, pad=pad, rounding=rounding, **props)
 
-    def annotate(self, *args: Any, **kwargs: Any) -> Selection:
+    def annotate(
+        self,
+        text: str,
+        xy: tuple[float, float] = (0.5, 0.5),
+        xytext: tuple[float, float] | None = None,
+        textcoords: Any = None,
+        arrowprops: dict | None = None,
+        *,
+        per: str = "block",
+        **kwargs: Any,
+    ) -> Selection:
         """Annotate a point of the selection; see `mpltablekit.annotate`."""
         from . import layers
 
-        return layers.annotate(self, *args, **kwargs)
+        return layers.annotate(
+            self, text, xy, xytext, textcoords, arrowprops, per=per, **kwargs
+        )
 
-    def rule(self, *args: Any, **kwargs: Any) -> Selection:
+    def rule(
+        self, where: str = "below", *, per: str = "block", trim: float = 0, **props: Any
+    ) -> Selection:
         """Draw a line along one edge; see `mpltablekit.rule`."""
         from . import layers
 
-        return layers.rule(self, *args, **kwargs)
+        return layers.rule(self, where, per=per, trim=trim, **props)
 
     def map(
         self,
@@ -527,131 +582,346 @@ class Selection(Cells):
 
         return layers._map(self, func, na_action, pass_cell)
 
-    def apply(self, *args: Any, **kwargs: Any) -> Selection:
+    def apply(
+        self, func: Callable[..., Any], axis: int | str | None = 0, **kwargs: Any
+    ) -> Selection:
         """Call a function on each column or row; see `mpltablekit.apply`."""
         from . import layers
 
-        return layers.apply(self, *args, **kwargs)
+        return layers.apply(self, func, axis, **kwargs)
 
-    def add_content(self, *args: Any, **kwargs: Any) -> Any:
+    def add_content(
+        self,
+        box: OffsetBox,
+        *,
+        xy: tuple[float, float] | None = None,
+        box_alignment: tuple[float, float] | None = None,
+        fontsize: float | None = None,
+        in_layout: bool = True,
+        **props: Any,
+    ) -> CellContent:
         """Draw a box in the cell; see `mpltablekit.add_content`."""
         from . import layers
 
-        return layers.add_content(self, *args, **kwargs)
+        return layers.add_content(
+            self,
+            box,
+            xy=xy,
+            box_alignment=box_alignment,
+            fontsize=fontsize,
+            in_layout=in_layout,
+            **props,
+        )
 
-    def heat(self, *args: Any, **kwargs: Any) -> Selection:
+    def heat(
+        self,
+        cmap: str | Colormap | None = None,
+        norm: Normalize | None = None,
+        *,
+        by: str = "all",
+        colorbar: bool | dict[str, Any] = False,
+        **props: Any,
+    ) -> Selection:
         """Fill each cell by its value; see `mpltablekit.heat`."""
         from . import layers
 
-        return layers.heat(self, *args, **kwargs)
+        return layers.heat(self, cmap, norm, by=by, colorbar=colorbar, **props)
 
-    def data_bars(self, *args: Any, **kwargs: Any) -> Selection:
+    def data_bars(
+        self,
+        *,
+        vmin: float | None = None,
+        vmax: float | None = None,
+        color: Any = "0.75",
+        negative_color: Any = "#e4a9a7",
+        height: float = 0.6,
+        pad: float = 2,
+        zero_line: bool = True,
+        **props: Any,
+    ) -> Selection:
         """Draw a bar in each cell by its value; see `mpltablekit.data_bars`."""
         from . import cellmarks
 
-        return cellmarks.data_bars(self, *args, **kwargs)
+        return cellmarks.data_bars(
+            self,
+            vmin=vmin,
+            vmax=vmax,
+            color=color,
+            negative_color=negative_color,
+            height=height,
+            pad=pad,
+            zero_line=zero_line,
+            **props,
+        )
 
-    def icons(self, *args: Any, **kwargs: Any) -> Selection:
+    def icons(
+        self,
+        thresholds: Sequence[float],
+        glyphs: Sequence[str],
+        *,
+        colors: Sequence[Any] | None = None,
+        loc: str = "left",
+        offset: float = 3,
+        in_layout: bool = False,
+        align: str = "text",
+        **props: Any,
+    ) -> Selection:
         """Draw an icon in each cell by its value; see `mpltablekit.icons`."""
         from . import cellmarks
 
-        return cellmarks.icons(self, *args, **kwargs)
+        return cellmarks.icons(
+            self,
+            thresholds,
+            glyphs,
+            colors=colors,
+            loc=loc,
+            offset=offset,
+            in_layout=in_layout,
+            align=align,
+            **props,
+        )
 
-    def images(self, *args: Any, **kwargs: Any) -> Selection:
+    def images(
+        self,
+        mapping: Mapping[Any, _Image] | pd.Series | Callable[[Any], _Image | None],
+        *,
+        pad: Pad = 0,
+        aspect: Literal["equal", "auto"] = "equal",
+        in_layout: bool = False,
+        **props: Any,
+    ) -> Selection:
         """Draw an image in each cell by its value; see `mpltablekit.images`."""
         from . import cellmarks
 
-        return cellmarks.images(self, *args, **kwargs)
+        return cellmarks.images(
+            self, mapping, pad=pad, aspect=aspect, in_layout=in_layout, **props
+        )
 
-    def delta_arrows(self, *args: Any, **kwargs: Any) -> Selection:
+    def delta_arrows(
+        self,
+        *,
+        up: str = "▲",
+        down: str = "▼",
+        colors: tuple[Any, Any] = ("#4a7ab5", "#c0504d"),
+        loc: str = "left",
+        offset: float = 3,
+        in_layout: bool = False,
+        align: str = "text",
+        **props: Any,
+    ) -> Selection:
         """Draw an arrow in each cell by its sign; see `mpltablekit.delta_arrows`."""
         from . import cellmarks
 
-        return cellmarks.delta_arrows(self, *args, **kwargs)
+        return cellmarks.delta_arrows(
+            self,
+            up=up,
+            down=down,
+            colors=colors,
+            loc=loc,
+            offset=offset,
+            in_layout=in_layout,
+            align=align,
+            **props,
+        )
 
-    def ratings(self, *args: Any, **kwargs: Any) -> Selection:
+    def ratings(
+        self,
+        *,
+        scale: int = 5,
+        symbols: Sequence[str] = "☆★",
+        vmin: float = 0,
+        vmax: float | None = None,
+        sep: str = "",
+        **props: Any,
+    ) -> Selection:
         """Show each cell's value as rating symbols; see `mpltablekit.ratings`."""
         from . import cellsymbols
 
-        return cellsymbols.ratings(self, *args, **kwargs)
+        return cellsymbols.ratings(
+            self, scale=scale, symbols=symbols, vmin=vmin, vmax=vmax, sep=sep, **props
+        )
 
-    def status(self, *args: Any, **kwargs: Any) -> Selection:
+    def status(
+        self,
+        mapping: Mapping[Any, str | tuple[str, Any]],
+        *,
+        word: bool = True,
+        sep: str = "  ",
+        **props: Any,
+    ) -> Selection:
         """Mark each cell by its category; see `mpltablekit.status`."""
         from . import cellsymbols
 
-        return cellsymbols.status(self, *args, **kwargs)
+        return cellsymbols.status(self, mapping, word=word, sep=sep, **props)
 
-    def highlight_max(self, *args: Any, **kwargs: Any) -> Selection:
+    def highlight_max(
+        self,
+        *,
+        axis: int | str | None = 0,
+        facecolor: Any = "#e3eef8",
+        pad: Pad = 0,
+        **props: Any,
+    ) -> Selection:
         """Shade the largest values; see `mpltablekit.highlight_max`."""
         from . import highlight
 
-        return highlight.highlight_max(self, *args, **kwargs)
+        return highlight.highlight_max(
+            self, axis=axis, facecolor=facecolor, pad=pad, **props
+        )
 
-    def highlight_min(self, *args: Any, **kwargs: Any) -> Selection:
+    def highlight_min(
+        self,
+        *,
+        axis: int | str | None = 0,
+        facecolor: Any = "#e3eef8",
+        pad: Pad = 0,
+        **props: Any,
+    ) -> Selection:
         """Shade the smallest values; see `mpltablekit.highlight_min`."""
         from . import highlight
 
-        return highlight.highlight_min(self, *args, **kwargs)
+        return highlight.highlight_min(
+            self, axis=axis, facecolor=facecolor, pad=pad, **props
+        )
 
-    def highlight_between(self, *args: Any, **kwargs: Any) -> Selection:
+    def highlight_between(
+        self,
+        left: float | Sequence[float] | None = None,
+        right: float | Sequence[float] | None = None,
+        *,
+        axis: int | str | None = 0,
+        inclusive: str = "both",
+        facecolor: Any = "#e3eef8",
+        pad: Pad = 0,
+        **props: Any,
+    ) -> Selection:
         """Shade values in a range; see `mpltablekit.highlight_between`."""
         from . import highlight
 
-        return highlight.highlight_between(self, *args, **kwargs)
+        return highlight.highlight_between(
+            self,
+            left,
+            right,
+            axis=axis,
+            inclusive=inclusive,
+            facecolor=facecolor,
+            pad=pad,
+            **props,
+        )
 
-    def highlight_null(self, *args: Any, **kwargs: Any) -> Selection:
+    def highlight_null(
+        self, *, facecolor: Any = "#e3eef8", pad: Pad = 0, **props: Any
+    ) -> Selection:
         """Shade missing values; see `mpltablekit.highlight_null`."""
         from . import highlight
 
-        return highlight.highlight_null(self, *args, **kwargs)
+        return highlight.highlight_null(self, facecolor=facecolor, pad=pad, **props)
 
-    def add_bracket(self, *args: Any, **kwargs: Any) -> Any:
+    def add_bracket(
+        self,
+        side: str = "right",
+        text: str | None = None,
+        *,
+        kind: str = "square",
+        outside: bool = False,
+        pad: float = 3,
+        depth: float = 5,
+        labelpad: float = 3,
+        textprops: dict[str, Any] | None = None,
+        **props: Any,
+    ) -> LayerGroup:
         """Bracket one side of the selection; see `mpltablekit.add_bracket`."""
         from . import brackets
 
-        return brackets.add_bracket(self, *args, **kwargs)
+        return brackets.add_bracket(
+            self,
+            side,
+            text,
+            kind=kind,
+            outside=outside,
+            pad=pad,
+            depth=depth,
+            labelpad=labelpad,
+            textprops=textprops,
+            **props,
+        )
 
-    def add_badge(self, *args: Any, **kwargs: Any) -> Any:
+    def add_badge(
+        self,
+        text: str,
+        *,
+        side: str = "right",
+        offset: float = 2,
+        per: str = "block",
+        **props: Any,
+    ) -> TextLayer | LayerGroup:
         """Write a badge next to the selection; see `mpltablekit.add_badge`."""
         from . import brackets
 
-        return brackets.add_badge(self, *args, **kwargs)
+        return brackets.add_badge(
+            self, text, side=side, offset=offset, per=per, **props
+        )
 
-    def add_footnote(self, *args: Any, **kwargs: Any) -> Any:
+    def add_footnote(
+        self, text: str, *, marks: str | Sequence[str] | None = None, **props: Any
+    ) -> Layer:
         """Mark each cell and list the note; see `mpltablekit.add_footnote`."""
         from . import footnotes
 
-        return footnotes.add_footnote(self, *args, **kwargs)
+        return footnotes.add_footnote(self, text, marks=marks, **props)
 
-    def add_axes(self, *args: Any, **kwargs: Any) -> Any:
+    def add_axes(self, pad: Pad = 0, *, axis_off: bool = True, **kwargs: Any) -> Axes:
         """Add an axes over the selection; see `mpltablekit.add_axes`."""
         from . import cellaxes
 
-        return cellaxes.add_axes(self, *args, **kwargs)
+        return cellaxes.add_axes(self, pad, axis_off=axis_off, **kwargs)
 
-    def add_row_axes(self, *args: Any, **kwargs: Any) -> Any:
+    def add_row_axes(
+        self, pad: Pad = 0, *, axis_off: bool = True, **kwargs: Any
+    ) -> Axes:
         """Add an axes on the column centres; see `mpltablekit.add_row_axes`."""
         from . import links
 
-        return links.add_row_axes(self, *args, **kwargs)
+        return links.add_row_axes(self, pad, axis_off=axis_off, **kwargs)
 
-    def add_column_axes(self, *args: Any, **kwargs: Any) -> Any:
+    def add_column_axes(
+        self, pad: Pad = 0, *, axis_off: bool = True, **kwargs: Any
+    ) -> Axes:
         """Add an axes on the row centres; see `mpltablekit.add_column_axes`."""
         from . import links
 
-        return links.add_column_axes(self, *args, **kwargs)
+        return links.add_column_axes(self, pad, axis_off=axis_off, **kwargs)
 
-    def add_color_key(self, *args: Any, **kwargs: Any) -> Any:
+    def add_color_key(
+        self,
+        colors: Sequence[Any],
+        *,
+        kind: str | None = None,
+        side: str = "left",
+        size: float = 8,
+        pad: float = 3,
+        **props: Any,
+    ) -> LayerGroup:
         """Draw a swatch beside each cell; see `mpltablekit.add_color_key`."""
         from . import links
 
-        return links.add_color_key(self, *args, **kwargs)
+        return links.add_color_key(
+            self, colors, kind=kind, side=side, size=size, pad=pad, **props
+        )
 
-    def add_connection(self, *args: Any, **kwargs: Any) -> Any:
+    def add_connection(
+        self,
+        to: tuple[float, float] | Selection,
+        axes: Axes | None = None,
+        xy: tuple[float, float] = (1, 0.5),
+        *,
+        to_xy: tuple[float, float] = (0, 0.5),
+        **kwargs: Any,
+    ) -> LinkLayer:
         """Draw a line to another axes or table; see `mpltablekit.add_connection`."""
         from . import links
 
-        return links.add_connection(self, *args, **kwargs)
+        return links.add_connection(self, to, axes, xy, to_xy=to_xy, **kwargs)
 
 
 @dataclass(frozen=True, eq=False)

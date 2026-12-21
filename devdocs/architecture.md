@@ -18,6 +18,7 @@ Names form families by their first word, so they sort together in autocompletion
 - Other families: `align_*`, `cell_*` (chart functions for `plot_column`), `expand_*` and `breaks_*` (header expanders). A new name joins a family where it fits.
 
 Each verb has a natural mode, stated in one sentence ("Natural mode: ...") at the top of its docstring (owner, 2026-12-18: `per=` is the one switch; no `sel.each` proxy):
+- Per column of the selection, no `per=`: `align_decimals` (the one `align_*` name that takes a selection; the others place a table).
 - Per cell, no `per=`: `set`, `bold`, `italic`, `color`, `heat`, `map_cells`, `data_bars`, `icons`, `delta_arrows`, `highlight_*`, `plot_column`, `add_footnote`, `add_color_key`.
 - Per row, no `per=`: `indent` (each data row with a selected cell, once).
 - Per group, no `per=`: `span`, `add_bracket`, `add_axes`, `add_row_axes`, `add_column_axes`, `add_connection`, `insert_title_row`, `insert_empty_row` (one row above the first selected row or below the last). `span` and `add_bracket` raise a `TypeError` on `per=`, since their `**props` would take it; `span` also raises on a selection with gaps, while `add_bracket` spans the gaps.
