@@ -10,11 +10,12 @@ Before 1.0, a minor release can break the API.
 
 ### Added
 
-- `Selection.map(func, na_action="ignore")`: as `Series.map`, `func` gets each
+- `Selection.map(func, na_action=None)`: as `Series.map`, `func` gets each
   cell's value (the label of a header or row-label cell) and returns a
   `matplotlib.offsetbox` box, drawn in the cell as `CellContent`, or None to
   leave the cell. With `pass_cell=True`, `func` gets the cell, a selection of
-  one cell, and acts on it with the verbs. A method only: there is no `mtl.map`.
+  one cell, and acts on it with the verbs. Missing values are passed too, as in
+  pandas; `na_action="ignore"` skips them. A method only: there is no `mtl.map`.
 - `apply(sel, func, axis=0, **kwargs)`: calls `func` on each column (0), each
   row (1) or the whole selection (None), as `Styler.apply`, but with a
   `Selection`, so `func` can use every verb: `sel.apply(mtl.data_bars)` gives

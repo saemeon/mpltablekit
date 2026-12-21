@@ -22,6 +22,8 @@ def table():
 
 
 def split(text):
+    if pd.isna(text):
+        return None
     main, _, rest = text.partition(" (")
     if not rest:
         return None
@@ -33,7 +35,7 @@ def test_map_draws_content_where_the_function_returns_a_box(table):
     table.artist.figure.canvas.draw()
     content = [layer for layer in table.layers if isinstance(layer, mtl.LayerGroup)]
     (group,) = content
-    # one box: "Oat bar (new)"; "Rye loaf" gives None; the missing name is skipped
+    # one box: "Oat bar (new)"; "Rye loaf" and the missing name give None
     assert len(group) == 1
     (layer,) = group
     assert isinstance(layer, mtl.CellContent)
@@ -56,11 +58,16 @@ def test_map_gives_the_function_the_data_value(table):
     assert all(isinstance(v, (int, np.integer)) for v in seen)
 
 
-def test_map_na_action_none_passes_missing_values(table):
+def test_map_passes_missing_values_unless_told_as_series_map(table):
     seen = []
-    table.loc[:, "Name"].map(lambda v: seen.append(v), na_action=None)
+    names = table.loc[:, "Name"]
+    names.map(lambda v: seen.append(v))
     assert seen[:2] == ["Oat bar (new)", "Rye loaf"]
-    assert seen[2] is None or pd.isna(seen[2])
+    assert len(seen) == 3
+    assert pd.isna(seen[2])
+    seen.clear()
+    names.map(lambda v: seen.append(v), na_action="ignore")
+    assert seen == ["Oat bar (new)", "Rye loaf"]
 
 
 def test_map_raises_for_a_result_that_is_not_a_box(table):
@@ -105,16 +112,16 @@ def test_pass_cell_gives_the_function_each_cell(table):
     assert [cell.value for cell in seen] == [120, 85, 40]
 
 
-def test_pass_cell_skips_missing_values_unless_told(table):
-    seen = []
+def test_pass_cell_can_colour_a_missing_cell(table):
+    def mark(cell):
+        if pd.isna(cell.value):
+            cell.set(facecolor="red")
+
     names = table.loc[:, "Name"]
-    names.map(lambda cell: seen.append(cell.positions[0]), pass_cell=True)
-    assert seen == [(1, 1), (2, 1)]
-    seen.clear()
-    names.map(
-        lambda cell: seen.append(cell.positions[0]), na_action=None, pass_cell=True
-    )
-    assert seen == [(1, 1), (2, 1), (3, 1)]
+    names.map(mark, na_action="ignore", pass_cell=True)
+    assert table.backend.cell(3, 1).get_facecolor() != (1.0, 0.0, 0.0, 1.0)
+    names.map(mark, pass_cell=True)
+    assert table.backend.cell(3, 1).get_facecolor() == (1.0, 0.0, 0.0, 1.0)
 
 
 def test_pass_cell_styles_and_adds_content_in_one_function(table):

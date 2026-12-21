@@ -451,7 +451,7 @@ class Selection(Cells):
     def map(
         self,
         func: Any,
-        na_action: str | None = "ignore",
+        na_action: str | None = None,
         pass_cell: bool = False,
     ) -> Selection:
         """Call a function for each cell, with its value or with the cell itself.
@@ -483,9 +483,10 @@ class Selection(Cells):
             `pass_cell`, a function of the cell; a box it returns is drawn too,
             and any other result is not used, so it may return what a verb
             returns.
-        na_action : {"ignore", None}
-            If "ignore", skip the cells without a value, as
-            ``DataFrame.map``. If None, call `func` on them too.
+        na_action : {None, "ignore"}
+            If None, call `func` on cells without a value too (missing data,
+            or None for an empty or corner cell), as ``Series.map``. If
+            "ignore", skip them. `set` skips them unless told otherwise.
         pass_cell : bool
             If True, call `func` with the cell instead of its value, as in
             `set`.

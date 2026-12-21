@@ -1200,7 +1200,7 @@ def map_cells(
 def _map(
     selection: Selection,
     func: Callable[[Any], Any],
-    na_action: str | None = "ignore",
+    na_action: str | None = None,
     pass_cell: bool = False,
 ) -> Selection:
     """Call `func` for each cell; the body of `Selection.map`."""

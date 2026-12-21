@@ -463,3 +463,6 @@ Owner: a function on a selection acts with the verbs, so the core is select, the
 
 ## [2026-12-21] done | Functions on cells
 `map(pass_cell=True)`, `apply`, `add_content`, one per-cell helper in `layers.py` and one in `cellmarks.py`, a section on the Under the hood page and a figure in `layers/plot_4_images_and_content`. The clean-up is smaller than the inventory estimated: the public-names rule for verb modules rules out one shared private primitive, so `highlight_*`, `add_color_key`, `ratings`, `status`, `plot_column` and `add_badge` keep their loops. 1638 passed, 1 xfailed (25 new tests, all failing on the old source); ty, prek clean; strict docs build exit 0; the 104 old figures are identical, 1 new, viewed.
+
+## [2026-12-21] decision | Selection.map passes missing values
+Owner: skipping missing values is no good general rule, since one may want to mark them. `Selection.map` now has `na_action=None` by default, as `Series.map` (was "ignore"; unreleased, so nothing breaks). `set` and `map_cells` keep "ignore": changing them can affect existing code. So `map` and `set` differ, and the docs say so.
