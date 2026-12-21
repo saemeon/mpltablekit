@@ -6,15 +6,15 @@
 
 # mpltablekit
 
-Tables for matplotlib, built from layers.
+**Tables for matplotlib, styled the way you select in pandas.**
 
-mpltablekit draws a pandas DataFrame as a matplotlib table. It reads
-multi-level headers and indented row labels from the DataFrame's index. You select
-cells by label, position or condition, as in pandas, and put layers on them: shades,
-outlines, data bars, footnotes, brackets, notes, even small charts. Each layer is a plain
-matplotlib artist that follows its cells when the figure changes size.
+mpltablekit turns a pandas DataFrame into a finished table in a matplotlib
+figure. Select cells with `loc`, `iloc` or a condition, then say what happens to
+them: make them bold, colour them by value, draw a bar, add a footnote. Every part
+is a matplotlib artist, so a table sits beside your charts and saves as vector
+graphics.
 
-![A table with two header levels, title rows, data bars, an outline, a footnote and a bracket](https://raw.githubusercontent.com/saemeon/mpltablekit/main/docs/assets/showcase.png)
+![A table with two header levels, two inserted title rows, a bold total, data bars, an outline, a footnote, a title and a source](https://raw.githubusercontent.com/saemeon/mpltablekit/main/docs/assets/showcase.png)
 
 **Full documentation at [saemeon.github.io/mpltablekit](https://saemeon.github.io/mpltablekit/)**
 
@@ -24,40 +24,9 @@ matplotlib artist that follows its cells when the figure changes size.
 pip install mpltablekit
 ```
 
-## Quick start
-
-```python
-import matplotlib.pyplot as plt
-import pandas as pd
-
-import mpltablekit as mtk
-
-sales = pd.DataFrame(
-    {"Q1": [120, 85, 64], "Q2": [135, 92, 58], "Q3": [128, 110, 71]},
-    index=["Bread", "Cheese", "Coffee"],
-)
-
-fig, ax = plt.subplots(figsize=(4, 2))
-ax.axis("off")
-t = mtk.table(sales, ax=ax)
-
-# Select by label, as DataFrame.loc, and shade the cells.
-t.loc["Cheese", :].shade(facecolor="#fde8d8")
-
-# Select by condition: a pd.col expression (pandas 3) or a function of t.data.
-t.loc[pd.col("Q3") > 100, "Q3"].outline(edgecolor="C3")
-
-# Keep the selected cells that meet a condition.
-t.loc[:, :].where(lambda d: d < 70).set(color="C3")
-
-plt.show()
-```
-
 ## Example
 
-The table at the top, in a few lines. The column MultiIndex gives the two header
-levels, the row MultiIndex the title rows. Each line after `mtk.table` adds one
-layer.
+The code of the table above:
 
 ```python
 import matplotlib.pyplot as plt
@@ -65,84 +34,122 @@ import pandas as pd
 
 import mpltablekit as mtk
 
-# Sales of a made-up shop chain, in thousands
+# Sales of a made-up café, in thousands
 sales = pd.DataFrame(
     {
-        ("2025", "H1"): [180, 130, 140, 65],
-        ("2025", "H2"): [191, 151, 146, 68],
-        ("2026", "H1"): [196, 159, 139, 62],
-        ("2026", "H2"): [207, 182, 131, 65],
-        ("Growth", "%"): [8.4, 20.5, -10.3, -4.4],
+        ("2025", "H1"): [180, 65, 130, 48, 423],
+        ("2025", "H2"): [191, 68, 151, 45, 455],
+        ("2026", "H1"): [196, 62, 159, 52, 469],
+        ("2026", "H2"): [207, 65, 182, 41, 495],
+        ("Growth", "%"): [8.4, -4.4, 20.5, -8.9, 8.8],
     },
-    index=pd.MultiIndex.from_product([["North", "South"], ["Bakery", "Café"]]),
+    index=["Bread", "Cake", "Coffee", "Tea", "Total"],
 )
 
-fig, ax = plt.subplots(figsize=(6, 3.2))
+fig, ax = plt.subplots(figsize=(6, 3.4))
 ax.axis("off")
-t = mtk.table(sales, ax=ax, header=mtk.booktabs, rows=mtk.title_rows,
-              bbox=(0, 0, 1, 1), fontsize=11)
 
-t.loc[:, ("Growth", "%")].data_bars()
-t.loc[("North", "Café"), ("2026", "H2")].outline("ellipse", edgecolor="C3")
-t.loc[("South", "Café"), ("2026", "H1")].add_footnote("Closed for six weeks.")
-t.loc["South", :].add_bracket("right", "shrinking", outside=True)
-t.add_note("Source: made-up data.")
+# 1 Draw the table
+t = mtk.table(sales, ax=ax, theme="report", bbox=(0, 0, 1, 1), fontsize=11)
+
+# 2 Add rows
+t.rows["Bread"].insert_title_row("Bakery")
+t.rows["Coffee"].insert_title_row("Drinks")
+
+# 3 Select cells, and 4 say what happens to them
+t.rows[["Bread", "Cake", "Coffee", "Tea"]].indent()
+t.rows["Total"].bold().rule("above")
+t.loc["Bread":"Tea", ("Growth", "%")].data_bars()
+t.loc["Coffee", ("2026", "H2")].outline("ellipse", edgecolor="C3")
+t.loc["Tea", ("2026", "H2")].add_footnote("Closed for six weeks.")
+
+# 5 Write around the table
+t.frame.set_title("Coffee drives the growth")
+t.frame.set_source("Source: made-up data, in thousands.")
 
 plt.show()
 ```
 
-## What it provides
+## The model
 
-- **Selections, as in pandas:** `t.loc` (labels, masks, functions, `pd.col`
-  expressions), `t.iloc` (positions), `t.cells` (drawn cells), `t.rows`,
-  `t.header` and `t.labels`. `sel.where(cond)` keeps the cells that meet a
-  condition; `sel.set(...)` sets the look of the cells, their texts and rows.
-- **A table from a DataFrame:** `mtk.table(df, ax=ax)`. Header styles
-  (`booktabs`, `boxed`, `grouped`) and row styles (`indented_rows`,
-  `title_rows`) are presets; expanders such as `expand_periods` turn flat period
-  or date columns into header levels.
-- **Layers on a selection.** The names form families:
-  - a plain verb draws on the box of the cells: `shade`, `outline`, `rule`,
-    `span`, `annotate`, `heat`;
-  - a plural noun draws one mark per cell, by its value: `data_bars`, `icons`,
-    `delta_arrows`;
-  - `add_*` adds a separate object: `add_footnote`, `add_bracket`,
-    `add_badge`, `add_note`, `add_axes`, `add_connection`.
-- **Charts and alignment:** `t.plot_column` draws a sparkline or bar in each cell;
-  `add_row_axes` puts an axes on the column centres; `align_below` and
-  `align_beside` line a table up with a chart.
-- **Back ends:** matplotlib's own table, [blume](https://github.com/swfiua/blume)
-  and [plottable](https://github.com/znstrider/plottable).
-- **Import from a pandas Styler:** `mtk.table(df.style...)` draws the fills, font
-  weights, colours, alignment, formats and hidden rows of an existing Styler.
-  Install the `styler` extra (`pip install "mpltablekit[styler]"`); pandas
-  needs jinja2 for `.style`.
+![The model: draw the table, add rows, select cells, say what happens to them, write around the table](https://raw.githubusercontent.com/saemeon/mpltablekit/main/docs/_static/model.svg)
 
-Every function also exists as a method: `mtk.shade(sel)` is `sel.shade()`.
-A plain verb returns the selection, so verbs chain (`sel.shade().outline()`);
-an `add_*` verb returns what it adds. The layers stay in `t.layers` and
-`sel.layers`, e.g. `t.layers["shade"][-1]`.
+1. **Draw the table.** `mtk.table(df, ax=ax)`. The columns give the header levels;
+   `theme="report"` gives rules, number formats and alignment for a report.
+2. **Add rows, if needed.** `insert_title_row` and `insert_empty_row` go above or
+   below a selected row. Do this before any styling.
+3. **Which cells?** `t.loc` and `t.iloc` take what pandas takes, `pd.col`
+   expressions included. `t.rows`, `t.header` and `t.labels` select parts of the
+   table, `sel.where(cond)` narrows a selection, and `|`, `&` and `-` combine two.
+4. **What happens to them?** Call a verb on the selection. A plain verb returns
+   the selection, so calls chain: `sel.bold().outline()`. An `add_*` verb returns
+   what it adds.
+5. **Around the table.** `t.frame` writes the title, the notes and the source.
+
+## What can happen to cells
+
+| | Verbs |
+|---|---|
+| Change the cells | `set`, `bold`, `italic`, `color`, `indent` |
+| Draw by value | `heat`, `data_bars`, `icons`, `delta_arrows`, `ratings`, `status`, `images`, `highlight_max`, `highlight_min`, `highlight_between`, `highlight_null` |
+| Draw a shape | `shade`, `outline`, `rule`, `span`, `annotate` |
+| Add an object | `add_footnote`, `add_bracket`, `add_badge`, `add_content`, `add_axes`, `add_connection` |
+| Run your own function | `map` on each cell, `apply` on each column or row |
+
+Each verb is also a function: `sel.shade()` is `mtk.shade(sel)`. Only `map` is a
+method alone.
+
+With `map` and `apply`, your own function uses the same verbs:
+
+```python
+def mark_small(cell):
+    if cell.value < 60:
+        cell.italic().color("0.5")
+
+
+t.loc["Bread":"Tea", "2026"].map(mark_small, pass_cell=True)
+```
+
+## Headers and row labels
+
+- Header styles are presets (`booktabs`, `boxed`, `grouped`) or your own
+  `HeaderStyle`. Expanders such as `expand_periods` turn flat period or date
+  columns into header levels.
+- A row MultiIndex gives title rows, indented labels or one column per level
+  (`title_rows`, `indented_rows`, `label_columns`).
+
+## Tables next to charts
+
+- **Charts in cells:** `t.plot(col, fn)` draws a sparkline, a bar or your own
+  chart in each cell of a column.
+- **Tables lined up with a chart:** `align_below` and `align_beside` put the
+  columns or rows on the ticks or bars of an axes; `add_connection` draws a line
+  from a cell to a data point.
 
 ## Under the hood
 
 A selection knows where its cells are, and gives that as a matplotlib transform:
 `sel.transform` maps (0, 0) to the bottom left and (1, 1) to the top right of its
-cells. One draw hook per table keeps the transform current when the figure, the
-column widths or the fonts change.
-
-Every layer is a plain matplotlib artist in that transform. So any matplotlib
-artist can become a layer. On the table of the example:
+cells, and stays current when the figure changes. So any matplotlib artist can sit
+on cells:
 
 ```python
 from matplotlib.patches import Rectangle
 
-cafe = t.loc[("North", "Café"), :]
-ax.add_patch(Rectangle((0, 0), 1, 1, transform=cafe.transform, fill=False, lw=2))
+coffee = t.loc["Coffee", "2026"]
+ax.add_patch(Rectangle((0, 0), 1, 1, transform=coffee.transform, fill=False, lw=2))
 ```
 
-`annotate` and `ConnectionPatch` take the transform too, so they point at cells.
-Fills, outlines and rules draw below the cell texts, so they do not hide values.
-A saved PDF or SVG keeps every artist as a vector.
+The verbs draw this way too. What they draw stays in `t.layers`, e.g.
+`t.layers["outline"][-1]`, to change or remove later.
+
+## Works with
+
+- **[blume](https://github.com/swfiua/blume) and
+  [plottable](https://github.com/znstrider/plottable) tables:** the same selections
+  and verbs, except `span` and content that makes room on a plottable table.
+- **pandas Styler:** `mtk.table(df.style...)` draws an existing Styler; install the
+  `styler` extra (`pip install "mpltablekit[styler]"`).
 
 ## Documentation
 

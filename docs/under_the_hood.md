@@ -109,4 +109,4 @@ circle(t.loc[:, :].where(lambda d: d > 40), edgecolor="C3", linewidth=1.5)
 - `LayerGroup(..., label="circle")` registers the parts, so `t.layers["circle"][-1]` finds them and `.remove()` removes them in one step.
 - The function returns the selection, as the plain verbs do, so it chains with them.
 
-The gallery example [A verb of your own](auto_examples/layers/plot_6_own_verb.rst) builds this verb further: a property that is a function of the values, and a drawing-order band.
+The gallery example [A verb of your own](auto_examples/own/plot_0_own_verb.rst) builds this verb further: a property that is a function of the values, and a drawing-order band.

@@ -1,12 +1,12 @@
 # API reference
 
-Every public name is importable from `mpltablekit`.
+Every public name is importable from `mpltablekit`. The groups follow [the model](#the-model): draw a table, add rows, select cells, say what happens to them. A verb is a function and a method of the selection: `mtk.shade(sel)` is `sel.shade()`.
 
 ```{eval-rst}
 .. currentmodule:: mpltablekit
 ```
 
-## Table
+## Draw a table
 
 ```{eval-rst}
 .. autofunction:: table
@@ -14,13 +14,9 @@ Every public name is importable from `mpltablekit`.
    :members: loc, iloc, cells, header, labels, frame, add_note, plot_column, plot, align_columns, align_rows, align_below, align_beside, wrap
 ```
 
-Selections take conditions as pandas' `.loc` does: a boolean mask, a function of `t.data`, or in the row position a `pd.col` expression (pandas 3), e.g. `t.loc[pd.col("Q4") > 10, "Q4"]` or `t.loc[:, lambda d: d.columns.str.startswith("Q")]`. A key a selection cannot use raises an error.
-
-Index levels count as names, where pandas has no answer. In the row position, `pd.col` names a data column or a row-index level, as `DataFrame.query` resolves names, e.g. `t.loc[pd.col("region") == "North"]`; a name that is both raises an error. In the column position of `t.loc` and in `t.header`, `pd.col` names a column level, e.g. `t.header[:, pd.col("year") == "2026"]`. Unnamed levels are `0`, `1`, .... `t.header` also takes a column level name for its header row (`t.header["year", :]`), and `t.labels` a row level, by int or name, for its label cells (`t.labels[:, "shop"]`).
-
 A theme is a named set of defaults that `table` applies while it builds the table: `mtk.table(df, theme="report")` gives booktabs rules, numbers formatted and right-aligned by data type, text left-aligned, an en dash for missing values and the index name in the corner cell. An argument passed to `table` wins over the theme for what it sets (`header`, `rows`, each column of `formats`, `na_rep`, `cellLoc`); see the `theme` parameter of `table`.
 
-## Number formats
+### Number formats
 
 Functions that write a cell value as text, for `formats` of `table` and for `Selection.set(text=...)`.
 
@@ -29,78 +25,26 @@ Functions that write a cell value as text, for `formats` of `table` and for `Sel
 .. autofunction:: fmt_percent
 ```
 
-## Frame
+## Add rows
 
-What surrounds the grid: title, notes, footnote list and source, reached as `t.frame`.
+A plain row index needs no fillers or title levels: `indent` sets the indent steps of selected rows, `insert_title_row` adds a title row and `insert_empty_row` an empty row, above the first selected row or below the last. They write the same row layout as a row MultiIndex gives, and that route stays.
+
+`indent` changes no drawn row, so it works at any time. The two `insert_*` verbs change the drawn rows: the table draws its grid again with the arguments of `table`, so a theme and the styles follow the new rows. Insert rows first: after a `Selection.set` (also `bold`, `italic`, `color`), a layer or an `align_*` call they raise `RuntimeError`. A selection taken before an insert raises `ValueError` when used; select again. `t.loc`, `t.iloc` and `t.data` do not change; `t.cells` counts the new rows. Each `insert_*` verb returns the new row, e.g. `t.rows["Staff"].insert_title_row("Costs").insert_empty_row()`. An empty row with a `key` is selected by that key, as the empty rows of a row index: `t.iloc[-1].insert_empty_row("below", key="_chart")`, then `t.rows["_chart"].add_row_axes()`.
 
 ```{eval-rst}
-.. autoclass:: Frame
-   :members: set_title, add_note, set_source, title, notes, footnotes, source, table
+.. autofunction:: insert_title_row
+.. autofunction:: insert_empty_row
+.. autofunction:: indent
 ```
 
-## Placement
+## Select cells
+
+Selections take conditions as pandas' `.loc` does: a boolean mask, a function of `t.data`, or in the row position a `pd.col` expression (pandas 3), e.g. `t.loc[pd.col("Q4") > 10, "Q4"]` or `t.loc[:, lambda d: d.columns.str.startswith("Q")]`. A key a selection cannot use raises an error.
+
+Index levels count as names, where pandas has no answer. In the row position, `pd.col` names a data column or a row-index level, as `DataFrame.query` resolves names, e.g. `t.loc[pd.col("region") == "North"]`; a name that is both raises an error. In the column position of `t.loc` and in `t.header`, `pd.col` names a column level, e.g. `t.header[:, pd.col("year") == "2026"]`. Unnamed levels are `0`, `1`, .... `t.header` also takes a column level name for its header row (`t.header["year", :]`), and `t.labels` a row level, by int or name, for its label cells (`t.labels[:, "shop"]`).
 
 ```{eval-rst}
-.. autoclass:: TableSpec
-   :members: from_frame, drawn_rows, drawn_cols, shape, n_header, n_label_cols, title_labels, drawn_row, drawn_col, header_row, label_col, title_rows, empty_rows, region, data_key
-.. autoclass:: Region
-.. autoclass:: Track
 .. autoclass:: Selection
-   :members: map
-```
-
-`Cells` is the selection engine's set of drawn cells, without matplotlib; a `Selection` is a `Cells` bound to a drawn table. The engine reads a grid through the members of `GridLike`, so another table builder can select cells on its own grid object. `Cells.rects` gives the cells as disjoint rectangles of drawn positions, for a back end that draws or merges cells by rectangle.
-
-```{eval-rst}
-.. autoclass:: Cells
-   :members: rects, blocks, split, rows, cols, keys, regions, region, one, iter_cells, where
-.. autoclass:: GridLike
-```
-
-`Selection.set` sets the properties of the selected cells, their texts and their rows: cell edges and fills, text look and alignment, row heights and column widths. Header styles, row styles and a pandas Styler apply their settings through it. A property may be a function of the cell's value, as in pandas' `DataFrame.map`: `t.loc[:, :].set(color=lambda v: "red" if v < 0 else None)`.
-
-`Selection.values` gives the value of each selected cell: the data value of a body cell, the column label of a header cell, the row label of a row-label cell and the title of a title-row cell. `Selection.texts` gives the text as drawn, and `Cells.regions` the region of each cell's row and column. On a selection of one cell, `value`, `text` and `region` give the one item, as pandas' `Series.item`. With `pass_cell=True`, the functions given to `set` get such a one-cell selection instead of the value.
-
-```{eval-rst}
-.. automethod:: Selection.set
-.. autoproperty:: Selection.values
-.. autoproperty:: Selection.value
-.. autoproperty:: Selection.texts
-.. autoproperty:: Selection.text
-```
-
-`bold`, `italic` and `color` are shortcuts for one property of `set` each: `fontweight`, `fontstyle` and `color`. Each takes a value, a mapping of cell values or a function of the cell value. A value that is no key of the mapping leaves the cell unchanged; a mapping works only in these shortcuts, not in `set`. They take `na_action` and `pass_cell` as `set` does. `bold(False)` and `italic(False)` set the text back to normal. `t.rows[["Total"]].bold()`, `t.loc[:, "Status"].color({"Late": "red", "Done": "grey"})`.
-
-```{eval-rst}
-.. autofunction:: bold
-.. autofunction:: italic
-.. autofunction:: color
-```
-
-A plain verb returns the selection, so verbs chain: `t.loc[...].shade().outline()`. `Selection.layers` gives the layers drawn on the selection's cells.
-
-```{eval-rst}
-.. autoproperty:: Selection.layers
-```
-
-`Selection.where` keeps the selected cells that meet a condition, as pandas' `where`. The result may have gaps; layers then draw one shape per cell.
-
-Selections of the same table combine as `pandas.Index` does: `a | b` (cells of either), `a & b` (cells of both) and `a - b` (cells of `a` not in `b`). The result may have gaps.
-
-```{eval-rst}
-.. automethod:: Selection.where
-```
-
-`Selection.iter_cells` yields each selected cell as a selection of one cell, in reading order, for a loop over the cells.
-
-```{eval-rst}
-.. automethod:: Selection.iter_cells
-```
-
-`Selection.map` calls a function for each cell, with its value or, with `pass_cell=True`, with the cell itself. `apply` calls a function on each column (`axis=0`), each row (`axis=1`) or the whole selection (`axis=None`), each as a `Selection`; see [Your own function on cells](#own-function).
-
-```{eval-rst}
-.. autofunction:: apply
 ```
 
 `t.rows[key]` selects whole drawn rows, row-label columns included, by keys as `.loc` takes for the rows. An empty row (a key without drawn label and values, e.g. `"_chart"` or `("_", None)`) is not in `t.data`, but `t.rows`, `t.loc` and `t.labels` reach it by its key.
@@ -115,7 +59,112 @@ Selections of the same table combine as `pandas.Index` does: `a | b` (cells of e
 .. autoproperty:: Table.titles
 ```
 
-## Headers
+`Selection.where` keeps the selected cells that meet a condition, as pandas' `where`. The result may have gaps; layers then draw one shape per cell.
+
+Selections of the same table combine as `pandas.Index` does: `a | b` (cells of either), `a & b` (cells of both) and `a - b` (cells of `a` not in `b`). The result may have gaps.
+
+```{eval-rst}
+.. automethod:: Selection.where
+```
+
+`Selection.values` gives the value of each selected cell: the data value of a body cell, the column label of a header cell, the row label of a row-label cell and the title of a title-row cell. `Selection.texts` gives the text as drawn, and `Cells.regions` the region of each cell's row and column. On a selection of one cell, `value`, `text` and `region` give the one item, as pandas' `Series.item`. With `pass_cell=True`, the functions given to `set` get such a one-cell selection instead of the value.
+
+```{eval-rst}
+.. autoproperty:: Selection.values
+.. autoproperty:: Selection.value
+.. autoproperty:: Selection.texts
+.. autoproperty:: Selection.text
+```
+
+## Change the cells
+
+`Selection.set` sets the properties of the selected cells, their texts and their rows: cell edges and fills, text look and alignment, row heights and column widths. Header styles, row styles and a pandas Styler apply their settings through it. A property may be a function of the cell's value, as in pandas' `DataFrame.map`: `t.loc[:, :].set(color=lambda v: "red" if v < 0 else None)`.
+
+```{eval-rst}
+.. automethod:: Selection.set
+```
+
+`bold`, `italic` and `color` are shortcuts for one property of `set` each: `fontweight`, `fontstyle` and `color`. Each takes a value, a mapping of cell values or a function of the cell value. A value that is no key of the mapping leaves the cell unchanged; a mapping works only in these shortcuts, not in `set`. They take `na_action` and `pass_cell` as `set` does. `bold(False)` and `italic(False)` set the text back to normal. `t.rows[["Total"]].bold()`, `t.loc[:, "Status"].color({"Late": "red", "Done": "grey"})`.
+
+```{eval-rst}
+.. autofunction:: bold
+.. autofunction:: italic
+.. autofunction:: color
+```
+
+## Draw by value
+
+A plain verb returns the selection, so verbs chain: `t.loc[...].shade().outline()`.
+
+```{eval-rst}
+.. autofunction:: heat
+.. autofunction:: data_bars
+.. autofunction:: icons
+.. autofunction:: delta_arrows
+.. autofunction:: ratings
+.. autofunction:: status
+.. autofunction:: images
+.. autofunction:: highlight_max
+.. autofunction:: highlight_min
+.. autofunction:: highlight_between
+.. autofunction:: highlight_null
+```
+
+## Draw a shape
+
+```{eval-rst}
+.. autofunction:: shade
+.. autofunction:: outline
+.. autofunction:: rule
+.. autofunction:: span
+.. autofunction:: annotate
+```
+
+## Add an object
+
+An `add_*` verb returns what it adds, not the selection.
+
+```{eval-rst}
+.. autofunction:: add_footnote
+.. autofunction:: add_bracket
+.. autofunction:: add_badge
+.. autofunction:: add_content
+.. autofunction:: add_note
+```
+
+## Run your own function
+
+`Selection.map` calls a function for each cell, with its value or, with `pass_cell=True`, with the cell itself. `apply` calls a function on each column (`axis=0`), each row (`axis=1`) or the whole selection (`axis=None`), each as a `Selection`; see [Your own function on cells](#own-function).
+
+```{eval-rst}
+.. automethod:: Selection.map
+.. autofunction:: apply
+```
+
+`Selection.iter_cells` yields each selected cell as a selection of one cell, in reading order, for a loop over the cells.
+
+```{eval-rst}
+.. automethod:: Selection.iter_cells
+```
+
+## Write around the table
+
+What surrounds the grid: title, notes, footnote list and source, reached as `t.frame`.
+
+```{eval-rst}
+.. autoclass:: Frame
+   :members: set_title, add_note, set_source, title, notes, footnotes, source, table
+```
+
+## Headers and row labels
+
+### Header styles
+
+```{eval-rst}
+.. autoclass:: HeaderStyle
+```
+
+The presets `plain_header`, `booktabs`, `boxed` and `grouped` are `HeaderStyle` values.
 
 ### Header layout
 
@@ -138,37 +187,34 @@ Selections of the same table combine as `pandas.Index` does: `a | b` (cells of e
 .. autofunction:: breaks_frequency
 ```
 
-### Header styles
+### Row labels
 
 ```{eval-rst}
-.. autoclass:: HeaderStyle
-```
-
-The presets `plain_header`, `booktabs`, `boxed` and `grouped` are `HeaderStyle` values.
-
-## Row labels
-
-```{eval-rst}
+.. autoclass:: RowStyle
 .. autoclass:: RowLayout
    :members: from_frame
-.. autoclass:: RowStyle
 ```
 
 The presets `indented_rows`, `title_rows` and `label_columns` are `RowStyle` values.
 
-### Row structure verbs
+## Tables and charts
 
-A plain row index needs no fillers or title levels: `indent` sets the indent steps of selected rows, `insert_title_row` adds a title row and `insert_empty_row` an empty row, above the first selected row or below the last. They write the same row layout as a row MultiIndex gives, and that route stays.
+### Charts in cells
 
-`indent` changes no drawn row, so it works at any time. The two `insert_*` verbs change the drawn rows: the table draws its grid again with the arguments of `table`, so a theme and the styles follow the new rows. Insert rows first: after a `Selection.set` (also `bold`, `italic`, `color`), a layer or an `align_*` call they raise `RuntimeError`. A selection taken before an insert raises `ValueError` when used; select again. `t.loc`, `t.iloc` and `t.data` do not change; `t.cells` counts the new rows. Each `insert_*` verb returns the new row, e.g. `t.rows["Staff"].insert_title_row("Costs").insert_empty_row()`. An empty row with a `key` is selected by that key, as the empty rows of a row index: `t.iloc[-1].insert_empty_row("below", key="_chart")`, then `t.rows["_chart"].add_row_axes()`.
+`t.plot(col, fn, **kwargs)` is `plot_column(t, col, fn, **kwargs)`.
 
 ```{eval-rst}
-.. autofunction:: indent
-.. autofunction:: insert_title_row
-.. autofunction:: insert_empty_row
+.. autofunction:: add_axes
+.. autofunction:: plot_column
+.. autofunction:: cell_bar
+.. autofunction:: cell_sparkline
+.. autofunction:: cell_dot
+.. autofunction:: cell_range
+.. autofunction:: cell_winloss
+.. autofunction:: cell_bullet
 ```
 
-## Alignment
+### Alignment
 
 ```{eval-rst}
 .. autofunction:: align_columns
@@ -177,11 +223,25 @@ A plain row index needs no fillers or title levels: `indent` sets the indent ste
 .. autofunction:: align_beside
 ```
 
-## Layers
+### Links to charts
 
 ```{eval-rst}
-.. autoproperty:: Table.artists
+.. autofunction:: add_row_axes
+.. autofunction:: add_column_axes
+.. autofunction:: add_color_key
+.. autofunction:: add_connection
+```
+
+## Write your own verb
+
+### Layers
+
+What a verb draws is a layer: matplotlib artists that follow the cells. `Table.layers` holds all layers of a table, `Selection.layers` those on the selection's cells.
+
+```{eval-rst}
 .. autoproperty:: Table.layers
+.. autoproperty:: Selection.layers
+.. autoproperty:: Table.artists
 .. autoclass:: Layer
    :members: set, set_label, get_label, update_positions, remove, set_in_layout, get_in_layout, get_required_width, get_required_height
 .. autoclass:: PatchLayer
@@ -193,32 +253,11 @@ A plain row index needs no fillers or title levels: `indent` sets the indent ste
 .. autoclass:: LinkLayer
 .. autoclass:: LayerGroup
    :members: layers, labels, add, set_in_layout, get_in_layout
-.. autofunction:: add_content
 .. autofunction:: map_cells
-.. autofunction:: shade
-.. autofunction:: span
-.. autofunction:: outline
-.. autofunction:: rule
-.. autofunction:: heat
-.. autofunction:: data_bars
-.. autofunction:: icons
-.. autofunction:: images
-.. autofunction:: delta_arrows
-.. autofunction:: ratings
-.. autofunction:: status
-.. autofunction:: highlight_max
-.. autofunction:: highlight_min
-.. autofunction:: highlight_between
-.. autofunction:: highlight_null
-.. autofunction:: add_note
-.. autofunction:: add_footnote
-.. autofunction:: annotate
-.. autofunction:: add_bracket
-.. autofunction:: add_badge
 .. autofunction:: selection_transform
 ```
 
-## Verb toolkit
+### Verb toolkit
 
 A verb is a function `verb(selection, *args, per=..., **props) -> Selection`. The names below are what the built-in verbs use, so a verb of your own is equal to a built-in one: it splits the selection by `per=` with `Selection.split` (or refuses `per=` with `refuse_per`), places its artists on `selection.transform` in a `Layer`, which adds new artists to the table's axes and joins `Table.layers`, and returns the selection, so it chains.
 
@@ -228,6 +267,8 @@ A verb is a function `verb(selection, *args, per=..., **props) -> Selection`. Th
 .. automethod:: Selection.get_figure
 .. autofunction:: refuse_per
 ```
+
+### Drawing order
 
 The drawing-order bands of a table made by `table`, from the bottom. A verb sets `zorder` from these names, not from a number.
 
@@ -242,30 +283,18 @@ The drawing-order bands of a table made by `table`, from the bottom. A verb sets
 | `OUTLINE_ZORDER` | 2.7 | Layers that draw only an edge: `outline`, `rule`, an unfilled `PatchLayer` |
 | `TEXT_ZORDER` | 3 | Texts of layers (matplotlib's default for a text) |
 
-## Charts in cells
+## The selection engine
 
-`sel.add_axes(pad=0, *, axis_off=True, **kwargs)` is `add_axes(sel, ...)`. `t.plot(col, fn, **kwargs)` is `plot_column(t, col, fn, **kwargs)`.
-
-```{eval-rst}
-.. autofunction:: add_axes
-.. autofunction:: plot_column
-.. autofunction:: cell_bar
-.. autofunction:: cell_sparkline
-.. autofunction:: cell_dot
-.. autofunction:: cell_range
-.. autofunction:: cell_winloss
-.. autofunction:: cell_bullet
-```
-
-## Links to charts
-
-`sel.add_row_axes(...)`, `sel.add_column_axes(...)`, `sel.add_color_key(...)` and `sel.add_connection(...)` are the functions below with `sel` first.
+`Cells` is the selection engine's set of drawn cells, without matplotlib; a `Selection` is a `Cells` bound to a drawn table. The engine reads a grid through the members of `GridLike`, so another table builder can select cells on its own grid object. `Cells.rects` gives the cells as disjoint rectangles of drawn positions, for a back end that draws or merges cells by rectangle.
 
 ```{eval-rst}
-.. autofunction:: add_row_axes
-.. autofunction:: add_column_axes
-.. autofunction:: add_color_key
-.. autofunction:: add_connection
+.. autoclass:: Cells
+   :members: rects, blocks, split, rows, cols, keys, regions, region, one, iter_cells, where
+.. autoclass:: GridLike
+.. autoclass:: TableSpec
+   :members: from_frame, drawn_rows, drawn_cols, shape, n_header, n_label_cols, title_labels, drawn_row, drawn_col, header_row, label_col, title_rows, empty_rows, region, data_key
+.. autoclass:: Region
+.. autoclass:: Track
 ```
 
 ## pandas Styler

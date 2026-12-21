@@ -5,7 +5,7 @@ kind: library
 stage: alpha
 naming reference: matplotlib
 
-Styled overlay layers (span cells, background shading, multi-level headers) on top of matplotlib, blume and plottable tables. Docs: Sphinx with sphinx-gallery (`docs/conf.py`).
+Tables for matplotlib, styled the way you select in pandas: draw a DataFrame, select cells, say what happens to them. Also on blume and plottable tables. Docs: Sphinx with sphinx-gallery (`docs/conf.py`).
 
 ## Commands
 - Tests: `uv run pytest -q`

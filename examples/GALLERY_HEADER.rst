@@ -1,9 +1,7 @@
 Gallery
 =======
 
-Examples of what mpltablekit draws. The sections follow a tour: a first table,
-selections of cells (by label, position or condition), header and row styles, layers,
-charts in cells, tables aligned to a chart, report tables, showcases (some with
-verbs of your own), and other table back ends. The last
-section imports an existing pandas Styler. The page :doc:`/status` lists every feature
-with its status.
+Examples of what mpltablekit draws, in the order of its model: draw a table, select
+cells, say what happens to them. Then come headers and row labels, tables next to
+charts, and functions of your own. Report tables and showcases put the parts
+together; the last section covers other table back ends and the pandas Styler.

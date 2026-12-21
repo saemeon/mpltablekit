@@ -1,4 +1,4 @@
-A first table
--------------
+Draw a table
+------------
 
-``mtk.table`` draws a pandas DataFrame on a matplotlib axes and returns a ``Table``. Keywords set the header and row styles (``header=``, ``rows=``), the display text of each column (``formats=``) and the font size; the rest goes to the back end. Each part that mpltablekit adds is a plain matplotlib artist, listed in ``t.artists``.
+``mtk.table`` draws a pandas DataFrame on a matplotlib axes and returns a ``Table``. ``theme=`` gives a finished look, ``header=`` and ``rows=`` set the header and row styles, ``formats=`` the display text of each column; the rest goes to the back end.

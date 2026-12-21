@@ -24,4 +24,4 @@ The data stays the Styler's data: `t.loc[...].values` gives the numbers, not the
 - Captions, tooltips, table-wide styles (`set_table_styles`) and HTML attributes: they are not read, and there is no warning.
 - A Styler that hides some levels of the index or header but not all raises an error.
 
-`read_styler` uses private attributes of the Styler; a test guards them. Its API is on the [API page](api.md), and the [Styler example](auto_examples/styler/plot_0_draw_styler.rst) draws one.
+`read_styler` uses private attributes of the Styler; a test guards them. Its API is on the [API page](api.md), and the [Styler example](auto_examples/integrations/plot_1_pandas_styler.rst) draws one.

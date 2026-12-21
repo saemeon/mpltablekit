@@ -1,10 +1,9 @@
 # Roadmap
-Styled overlay layers (span cells, shading, multi-level headers) for matplotlib, blume and plottable tables.
+Tables for matplotlib, styled the way you select in pandas.
 
 ## In progress
 ## Todo
 ## Review
-- [ ] [Set draws through layers](#set-draws-through-layers)
 ## Ideas
 - Layers: `CellContent` has no public option for a box that fills its cell; `icons(align="edge")` uses three private methods for it (exceptions in `tests/test_verb_imports.py`).
 - Layers: a `two_line` verb (a value over a muted line); a live cell-text piece in `CellContent` (with step C); `Selection.map` with a dict of cell properties as result, as `Styler.map` (left out by the owner for now).
@@ -32,10 +31,10 @@ Styled overlay layers (span cells, shading, multi-level headers) for matplotlib,
 - Engine: importing `Cells` and `TableSpec` without matplotlib (lazy `__init__` or a separate package). Owner (2026-12-18): parked, kept as it is, because matplotlib is a dependency everywhere anyway; the house package keeps its lazy-import exception.
 - Engine: a second `TableSpec` constructor from a row index, a column index and plain title-row and empty-row lists, for hosts without a DataFrame (e.g. chartbridge). A thin classmethod; the dataclass constructor already takes no DataFrame. Waiting on the owner.
 - Frame (frame worker): subtitle (great_tables `tab_header(subtitle=)`); table number ("Table 1:"); caption below; hanging indent for wrapped footnotes; wrapped frame texts need two `tight_layout` passes (one pass measures the pre-layout width), so `set_title` wraps only with `wrap=True`.
-- Gallery: 26 public names have no example (lists in the consolidation handover); the header-presets and row-styles grids have small text; 36 examples still write `_ = sel.set(...)`, where `set` returns the selection; `selections/plot_1_set` shows "-7.5" with a hyphen (use `fmt_number(1, sign=True)`).
+- Gallery: 26 public names have no example (lists in the consolidation handover); the header-presets and row-styles grids have small text; 36 examples still write `_ = sel.set(...)`, where `set` returns the selection; `cells/plot_0_set` shows "-7.5" with a hyphen (use `fmt_number(1, sign=True)`).
 - Images: a `loc=` option to put an image beside a text in the same cell (as `icons` has), and circle-cropped images.
 - Layers: `span` covers the texts below it; in PDF and SVG the covered texts stay in the file. Hide them instead. From the same review.
-- Layers: an outline on the outer edge of the table lies half outside it and looks thinner there (e.g. `layers/plot_6_highlights`); an inward offset of half the line width on outer edges would even it out. From the coordinator, merging the outlines worker.
+- Layers: an outline on the outer edge of the table lies half outside it and looks thinner there (e.g. `cells/plot_2_heat_and_highlights`); an inward offset of half the line width on outer edges would even it out. From the coordinator, merging the outlines worker.
 - Layers: `square=True` (selection transform, `PatchLayer`) uses the longer side; an option for the shorter side would keep a circle inside a wide cell. From the gallery worker.
 - Layout: the table layout runs twice per draw (the layout trigger, then matplotlib's `Table.draw`); it is 0.08 s of a 0.36 s draw on 50x20. Run it once per draw. From the content-layer proposal (2026-12-18).
 - Layout: split a long table into side-by-side panels or several figures, repeating the header. From the same review.
@@ -51,18 +50,6 @@ Styled overlay layers (span cells, shading, multi-level headers) for matplotlib,
 
 ### From DataFrame to polished table
 Owner (2026-12-18): one short path from a plain DataFrame to a finished-looking table. Based on the gaps of the design tables and the survey; the steps below are the owner's "do 1-6".
-
-### Core design questions
-Raised by the owner (2026-12-18) while reviewing the layer stack.
-
-#### Set draws through layers
-done when: a design proposal for content layers (option b: a layer in a cell tells the layout its size) is written and the owner decided whether `Selection.set` keeps changing the drawn table's own cells or draws everything as layers, with the drawn table as layout engine only
-- [x] Proposal: `devdocs/design-content-layers.md` (2026-12-18). Options: A status quo; B1 a contract (`Layer.set_in_layout`, `get_required_width(renderer)`, `get_required_height(renderer, width)`; a content layer sizes its row and column), 2-3 days, default output unchanged; B2 B1 plus a `CellContent` layer on matplotlib's `offsetbox` packers (`HPacker`, `VPacker`) for two-line and icon-plus-text cells, +2 days; C everything as layers, 1.5-2 weeks, high risk. Measured on 50x20: plain draw 0.36 s; cell texts moved into layers 0.33 s, so speed is not the argument against C. Recommended: B1 now, B2 next, C later; `Selection.set` keeps changing the drawn table's own cells; style sheets wait for neither.
-- [x] Owner (2026-12-18): B1 now, B2 next; C (everything as layers) later.
-- [x] Owner: a content layer hides the cell text.
-- [x] Owner: `set(text=)` on a cell with a content layer raises.
-- [x] Owner: new public band `CONTENT_ZORDER` (2.51) under `span`.
-- [x] Owner: `CellContent` on matplotlib's `offsetbox` packers.
 
 ### Other table outputs
 After 0.2 (owner, 2026-12-18). Besides the matplotlib figure, export a table to other tools; the house-package exporter comes first.

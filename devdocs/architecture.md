@@ -65,30 +65,27 @@ Not verbs: cell painters `cell_*(ax, value, ...)` draw into an axes from `add_ax
 
 Sphinx with sphinx-gallery and the pydata-sphinx-theme. `docs/conf.py` holds the configuration. Pages in `docs/*.md` are Markdown (myst-parser); `docs/api.md` renders the docstrings with autodoc and numpydoc. Build: `uv run sphinx-build -W --keep-going -b html docs docs/_build/html` (strict: a warning fails the build). `.github/workflows/docs.yml` runs the same build and deploys `docs/_build/html` to GitHub Pages on a push to main.
 
-The figure at the top of `README.md` is `docs/assets/showcase.png`, drawn from the README's "Example" code by `tools/readme_figure.py`: run it after that code changes. `tests/test_readme.py` runs every Python block of the README.
+The docs are framed by the model "select cells, then say what happens to them" (owner, 2026-12-21): the README, the start page, the gallery sections and `docs/api.md` follow its steps, and `docs/_static/model.svg` draws it. The example code of the README and `docs/index.md` is the same. The figure at the top of both is `docs/assets/showcase.png`, drawn from the README's "Example" code by `tools/readme_figure.py`: run it after that code changes. `tests/test_readme.py` runs every Python block of the README.
 
 For agents, the build also writes `llms.txt` (an index, llmstxt.org), `llms-full.txt` (all pages in one file) and a Markdown copy of each page (`page.html.md`, `page.md`), with the extension `sphinx_llm.txt` (sphinx-llm). Its Markdown builder warns "unknown node type" for nodes it skips (gallery images, abbreviations, numpydoc classifiers); a filter in `conf.py` drops only these warnings. The description at the top of `llms.txt` is `llms_txt_details` in `conf.py`: update it when the core API changes.
 
 ## Gallery
 
-sphinx-gallery (`docs/conf.py` → `sphinx_gallery_conf`) runs every `plot_*.py` under `examples/` recursively and writes the pages to `docs/auto_examples/` (generated, gitignored). One subfolder is one section. Each section opens with one rich example and keeps few pages: a page shows several features in `# %%` cells rather than one feature per page (owner, 2026-12-18: 70 examples cut to 36). Sections follow `subsection_order` in `docs/conf.py`, a tour from a first table to other back ends, then the import from a pandas Styler (owner, 2026-12-18: the docs lead with selections; the Styler is an import route, not a main way in); a new folder must be added there. Examples within a section sort by file name (`FileNameSortKey`). The scraper `docs/_scraper.py` saves each figure with `bbox_inches="tight"`, so the cards show little empty space.
+sphinx-gallery (`docs/conf.py` → `sphinx_gallery_conf`) runs every `plot_*.py` under `examples/` recursively and writes the pages to `docs/auto_examples/` (generated, gitignored). One subfolder is one section. Each section opens with one rich example and keeps few pages: a page shows several features in `# %%` cells rather than one feature per page (owner, 2026-12-18: 70 examples cut to 36). Sections follow `subsection_order` in `docs/conf.py`, in the order of the model: draw, select, act, then headers and rows, charts, own verbs, whole pieces, other back ends (owner, 2026-12-21; the Styler is an import route, not a main way in); a new folder must be added there. Examples within a section sort by file name (`FileNameSortKey`). The scraper `docs/_scraper.py` saves each figure with `bbox_inches="tight"`, so the cards show little empty space.
 
 ### Where files go
 
 | Example | Directory |
 |---|---|
-| A first table: `mtk.table`, `formats`, `t.artists`, cell texts | `examples/tables/` |
-| Selections (`loc`, `iloc`, `cells`, `rows`, inserted rows, `transform`) | `examples/selections/` |
-| Header styles and layouts | `examples/headers/` |
-| Row labels and row styles | `examples/rows/` |
-| pandas Styler | `examples/styler/` |
-| Layers on a table (shading, spans, shapes, arrows, text, own layers) | `examples/layers/` |
-| Charts in cells | `examples/charts_in_cells/` |
-| Table aligned to an axes | `examples/alignment/` |
-| Links to charts (axes on cell centres, colour keys, connectors) | `examples/chart_links/` |
+| Draw a table: `mtk.table`, themes, `formats`, sizes | `examples/tables/` |
+| Select cells: `loc`, `iloc`, `cells`, `rows`, conditions, `transform` | `examples/selections/` |
+| Say what happens to the cells: `set`, draw by value, shapes, `add_*` | `examples/cells/` |
+| Headers and row labels: styles, layouts, inserted rows | `examples/layout/` |
+| Tables and charts: charts in cells, alignment, axes on cell centres, connectors | `examples/charts/` |
+| Your own verbs and layers | `examples/own/` |
 | Report tables built to the design guidelines G1-G15 | `examples/design/` |
-| Showcases: matrices, calendars, and creative layers with a verb of the example's own (hand-drawn marks, marker pen, ribbon headers) | `examples/creative/` |
-| Integration with a table back end (blume, plottable) | `examples/integrations/` |
+| Showcases: matrices, calendars, and creative layers with a verb of the example's own | `examples/creative/` |
+| Other back ends (blume, plottable) and the pandas Styler | `examples/integrations/` |
 | Known limitation or caveat | `examples/known_limitations/` (add it to `subsection_order`) |
 
 Every folder under `examples/` needs a `GALLERY_HEADER.rst`: sphinx-gallery leaves a folder without one out of the gallery. Its text is the section intro: a title underlined with `-` (the root `examples/GALLERY_HEADER.rst` with `=`), then one paragraph.

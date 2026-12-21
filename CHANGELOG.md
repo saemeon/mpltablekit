@@ -243,6 +243,10 @@ a source around the table, and your own functions on cells with `map` and
   table's axes, unclipped, as the other layers do. Before, it took only
   artists already added.
 
+- The docs follow one model: draw a table, select cells, say what happens to
+  them. The gallery has nine sections in that order (page addresses changed), the
+  API reference is grouped by it, and the page "What is supported" is gone.
+
 ### Fixed
 
 - `span` takes the font of the text it covers (weight, slant and family), not

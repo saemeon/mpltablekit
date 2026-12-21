@@ -36,21 +36,18 @@ sphinx_gallery_conf = {
     "filename_pattern": r"/plot_",
     # run_all.py renders every example to PNG; it is not an example
     "ignore_pattern": r"run_all\.py|__init__\.py",
-    # the sections read as a tour: a table, selections, styles, layers, charts,
-    # alignment, other back ends
+    # the sections follow the model (table, cells, verbs), then headers and rows,
+    # charts, own verbs, whole pieces and other back ends
     "subsection_order": [
         "../examples/tables",
         "../examples/selections",
-        "../examples/headers",
-        "../examples/rows",
-        "../examples/layers",
-        "../examples/charts_in_cells",
-        "../examples/alignment",
-        "../examples/chart_links",
+        "../examples/cells",
+        "../examples/layout",
+        "../examples/charts",
+        "../examples/own",
         "../examples/design",
         "../examples/creative",
         "../examples/integrations",
-        "../examples/styler",
     ],
     "within_subsection_order": "FileNameSortKey",
     # figures saved with a tight box, so the cards show little empty space
@@ -73,7 +70,7 @@ html_static_path = ["_static"]
 # llms-full.txt holds all pages in one file
 llms_txt_full_build = True
 llms_txt_exclude = ["sg_execution_times", "**/sg_execution_times", "genindex", "search"]
-llms_txt_description = "Tables for matplotlib, built from layers"
+llms_txt_description = "Tables for matplotlib, styled the way you select in pandas"
 llms_txt_details = (
     "Install with `pip install mpltablekit` and import it as "
     "`import mpltablekit as mtk`. `mtk.table(df, ax=ax)` draws a pandas "
@@ -81,7 +78,10 @@ llms_txt_details = (
     "`t.header` and `t.labels` select cells as a `Selection`, with pandas keys: "
     "labels, positions, masks, functions of `t.data` and `pd.col` expressions. "
     "`sel.where(cond)` keeps the cells that meet a condition, and `sel.set(...)` "
-    "sets their look. Every element on the table is a plain matplotlib artist on "
+    "sets their look. A plain verb returns the selection, so calls chain; an "
+    "`add_*` verb returns what it adds; `sel.map` and `sel.apply` run your own "
+    "function on each cell, column or row. "
+    "Every element on the table is a plain matplotlib artist on "
     "`Selection.transform`; `shade`, `outline` and `rule` take `per=` (block, "
     "cell, box). Every public function whose first argument is a selection or a "
     "table is also a method of the same name: `mtk.shade(sel)` is `sel.shade()`. "

@@ -487,3 +487,9 @@ Owner renamed the repo. The docs site answers at `saemeon.github.io/mpltablekit`
 
 ## [2026-12-21] decision | mpltablelayers deleted from PyPI, 0.3.0 prepared
 Owner: the pending publisher for `mpltablekit` is set up and the old PyPI project is deleted, so there is no last release that points to the new name. PyPI answers 404 for `mpltablelayers`; the 0.2.0 wheel file itself still downloads (200), so an existing lock installs, but a new resolve fails. 0.3.0 is a minor release with breaking changes (alpha). Compared with 0.2.0: 28 new top-level names, none removed.
+
+## [2026-12-21] done | Set draws through layers
+Owner closed the item. `devdocs/design-content-layers.md` holds the proposal; B1 (a layer can make room for itself, `Layer.set_in_layout`) and B2 (`CellContent`) are built and in 0.3.0. `Selection.set` keeps changing the table's own cells. Step C (everything drawn as layers) stays for later.
+
+## [2026-12-21] decision | Docs framed by the model, new tagline
+Owner: the framing follows the API. Tagline "Tables for matplotlib, styled the way you select in pandas" (was "Tables for matplotlib, built from layers"): layers explain how it works, they are not the headline. The model has five steps, with inserting rows as a step of its own (owner): draw, add rows, select, act, write around the table. README, start page, diagram, gallery sections and API page follow it. The page "What is supported" is removed: it still described 0.1, and the gallery and the API page cover it; the back-end limits are in the README. Gallery: 12 sections became 9, all 105 figures are byte-identical.
