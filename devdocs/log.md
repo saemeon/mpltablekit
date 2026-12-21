@@ -523,3 +523,6 @@ Owner: fix the false warning in the package, not in the caller. A downstream pac
 
 ## [2026-12-21] finding | Text widths do not scale with the font size
 `align_decimals` measured at the base font size and scaled to the automatic one: 0.1 px off with matplotlib 3.10, 2.5 px with 3.11 (4 to 5 pt font). The groups are measured again after matplotlib has set the font size. Found by the suite on matplotlib 3.11.0, which the lock (3.10.8) does not cover. The suite on 3.10.0 passes on Python 3.11 and 3.12; on 3.14, matplotlib 3.10.0 itself fails (`copy.deepcopy(Path)` recurses).
+
+## [2026-12-21] done | 0.3.1 released
+Owner pushed `e5b48fa` and published the GitHub release `v0.3.1`. CI and the publish run passed. The PyPI install draws a table on Python 3.11 and 3.14, and refuses matplotlib 3.9.
