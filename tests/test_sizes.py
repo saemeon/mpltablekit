@@ -5,6 +5,8 @@ Figures are 4 x 3 in at 100 dpi with an axes that fills the figure. One point is
 is that font size in points.
 """
 
+import io
+
 import matplotlib
 import matplotlib.pyplot as plt
 import numpy as np
@@ -192,8 +194,7 @@ def test_fixed_font_data_column_never_narrower_than_its_texts(draw):
     data = pd.DataFrame({"a": ["a rather long text in a cell"]}, index=["x"])
     t, fig, ax = draw(data, fontsize=10)
     fig.set_size_inches(1.5, 3)
-    with pytest.warns(UserWarning, match="does not fit its box"):
-        fig.canvas.draw()
+    fig.canvas.draw()
     cell = t.backend.cell(1, 1)
     need = _extent(cell.get_text(), fig).width / (1 - 2 * 0.1)
     assert _extent(cell, fig).width >= need - 0.5
@@ -259,7 +260,7 @@ def test_set_width_wins_over_the_need_of_a_data_column(draw):
     assert short == pytest.approx(400 - label - 50 * PX, abs=0.5)
 
 
-def test_overflow_warns_at_a_draw_and_names_the_wide_columns():
+def test_overflow_warns_at_a_save_and_names_the_wide_columns():
     data = pd.DataFrame({"long": [LONG], "Long two": [LONG]}, index=["x"])
     fig = plt.figure(figsize=(4, 3), dpi=100)
     ax = fig.add_axes((0, 0, 1, 1))
@@ -267,12 +268,56 @@ def test_overflow_warns_at_a_draw_and_names_the_wide_columns():
     # a layout without a draw (as for a tight layout) does not warn
     t.artist.get_window_extent(fig.canvas.get_renderer())
     with pytest.warns(UserWarning, match=r"does not fit .*'long', 'Long two'"):
+        fig.savefig(io.BytesIO())
+    plt.close(fig)
+
+
+def _too_wide(layout=None):
+    fig, ax = plt.subplots(figsize=(1.5, 3), layout=layout)
+    ax.axis("off")
+    data = pd.DataFrame({"a": ["a rather long text in a cell"]}, index=["x"])
+    mtk.table(data, ax=ax, fontsize=10)
+    return fig
+
+
+def test_a_draw_that_only_measures_does_not_warn(recwarn):
+    # a caller may draw to measure, then give the figure its size
+    fig = _too_wide()
+    fig.canvas.draw()
+    fig.draw_without_rendering()
+    fig.set_size_inches(6, 3)
+    fig.savefig(io.BytesIO())
+    plt.close(fig)
+    assert not [w for w in recwarn if "does not fit its box" in str(w.message)]
+
+
+# matplotlib's own warnings: the figure is too narrow for its layout engines
+@pytest.mark.filterwarnings("ignore:constrained_layout not applied")
+@pytest.mark.filterwarnings("ignore:Tight layout not applied")
+@pytest.mark.parametrize("kind", ["png", "svg", "pdf"])
+@pytest.mark.parametrize("layout", [None, "constrained", "tight"])
+def test_saving_a_table_that_is_too_wide_warns(kind, layout):
+    fig = _too_wide(layout)
+    fig.canvas.draw()
+    with pytest.warns(UserWarning, match="does not fit its box"):
+        fig.savefig(io.BytesIO(), format=kind)
+    plt.close(fig)
+
+
+def test_a_draw_in_a_window_warns(monkeypatch):
+    fig = _too_wide()
+    # as a GUI back end's canvas: it names its event loop and has a window
+    monkeypatch.setattr(
+        type(fig.canvas), "required_interactive_framework", "qt", raising=False
+    )
+    with pytest.warns(UserWarning, match="does not fit its box"):
         fig.canvas.draw()
     plt.close(fig)
 
 
 def test_no_overflow_warning_when_the_columns_fit(draw, recwarn):
-    draw(WIDE, fontsize=10, bbox=(0, 0, 1, 1))
+    _, fig, _ = draw(WIDE, fontsize=10, bbox=(0, 0, 1, 1))
+    fig.savefig(io.BytesIO())
     assert not [w for w in recwarn if "does not fit" in str(w.message)]
 
 
@@ -282,6 +327,7 @@ def test_auto_font_size_shares_equally_and_does_not_warn(draw, recwarn):
     widths = [_extent(t.backend.cell(1, c), fig).width for c in (1, 2)]
     np.testing.assert_allclose(widths, [(400 - label) / 2] * 2, atol=0.5)
     assert t.backend.cell(1, 1).get_fontsize() < 10
+    fig.savefig(io.BytesIO())
     assert not [w for w in recwarn if "does not fit" in str(w.message)]
 
 

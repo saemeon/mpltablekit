@@ -41,7 +41,7 @@ class Sizes:
         Drawn column -> its name in warnings, e.g. the data column label.
     overflow : str or None
         Why the columns of the last layout do not fit the box; None if they fit.
-        `warn_overflow` warns with it at a draw.
+        `warn_overflow` warns with it when the figure is saved or shown.
     indent : float or None
         Indent step of the row style, in em of the label font size; None without
         a row style.
@@ -232,10 +232,17 @@ def warn_overflow(table: Any) -> None:
     """Warn if the columns of a table's last layout do not fit its box.
 
     Run at a draw, not at each layout: a layout for a tight layout may see an
-    axes that is narrower than the one drawn.
+    axes that is narrower than the one drawn. It warns only when the figure is
+    saved (also for a notebook) or drawn in a window: any other draw may only
+    measure, before the figure gets its size.
     """
     sizes: Sizes | None = getattr(table, "_mtk_sizes", None)
-    if sizes is not None and sizes.overflow:
+    fig = table.get_figure(root=True)
+    if sizes is None or not sizes.overflow or fig is None:
+        return
+    canvas = fig.canvas
+    in_window = canvas.manager is not None and canvas.required_interactive_framework
+    if canvas.is_saving() or in_window:
         warnings.warn(sizes.overflow, UserWarning, stacklevel=2)
 
 

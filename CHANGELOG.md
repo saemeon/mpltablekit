@@ -8,6 +8,13 @@ Before 1.0, a minor release can break the API.
 
 ## [Unreleased]
 
+### Fixed
+
+- The warning that a table does not fit its box appears only when the figure is
+  saved (also for a notebook) or drawn in a window. Before, a draw that only
+  measures, e.g. `fig.canvas.draw()` before the figure gets its size, gave a
+  false warning.
+
 ## [0.3.0] - 2026-12-21
 
 The package has a new name, `mpltablekit`, and plain verbs return the selection,

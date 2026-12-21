@@ -514,3 +514,6 @@ Owner: build the circle that fits its cell, drop the rest: `sketch_params` as a 
 
 ## [2026-12-21] done | 0.3.0 released
 Owner pushed `f703187` and published the GitHub release `v0.3.0`. CI (Test, Checks, Docs) and the publish run passed; PyPI serves a wheel and an sdist. The PyPI install draws a table on Python 3.11 and 3.14.
+
+## [2026-12-21] decision | The overflow warning fires at a save or in a window
+Owner: fix the false warning in the package, not in the caller. A downstream package draws once to measure, then resizes the figure; that draw warned although the saved table fits. `warn_overflow` now asks `canvas.is_saving()` or a canvas with a window (`manager` and `required_interactive_framework`). Limits: a measuring draw in a script with a GUI back end can still warn, since it looks like any other draw of the window; a browser canvas (WebAgg, ipympl) names no event loop, so it warns only at a save.
