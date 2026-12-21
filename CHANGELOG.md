@@ -23,6 +23,9 @@ a source around the table, and your own functions on cells with `map` and
   digits, and the column grows to fit. It is measured at each draw.
 - `color(sel, "auto")` makes each text white or dark, whichever contrasts more
   with the fill of its cell: `t.body.heat().color("auto")`.
+- `outline("circle", inside=True)` draws the circle in the cell, not around it,
+  so it stays in a wide cell. `selection_transform` and `PatchLayer` take
+  `square="inside"` for the same box.
 - `Table.body` selects every body cell, as `t.loc[:, :]`.
 - The `Selection` and `Table` methods show the parameters of their functions, in
   editors and in `help`; before, they showed `*args, **kwargs`.

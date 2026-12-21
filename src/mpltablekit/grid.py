@@ -475,12 +475,15 @@ class Selection(Cells):
         per: str = "block",
         pad: Pad = 0,
         rounding: float = 4,
+        inside: bool = False,
         **props: Any,
     ) -> Selection:
         """Outline the selection; see `mpltablekit.outline`."""
         from . import layers
 
-        return layers.outline(self, kind, per=per, pad=pad, rounding=rounding, **props)
+        return layers.outline(
+            self, kind, per=per, pad=pad, rounding=rounding, inside=inside, **props
+        )
 
     def annotate(
         self,

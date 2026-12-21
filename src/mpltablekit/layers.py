@@ -131,7 +131,7 @@ class _FittedBbox(BboxBase):
 
 
 def selection_transform(
-    selection: Selection, pad: Pad = 0, *, square: bool = False
+    selection: Selection, pad: Pad = 0, *, square: bool | Literal["inside"] = False
 ) -> Transform:
     """Return the selection's transform, grown by a pad in points.
 
@@ -142,9 +142,10 @@ def selection_transform(
     pad : float or (float, float)
         Space added on each side of the cells, in points; a pair gives the
         horizontal and the vertical pad. Negative values shrink.
-    square : bool
+    square : bool or "inside"
         If True, the box is the square around the cells (side: the longer side),
-        so a unit circle on it is a circle on screen.
+        so a unit circle on it is a circle on screen. If "inside", it is the
+        largest square in the middle of the padded box (side: the shorter side).
 
     Returns
     -------
@@ -152,10 +153,19 @@ def selection_transform(
         Transform from selection coordinates ((0, 0) bottom left, (1, 1) top right
         of the padded box) to display coordinates.
     """
+    if square not in (True, False, "inside"):
+        raise ValueError(f"square {square!r}: use True, False or 'inside'")
     if not square and np.all(np.asarray(pad) == 0):
         return selection.transform
     display = TransformedBbox(Bbox.unit(), selection.transform)
-    fitted = _FittedBbox(display, pad, selection.get_figure(), square)
+    inside = square == "inside"
+    fitted = _FittedBbox(
+        display,
+        pad,
+        selection.get_figure(),
+        bool(square) and not inside,
+        ratio=1.0 if inside else None,
+    )
     return BboxTransformTo(fitted)
 
 
@@ -382,8 +392,9 @@ class PatchLayer(Layer):
         None, a rectangle over the whole box.
     pad : float or (float, float)
         Space added on each side of the cells, in points.
-    square : bool
-        If True, the box is the square around the cells.
+    square : bool or "inside"
+        If True, the box is the square around the cells; if "inside", the largest
+        square in the padded cells, as in `selection_transform`.
     **props
         Patch properties, as ``Patch.set``. Without a ``zorder`` a filled patch
         sits above the cell fills and below the cell edges and texts; a patch
@@ -397,7 +408,7 @@ class PatchLayer(Layer):
         patch: Patch | None = None,
         *,
         pad: Pad = 0,
-        square: bool = False,
+        square: bool | Literal["inside"] = False,
         **props: Any,
     ) -> None:
         if patch is None:
@@ -1607,6 +1618,7 @@ def outline(
     per: str = "block",
     pad: Pad = 0,
     rounding: float = 4,
+    inside: bool = False,
     **props: Any,
 ) -> Selection:
     """Draw an outline around the box of a selection.
@@ -1619,7 +1631,8 @@ def outline(
         Cells to outline.
     kind : {"box", "round", "ellipse", "circle"}
         Shape: a rectangle, a rectangle with rounded corners, the ellipse in the
-        box, or the circle around the box (diameter: its longer side).
+        box, or a circle: around the box (diameter: its longer side), or in it
+        with ``inside=True``.
     per : {"block", "cell", "box", "region"}
         Shapes to draw: one per rectangular block of adjacent selected cells, one
         per cell, or one over the box of the selection, gaps included, as in
@@ -1630,6 +1643,10 @@ def outline(
         Space added on each side of the cells, in points.
     rounding : float
         Corner radius of ``"round"``, in points.
+    inside : bool
+        If True, the circle is the largest one in the padded box (diameter: its
+        shorter side), so it stays in a wide cell; only with ``kind="circle"``. It is in the
+        middle of the cell: centre the text (``ha="center"``) to circle a number.
     **props
         Patch properties, as ``Patch.set``, but ``color`` is the colour of the
         edge only. Not filled unless ``fill=True`` or a ``facecolor`` is given.
@@ -1647,6 +1664,8 @@ def outline(
     if per not in _OUTLINE_PER:
         msg = f"per {per!r}: use one of {', '.join(map(repr, _OUTLINE_PER))}"
         raise ValueError(msg)
+    if inside and kind != "circle":
+        raise ValueError(f"inside=True draws a circle, not kind {kind!r}")
     if per == "region" and kind != "box":
         raise ValueError(f'per="region" draws a box outline, not kind {kind!r}')
     # Patch reads color as the colour of edge and face; an outline has an edge
@@ -1658,21 +1677,29 @@ def outline(
         props.setdefault("fill", False)
     # "region" draws one shape over the whole selection, as "box"
     parts = [selection] if per == "region" else _parts(selection, per)
-    layers = [_outline(p, kind, per, pad, rounding, dict(props)) for p in parts]
+    square = ("inside" if inside else True) if kind == "circle" else False
+    layers = [_outline(p, kind, per, pad, rounding, square, props) for p in parts]
     _label(selection, layers, "outline")
     return selection
 
 
 def _outline(
-    selection: Selection, kind: str, per: str, pad: Pad, rounding: float, props: dict
+    selection: Selection,
+    kind: str,
+    per: str,
+    pad: Pad,
+    rounding: float,
+    square: bool | Literal["inside"],
+    props: dict,
 ) -> PatchLayer:
     """Draw one outline of `outline` on a part."""
+    props = dict(props)
     if per == "region" and len(selection.blocks()) > 1:
         return _region_outline(selection, pad, props)
     if kind == "round":
         return _round_box(selection, pad, rounding, props)
     patch = Rectangle((0, 0), 1, 1) if kind == "box" else Ellipse((0.5, 0.5), 1, 1)
-    layer = PatchLayer(selection, patch, pad=pad, square=kind == "circle", **props)
+    layer = PatchLayer(selection, patch, pad=pad, square=square, **props)
     return layer
 
 

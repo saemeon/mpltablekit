@@ -158,6 +158,34 @@ def test_ellipse_fills_padded_box(drawn):
     )
 
 
+@pytest.mark.parametrize("pad", [0, -2, (4, 1)])
+def test_circle_inside_fits_the_shorter_side(drawn, pad):
+    t, fig, _ = drawn
+    cell = t.loc["x", "a"]
+    cell.outline("circle", inside=True, pad=pad)
+    layer = cell.layers["outline"][-1]
+    pad_x, pad_y = np.broadcast_to(pad, 2)
+    for size in (None, (9, 3), (3, 9)):
+        if size:
+            fig.set_size_inches(size)
+        fig.canvas.draw()
+        circle, box = layer.artist.get_window_extent(), cell.get_window_extent()
+        points = fig.dpi / 72
+        side = min(box.width + 2 * pad_x * points, box.height + 2 * pad_y * points)
+        assert circle.width == pytest.approx(side)
+        assert circle.height == pytest.approx(side)
+        middle = [(box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2]
+        assert [circle.x0 + side / 2, circle.y0 + side / 2] == pytest.approx(middle)
+
+
+def test_inside_needs_a_circle_and_square_a_known_value(drawn):
+    t, _, _ = drawn
+    with pytest.raises(ValueError, match="draws a circle"):
+        t.loc["x", "a"].outline("box", inside=True)
+    with pytest.raises(ValueError, match="square 'outside'"):
+        mtk.selection_transform(t.loc["x", "a"], square="outside")
+
+
 def test_circle_is_round_on_screen_before_and_after_resize(drawn):
     t, fig, _ = drawn
     layer = mtk.outline(t.loc["x", "a"], "circle").layers[

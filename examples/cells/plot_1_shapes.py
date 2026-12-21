@@ -37,10 +37,13 @@ t.cells[:, 4].shade(facecolor="#e3eef8")
 # One cell over the two empty cells of a product that started in Q3.
 t.loc["Coffee", "Q1":"Q2"].span("new in Q3", style="italic", color="0.4")
 
-# Outlines: a box, a rounded box, a circle and an ellipse.
+# The shapes sit in the middle of their cells, and so do the numbers.
+(t.header[0, :] | t.body).set(ha="center")
+
+# Outlines: a box, a rounded box, a circle that stays in its cell and an ellipse.
 t.loc["Bread":"Cheese", "Q2"].outline("box", pad=2, edgecolor="#4a7ab5")
 t.loc["Fruit", "Q1":"Q2"].outline("round", pad=1, edgecolor="0.5")
-t.loc["Cheese", "Q4"].outline("circle", edgecolor="0.5", lw=1.5)
+t.loc["Cheese", "Q4"].outline("circle", inside=True, pad=-3, edgecolor="0.5", lw=1.5)
 t.loc["Fruit", "Q4"].outline("ellipse", pad=3, edgecolor="#c0504d", lw=1.5)
 
 # A rule above the total, trimmed at its ends, and the total in bold.
