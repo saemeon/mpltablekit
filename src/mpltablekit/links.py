@@ -63,11 +63,15 @@ class _CellScale:
         self._last: np.ndarray | None = None
 
     def knots(self) -> tuple[np.ndarray, np.ndarray]:
-        to_box = self._box.inverted()
+        # only this axis of the box: a negative pad can leave the other one, or
+        # before the first layout both, without size
+        corners = np.array([[0, 0], [1, 1]])
+        start, stop = self._box.transform(corners)[:, self._axis]
+        size = (stop - start) or 1.0
         spans = []
         for track in self._tracks:
-            corners = to_box.transform(track.transform.transform([[0, 0], [1, 1]]))
-            low, high = corners[:, self._axis]
+            edges = track.transform.transform(corners)[:, self._axis]
+            low, high = (edges - start) / size
             # rows count from the top: the map runs on the depth below the top edge
             spans.append((low, high) if self._axis == 0 else (1 - high, 1 - low))
         positions, fractions = [-0.5], [spans[0][0]]

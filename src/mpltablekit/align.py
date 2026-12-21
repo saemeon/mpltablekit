@@ -200,8 +200,6 @@ def _align(
     if axis == "y" and n == 0:
         raise ValueError("the table has no data row to align")
     along = _along(t, to, values, axis, n)
-    dpi = _backend.get_figure(t.artist).dpi
-    pad_px = pad * dpi / 72
 
     def place(
         rows_px: list[float], cols_px: list[float]
@@ -215,6 +213,8 @@ def _align(
         if side is None:
             return rows, cols
         edge = _box_edge(cast("Axes | Table", to), side)
+        # at each layout, since savefig may change the dpi
+        pad_px = pad * _backend.get_figure(t.artist).dpi / 72
         if side == "below":
             rows = _stack_down(edge - pad_px, rows_px)
         elif side == "above":

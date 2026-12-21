@@ -249,6 +249,9 @@ a source around the table, and your own functions on cells with `map` and
 
 ### Fixed
 
+- `add_row_axes` and `add_column_axes` with a negative `pad` no longer raise
+  `LinAlgError` when the pad leaves the cells without height before the first
+  layout, e.g. `pad=(0, -6)` on one row at some figure dpi.
 - `span` takes the font of the text it covers (weight, slant and family), not
   only its colour and size. Over a spanning header label or a title text it takes
   the text and look of that label and covers it; before, the label of the table

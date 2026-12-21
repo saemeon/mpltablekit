@@ -393,3 +393,22 @@ def _red_box(fig):
     rows, cols = np.nonzero(red)
     height = rgba.shape[0]
     return (cols.min(), height - 1 - rows.max(), cols.max() + 1, height - rows.min())
+
+
+@pytest.mark.parametrize("add", ["add_row_axes", "add_column_axes"])
+@pytest.mark.parametrize("dpi", [100, 150, 300])
+def test_track_axes_take_a_pad_that_empties_the_box_before_the_layout(add, dpi):
+    # before the first layout a row is 12 pt high, so a pad of -6 leaves no height
+    fig, ax = plt.subplots(figsize=(6, 4), dpi=dpi)
+    data = pd.DataFrame([[1, 2], [3, 4]], index=["a", "b"], columns=["x", "y"])
+    t = mtk.table(data, ax=ax, fontsize=9)
+    t.rows["b"].set(height=3)
+    new = getattr(t.loc["b", :], add)(pad=(0, -6))
+    fig.canvas.draw()
+    if add == "add_row_axes":
+        cell = t.loc["b", "y"].transform.transform((0.5, 0.5))
+        np.testing.assert_allclose(new.transData.transform((1, 0))[0], cell[0])
+    else:
+        cell = t.loc["b", "y"].transform.transform((0.5, 0.5))
+        np.testing.assert_allclose(new.transData.transform((0, 0))[1], cell[1])
+    plt.close(fig)

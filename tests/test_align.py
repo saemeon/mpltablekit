@@ -648,3 +648,29 @@ def test_align_rejects_swapped_arguments():
         with pytest.raises(TypeError, match="swapped"):
             mtk.align_rows(t, [0, 1], target)
     plt.close(fig)
+
+
+@pytest.mark.parametrize("side", ["below", "above", "left", "right"])
+def test_pad_stays_in_points_when_saved_at_another_dpi(side):
+    fig, ax = plt.subplots(figsize=(6, 4), dpi=100)
+    ax.set(xlim=(0, 2), ylim=(0, 2), xticks=[], yticks=[])
+    data = pd.DataFrame([[1, 2], [3, 4]], index=["a", "b"], columns=["x", "y"])
+    t = mtk.table(data, ax=ax, fontsize=9)
+    if side in ("below", "above"):
+        t.align_columns(ax, [0, 1, 2], side=side, pad=9)
+    else:
+        t.align_rows(ax, [1.5, 0.5], side=side, pad=9)
+    gaps = []
+    for dpi in (100, 400):
+        fig.set_dpi(dpi)
+        fig.canvas.draw()
+        box = t.artist.get_window_extent(fig.canvas.get_renderer())
+        gap = {
+            "below": ax.bbox.y0 - box.y1,
+            "above": box.y0 - ax.bbox.y1,
+            "left": ax.bbox.x0 - box.x1,
+            "right": box.x0 - ax.bbox.x1,
+        }[side]
+        gaps.append(gap * 72 / dpi)
+    plt.close(fig)
+    np.testing.assert_allclose(gaps, 9, atol=0.05)
