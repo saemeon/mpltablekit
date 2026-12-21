@@ -1,7 +1,7 @@
 [![PyPI](https://img.shields.io/pypi/v/mpltablekit)](https://pypi.org/project/mpltablekit/)
 [![Python](https://img.shields.io/pypi/pyversions/mpltablekit)](https://pypi.org/project/mpltablekit/)
-[![Docs](https://img.shields.io/badge/docs-saemeon.github.io%2Fmpltablelayers-blue)](https://saemeon.github.io/mpltablelayers/)
-[![Tests](https://github.com/saemeon/mpltablelayers/actions/workflows/test.yml/badge.svg)](https://github.com/saemeon/mpltablelayers/actions/workflows/test.yml)
+[![Docs](https://img.shields.io/badge/docs-saemeon.github.io%2Fmpltablekit-blue)](https://saemeon.github.io/mpltablekit/)
+[![Tests](https://github.com/saemeon/mpltablekit/actions/workflows/test.yml/badge.svg)](https://github.com/saemeon/mpltablekit/actions/workflows/test.yml)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 
 # mpltablekit
@@ -14,9 +14,9 @@ cells by label, position or condition, as in pandas, and put layers on them: sha
 outlines, data bars, footnotes, brackets, notes, even small charts. Each layer is a plain
 matplotlib artist that follows its cells when the figure changes size.
 
-![A table with two header levels, title rows, data bars, an outline, a footnote and a bracket](https://raw.githubusercontent.com/saemeon/mpltablelayers/main/docs/assets/showcase.png)
+![A table with two header levels, title rows, data bars, an outline, a footnote and a bracket](https://raw.githubusercontent.com/saemeon/mpltablekit/main/docs/assets/showcase.png)
 
-**Full documentation at [saemeon.github.io/mpltablelayers](https://saemeon.github.io/mpltablelayers/)**
+**Full documentation at [saemeon.github.io/mpltablekit](https://saemeon.github.io/mpltablekit/)**
 
 ## Installation
 
@@ -146,10 +146,10 @@ A saved PDF or SVG keeps every artist as a vector.
 
 ## Documentation
 
-- Docs: [saemeon.github.io/mpltablelayers](https://saemeon.github.io/mpltablelayers/)
-- Gallery: [saemeon.github.io/mpltablelayers/auto_examples](https://saemeon.github.io/mpltablelayers/auto_examples/index.html)
-- For agents: [llms.txt](https://saemeon.github.io/mpltablelayers/llms.txt)
-- Changes: [CHANGELOG.md](https://github.com/saemeon/mpltablelayers/blob/main/CHANGELOG.md)
+- Docs: [saemeon.github.io/mpltablekit](https://saemeon.github.io/mpltablekit/)
+- Gallery: [saemeon.github.io/mpltablekit/auto_examples](https://saemeon.github.io/mpltablekit/auto_examples/index.html)
+- For agents: [llms.txt](https://saemeon.github.io/mpltablekit/llms.txt)
+- Changes: [CHANGELOG.md](https://github.com/saemeon/mpltablekit/blob/main/CHANGELOG.md)
 
 ## Licence
 

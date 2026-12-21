@@ -481,3 +481,6 @@ Owner: one mental model for all. `set(na_action="ignore")` leaves the cells with
 
 ## [2026-12-21] decision | Package name: mpltablekit, imported as mtk
 Owner: rename before 0.3.0; it is a table library now, not only layers over tables. Options not taken: keep `mpltablelayers`, `mpltables`, `mpllayertable`, `tablefig`. PyPI had no project `mpltablekit` on this day (404); its name-similarity rule is only checked at the first upload. Renamed: the package folder, imports, alias, distribution name, private `_mtk_*` attributes and `mtk-*` gids. Not renamed: the GitHub repo, the docs site and the links to them (owner steps on the roadmap), the local folder, the entries of this log, the design notes and released changelog sections, which use the old name.
+
+## [2026-12-21] done | GitHub repo renamed to mpltablekit
+Owner renamed the repo. The docs site answers at `saemeon.github.io/mpltablekit` (200); the old address gives 404. The links in README, CONTRIBUTING, `docs/conf.py`, `pyproject.toml` and the changelog use the new address. Open: the PyPI publisher (roadmap).

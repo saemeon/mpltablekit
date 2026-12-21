@@ -1,12 +1,12 @@
 # Contributing
 
-Bug reports, feature requests, and pull requests are welcome on [GitHub](https://github.com/saemeon/mpltablelayers/issues).
+Bug reports, feature requests, and pull requests are welcome on [GitHub](https://github.com/saemeon/mpltablekit/issues).
 
 ## Development setup
 
 ```bash
-git clone https://github.com/saemeon/mpltablelayers
-cd mpltablelayers
+git clone https://github.com/saemeon/mpltablekit
+cd mpltablekit
 uv sync --group dev
 ```
 

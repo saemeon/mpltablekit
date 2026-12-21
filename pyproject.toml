@@ -27,8 +27,8 @@ dependencies = ["matplotlib", "numpy", "pandas>=3.0"]
 styler = ["jinja2"]
 
 [project.urls]
-Homepage = "https://saemeon.github.io/mpltablelayers/"
-Repository = "https://github.com/saemeon/mpltablelayers"
+Homepage = "https://saemeon.github.io/mpltablekit/"
+Repository = "https://github.com/saemeon/mpltablekit"
 
 [dependency-groups]
 test = ["pytest", "pytest-cov"]

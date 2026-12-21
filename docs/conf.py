@@ -63,7 +63,7 @@ sphinx_gallery_conf = {
 html_theme = "pydata_sphinx_theme"
 html_title = "mpltablekit"
 html_theme_options = {
-    "github_url": "https://github.com/saemeon/mpltablelayers",
+    "github_url": "https://github.com/saemeon/mpltablekit",
     "navbar_align": "left",
     "show_toc_level": 2,
 }
