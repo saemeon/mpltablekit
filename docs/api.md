@@ -69,7 +69,7 @@ What surrounds the grid: title, notes, footnote list and source, reached as `t.f
 .. autoproperty:: Selection.text
 ```
 
-`bold`, `italic` and `color` are shortcuts for one property of `set` each: `fontweight`, `fontstyle` and `color`. Each takes a value, a mapping of cell values or a function of the cell value. A value that is no key of the mapping leaves the cell unchanged; a mapping works only in these shortcuts, not in `set`. `bold(False)` and `italic(False)` set the text back to normal. `t.rows[["Total"]].bold()`, `t.loc[:, "Status"].color({"Late": "red", "Done": "grey"})`.
+`bold`, `italic` and `color` are shortcuts for one property of `set` each: `fontweight`, `fontstyle` and `color`. Each takes a value, a mapping of cell values or a function of the cell value. A value that is no key of the mapping leaves the cell unchanged; a mapping works only in these shortcuts, not in `set`. They take `na_action` and `pass_cell` as `set` does. `bold(False)` and `italic(False)` set the text back to normal. `t.rows[["Total"]].bold()`, `t.loc[:, "Status"].color({"Late": "red", "Done": "grey"})`.
 
 ```{eval-rst}
 .. autofunction:: bold

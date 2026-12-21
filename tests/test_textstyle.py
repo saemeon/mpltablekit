@@ -159,3 +159,42 @@ def test_function_and_method_are_the_same(t):
     text = _text(t, 1, 2)
     assert (text.get_fontweight(), text.get_fontstyle()) == ("bold", "italic")
     assert to_rgba(text.get_color()) == RED
+
+
+# na_action and pass_cell, as in `set`
+
+
+def test_fixed_value_with_na_action_ignore_skips_missing_cells(t):
+    # row r: Status "Open", Change NaN
+    row = t.loc["r", :]
+    assert row.color("red", na_action="ignore") is row
+    assert to_rgba(_text(t, 3, 1).get_color()) == RED
+    assert to_rgba(_text(t, 3, 2).get_color()) == BLACK
+    row.color("red")
+    assert to_rgba(_text(t, 3, 2).get_color()) == RED
+
+
+@pytest.mark.parametrize("verb", ["bold", "italic"])
+def test_switch_with_na_action_ignore_skips_missing_cells(t, verb):
+    getter = {"bold": "get_fontweight", "italic": "get_fontstyle"}[verb]
+    change = t.loc[:, "Change"]
+    getattr(change, verb)(na_action="ignore")
+    styles = [getattr(_text(t, row, 2), getter)() for row in (1, 2, 3, 4)]
+    assert styles == [verb, verb, "normal", verb]
+
+
+def test_function_with_na_action_ignore_leaves_a_missing_cell(t):
+    change = t.loc[:, "Change"]
+    change.bold()
+    change.bold(lambda v: v < 0, na_action="ignore")
+    assert _weights(t, 2) == ["bold", "normal", "bold", "normal"]
+
+
+def test_function_gets_the_cell_with_pass_cell(t):
+    t.loc[:, "Change"].bold(lambda cell: cell.keys()[0][0] == "q", pass_cell=True)
+    assert _weights(t, 2) == ["normal", "bold", "normal", "normal"]
+
+
+def test_mapping_is_looked_up_by_value_with_pass_cell(t):
+    t.loc[:, "Status"].bold({"Late": True}, pass_cell=True)
+    assert _weights(t, 1) == ["bold", "normal", "normal", "normal"]

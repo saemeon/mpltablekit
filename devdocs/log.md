@@ -469,3 +469,6 @@ Owner: skipping missing values is no good general rule, since one may want to ma
 
 ## [2026-12-21] decision | set and map_cells pass missing values too
 Owner: match pandas in `set` and `map_cells` as in `map`; supersedes the "keep ignore" part of the entry above. Breaking against 0.2.0 (stage alpha), listed under Changed. Decided here (coordinator): a formatter without `na_rep` keeps the cell text in `set`, or `set(text=fmt_number(1))` would blank the table's `na_rep`; `map_cells` runs on the body cells only if the selection holds one, the rule of `set`, since header cells are not missing data. `bold`, `italic` and `color` follow `set`.
+
+## [2026-12-21] decision | na_action is symmetric in set, bold, italic and color
+Owner: one mental model for all. `set(na_action="ignore")` leaves the cells without a value alone, also for a fixed value (it silently had no effect there), and `bold`, `italic` and `color` take `na_action` and `pass_cell`, so `color(x, ...)` is `set(color=x, ...)` plus mappings. A mapping is looked up by the value also with `pass_cell`. `where` stays the general way to choose cells. The model: select cells, then say what happens to them. `indent` counts as "change the cells" (it moves label texts and keeps the grid); `insert_*` changes the rows and stays outside.

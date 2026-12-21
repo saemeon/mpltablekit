@@ -242,9 +242,11 @@ class Selection(Cells):
         Parameters
         ----------
         na_action : {None, "ignore"}
-            If None, a callable is called on the cells without a value too, with
-            NaN or None, as ``DataFrame.map``. If "ignore", it skips them: they
-            keep the property.
+            If None, the cells without a value change too; a callable is called
+            on them with NaN or None, as ``DataFrame.map``. If "ignore", the
+            cells without a value (missing data, or an empty or corner cell) keep
+            every property, given as a value or as a callable. A ``height`` or
+            ``width`` then needs one cell with a value in the row or column.
         pass_cell : bool
             If True, each callable gets the cell as a `Selection` of one cell
             instead of its value: ``cell.value``, ``cell.text``, ``cell.region``,

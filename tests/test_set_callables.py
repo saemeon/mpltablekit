@@ -401,3 +401,30 @@ def test_map_cells_draws_on_a_selection_of_label_cells(make):
     t = make()
     mtl.map_cells(mtl.TextLayer, t.labels[:], "*", (0.9, 0.5))
     assert len(t.layers["map_cells"][-1]) == 3
+
+
+# set(na_action="ignore") with fixed values
+
+
+def test_set_fixed_value_with_na_action_ignore_skips_missing_cells(make):
+    t = make()
+    t.loc[:, ("A", "y")].set(color="red", na_action="ignore")
+    assert [_color(t, row, 2) for row in (3, 4, 6)] == [RED, BLACK, RED]
+
+
+def test_set_fixed_value_changes_missing_cells_by_default(make):
+    t = make()
+    t.loc[:, ("A", "y")].set(color="red")
+    assert _color(t, 4, 2) == RED
+
+
+def test_set_with_only_missing_cells_and_ignore_changes_nothing(make):
+    t = make()
+    sel = t.loc[("P", "b"), ("A", "y")]
+    assert sel.set(color="red", height=3, na_action="ignore") is sel
+    assert _color(t, 4, 2) == BLACK
+    # the callable does not fall back to the header label beside a missing cell
+    calls = []
+    both = sel | t.header[1, :]
+    both.set(color=lambda v: calls.append(v), na_action="ignore")
+    assert calls == []

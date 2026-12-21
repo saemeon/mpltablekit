@@ -190,6 +190,10 @@ Before 1.0, a minor release can break the API.
   value as it is. `map_cells` on a selection with body cells still skips the
   header and label cells; on header or label cells alone it now draws a layer
   on each.
+- `Selection.set(na_action="ignore")` now skips the cells without a value for
+  properties given as a value too, not only for functions.
+  `bold`, `italic` and `color` take `na_action` and `pass_cell`, as `set`:
+  `row.color("red", na_action="ignore")` colours the cells with a value.
 - With a fixed font size, each data column is at least as wide as its texts
   need, and the columns that need less share the rest of the box equally.
   Before, a column that needed more than an equal share widened the table past

@@ -6,7 +6,7 @@ Each takes a value, a mapping of cell values or a function of the cell value.
 from __future__ import annotations
 
 from collections.abc import Callable, Hashable, Mapping
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Literal
 
 import numpy as np
 
@@ -31,11 +31,17 @@ def _lookup(mapping: Mapping[Hashable, Any]) -> Callable[[Any], Any]:
 
 
 def _set(
-    selection: Selection, key: str, value: Any, convert: Callable[[Any], Any]
+    selection: Selection,
+    key: str,
+    value: Any,
+    convert: Callable[[Any], Any],
+    na_action: Literal["ignore"] | None,
+    pass_cell: bool,
 ) -> Selection:
-    """Set one property to a value, or to a function of the cell value."""
+    """Set one property to a value, or to a function of the cell or its value."""
     if isinstance(value, Mapping):
-        value = _lookup(value)
+        # the keys of a mapping are values, never cells
+        value, pass_cell = _lookup(value), False
     if callable(value):
         func = value
 
@@ -43,12 +49,12 @@ def _set(
             return convert(func(v))
 
         props: dict[str, Any] = {key: converted}
-        return selection.set(**props)
+        return selection.set(na_action=na_action, pass_cell=pass_cell, **props)
     fixed = convert(value)
     if fixed is None:
         return selection
     props = {key: fixed}
-    return selection.set(**props)
+    return selection.set(na_action=na_action, **props)
 
 
 def _switch(name: str, on: str, off: str) -> Callable[[Any], Any]:
@@ -65,7 +71,13 @@ def _switch(name: str, on: str, off: str) -> Callable[[Any], Any]:
     return convert
 
 
-def bold(selection: Selection, value: Choice = True) -> Selection:
+def bold(
+    selection: Selection,
+    value: Choice = True,
+    *,
+    na_action: Literal["ignore"] | None = None,
+    pass_cell: bool = False,
+) -> Selection:
     """Set the text of the selected cells bold, as ``set(fontweight="bold")``.
 
     Natural mode: per cell, as `Selection.set`, so there is no ``per=``.
@@ -73,7 +85,7 @@ def bold(selection: Selection, value: Choice = True) -> Selection:
     leaves the cell unchanged. A mapping or a function gets each cell's value
     (see `Selection.values`) and gives True, False or None; a value that is no
     key of the mapping leaves the cell unchanged. A function gets missing values
-    (NaN, None) too; to skip them, use ``set`` with ``na_action="ignore"``.
+    (NaN, None) too, unless ``na_action="ignore"``.
 
     Parameters
     ----------
@@ -82,6 +94,13 @@ def bold(selection: Selection, value: Choice = True) -> Selection:
     value : bool, mapping or callable
         True, False or None for all cells; a mapping from cell value to one of
         these; or a function of the cell value that returns one of these.
+    na_action : {None, "ignore"}
+        If "ignore", the cells without a value (NaN, None) stay unchanged, as in
+        `Selection.set`.
+    pass_cell : bool
+        If True, a function gets the cell as a `Selection` of one cell instead
+        of its value, as in `Selection.set`. A mapping is always looked up by the
+        value.
 
     Returns
     -------
@@ -100,10 +119,16 @@ def bold(selection: Selection, value: Choice = True) -> Selection:
     >>> t.header[0, :].bold(False)
     """
     convert = _switch("bold", "bold", "normal")
-    return _set(selection, "fontweight", value, convert)
+    return _set(selection, "fontweight", value, convert, na_action, pass_cell)
 
 
-def italic(selection: Selection, value: Choice = True) -> Selection:
+def italic(
+    selection: Selection,
+    value: Choice = True,
+    *,
+    na_action: Literal["ignore"] | None = None,
+    pass_cell: bool = False,
+) -> Selection:
     """Set the text of the selected cells italic, as ``set(fontstyle="italic")``.
 
     Natural mode: per cell, as `Selection.set`, so there is no ``per=``.
@@ -111,7 +136,7 @@ def italic(selection: Selection, value: Choice = True) -> Selection:
     leaves the cell unchanged. A mapping or a function gets each cell's value
     (see `Selection.values`) and gives True, False or None; a value that is no
     key of the mapping leaves the cell unchanged. A function gets missing values
-    (NaN, None) too; to skip them, use ``set`` with ``na_action="ignore"``.
+    (NaN, None) too, unless ``na_action="ignore"``.
 
     Parameters
     ----------
@@ -120,6 +145,13 @@ def italic(selection: Selection, value: Choice = True) -> Selection:
     value : bool, mapping or callable
         True, False or None for all cells; a mapping from cell value to one of
         these; or a function of the cell value that returns one of these.
+    na_action : {None, "ignore"}
+        If "ignore", the cells without a value (NaN, None) stay unchanged, as in
+        `Selection.set`.
+    pass_cell : bool
+        If True, a function gets the cell as a `Selection` of one cell instead
+        of its value, as in `Selection.set`. A mapping is always looked up by the
+        value.
 
     Returns
     -------
@@ -137,18 +169,24 @@ def italic(selection: Selection, value: Choice = True) -> Selection:
     >>> t.loc[:, "Source"].italic({"estimate": True})
     """
     convert = _switch("italic", "italic", "normal")
-    return _set(selection, "fontstyle", value, convert)
+    return _set(selection, "fontstyle", value, convert, na_action, pass_cell)
 
 
-def color(selection: Selection, value: Any) -> Selection:
+def color(
+    selection: Selection,
+    value: Any,
+    *,
+    na_action: Literal["ignore"] | None = None,
+    pass_cell: bool = False,
+) -> Selection:
     """Set the text colour of the selected cells, as ``set(color=value)``.
 
     Natural mode: per cell, as `Selection.set`, so there is no ``per=``.
     A mapping or a function gets each cell's value (see `Selection.values`) and
     gives a colour; None, or a value that is no key of the mapping, leaves the
-    cell unchanged. A function gets missing values (NaN, None) too; to skip them,
-    use ``set`` with ``na_action="ignore"``. A mapping works only in these
-    shortcuts, not in ``set``, where some properties take a dict.
+    cell unchanged. A function gets missing values (NaN, None) too, unless
+    ``na_action="ignore"``. A mapping works only in these shortcuts, not in
+    ``set``, where some properties take a dict.
 
     Parameters
     ----------
@@ -157,6 +195,13 @@ def color(selection: Selection, value: Any) -> Selection:
     value : color, mapping or callable
         A matplotlib colour for all cells; a mapping from cell value to colour;
         or a function of the cell value that returns a colour or None.
+    na_action : {None, "ignore"}
+        If "ignore", the cells without a value (NaN, None) stay unchanged, as in
+        `Selection.set`.
+    pass_cell : bool
+        If True, a function gets the cell as a `Selection` of one cell instead
+        of its value, as in `Selection.set`. A mapping is always looked up by the
+        value.
 
     Returns
     -------
@@ -167,5 +212,6 @@ def color(selection: Selection, value: Any) -> Selection:
     --------
     >>> t.loc[:, "Status"].color({"Late": "red", "Done": "grey"})
     >>> t.loc[:, "Change"].color(lambda v: "red" if v < 0 else None)
+    >>> t.loc["Oslo", :].color("red", na_action="ignore")
     """
-    return _set(selection, "color", value, lambda c: c)
+    return _set(selection, "color", value, lambda c: c, na_action, pass_cell)

@@ -79,17 +79,30 @@ def apply(
     if na_action not in ("ignore", None):
         raise ValueError(f"na_action {na_action!r}: use 'ignore' or None")
     _, text_props, _ = split(props)  # refuse an unknown key before anything is set
-    if text_props and sel.positions:
+    # the cells that change: with "ignore", those with a value
+    changed = _with_value(sel) if na_action == "ignore" and sel.positions else sel
+    if text_props and changed.positions:
         # a copy of the text in a content layer: refuse before any cell changes
-        _content.check_copies(sel.get_table(), sel.positions, text_props.keys())
-    if "text" in props and sel.positions:
+        _content.check_copies(sel.get_table(), changed.positions, text_props.keys())
+    if "text" in props and changed.positions:
         # a text hidden by a content layer: refuse before any cell changes
-        _content.check_text(sel.get_table(), sel.positions)
+        _content.check_text(sel.get_table(), changed.positions)
     funcs = {key: value for key, value in props.items() if callable(value)}
     fixed = {key: value for key, value in props.items() if key not in funcs}
-    _apply(sel, fixed)
+    _apply(changed, fixed)
     if funcs:
+        # the whole selection: its body cells decide which cells a callable sees
         _apply_callables(sel, funcs, na_action, pass_cell)
+
+
+def _with_value(sel: Selection) -> Selection:
+    """Return the cells of `sel` whose value is not missing."""
+    positions = tuple(
+        position
+        for position, value in zip(sel.positions, sel.values, strict=True)
+        if not _is_missing(value)
+    )
+    return sel._with(positions)
 
 
 def _apply_callables(
