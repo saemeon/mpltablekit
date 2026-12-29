@@ -549,3 +549,6 @@ Owner: build them from the ideas list; a sub-box is only a transform, so it is n
 - `two_line(second)`: a text, a sequence, a mapping or a function, as the text verbs. The copy of the text has the rules of `icons(in_layout=True)`.
 - `Selection.inset(width, height, loc, pad)`: names of matplotlib's `inset_axes` and `Axes.legend`. It narrows a selection as `where` does, so it has no function. The table makes no room for it.
 Checks: 1851 tests; 1610 each on matplotlib 3.10.0 and 3.11 (blume skipped); strict docs build; the 108 gallery figures of the last commit are pixel-identical. Open: which new themes (drafts sent), splitting long tables, tables with a shared layout.
+
+## [2026-12-29] done | Themes "minimal" and "striped"
+Owner chose them from four drafts; not taken: "banner" (a dark header; its colour belongs in a brand package) and "grid". Both are `report_theme` with another `HeaderStyle` and a `style` function, so formats and alignment stay the same. The lines of "minimal" are cell edges, not layers: `set(visible_edges=)` changes them, and a long table gets no extra artists. The stripes start again below a title or an empty row. Both make body and title rows 1.3 times as high, unless the row style sets a height.

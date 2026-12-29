@@ -136,6 +136,20 @@ mtk.table(stores, ax=ax, theme="report", bbox=(0, 0, 1, 1), fontsize=11)
 _ = plt.tight_layout()
 
 # %%
+# Two more themes
+# ---------------
+# ``"minimal"`` and ``"striped"`` format and align the values in the same way and
+# change the look: thin grey lines between the rows, or every other row shaded.
+
+fig, axs = plt.subplots(2, 1, figsize=(6, 4.6))
+for ax, name in zip(axs, ["minimal", "striped"], strict=True):
+    ax.axis("off")
+    ax.set_title(f'theme="{name}"', loc="left", fontsize=10, family="monospace")
+    mtk.table(stores, ax=ax, theme=name, bbox=(0, 0, 1, 1), fontsize=10)
+
+_ = plt.tight_layout()
+
+# %%
 # Mathtext in cells
 # -----------------
 # Cell texts in ``$...$`` are drawn by matplotlib's mathtext, so formulas need no

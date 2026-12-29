@@ -15,6 +15,8 @@ Before 1.0, a minor release can break the API.
   rest. The `style` function runs again when a row is inserted, so a styled
   theme does not stop the `insert_*` verbs. `report_theme` is the theme
   "report" as an object, and `register_theme` gives a theme a name.
+- Two more themes: "minimal" (`minimal_theme`), with thin lines between the rows,
+  and "striped" (`striped_theme`), with every other row shaded.
 - `set(max_lines=n)` cuts a text at the width of its cells after `n` lines, with
   an ellipsis.
 - `data_bars(in_layout=True)` draws each bar beside its number, not under it, and

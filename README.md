@@ -75,7 +75,8 @@ plt.show()
 ![The model: draw the table, add rows, select cells, say what happens to them, write around the table](https://raw.githubusercontent.com/saemeon/mpltablekit/main/docs/_static/model.svg)
 
 1. **Draw the table.** `mtk.table(df, ax=ax)`. The columns give the header levels;
-   `theme="report"` gives rules, number formats and alignment for a report.
+   `theme="report"` gives rules, number formats and alignment for a report;
+   `"minimal"` and `"striped"` give the same with another look.
 2. **Add rows, if needed.** `insert_title_row` and `insert_empty_row` go above or
    below a selected row. Do this before any styling.
 3. **Which cells?** `t.loc` and `t.iloc` take what pandas takes, `pd.col`

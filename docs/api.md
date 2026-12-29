@@ -25,7 +25,13 @@ Make your own theme with `Theme`, or as a variant of `report_theme` with `datacl
 .. autofunction:: register_theme
 ```
 
-`report_theme` is the theme `"report"`.
+The built-in themes format and align the values alike; they differ in their look.
+
+| Name | Theme | Look |
+|---|---|---|
+| `"report"` | `report_theme` | Rules above and below the header and below the body |
+| `"minimal"` | `minimal_theme` | A grey header, thin grey lines between the rows |
+| `"striped"` | `striped_theme` | A bold header over a rule, every other row shaded |
 
 ### Number formats
 

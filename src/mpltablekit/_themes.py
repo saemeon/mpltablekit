@@ -4,15 +4,16 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable, Hashable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
 import pandas as pd
 
-from . import formatters
+from . import _sizes, formatters
 from ._select.headers import HeaderStyle, booktabs
 from ._select.rows import RowStyle
+from ._select.spec import Region
 
 if TYPE_CHECKING:
     from ._styles import Parts
@@ -90,7 +91,67 @@ report_theme = Theme(
     index_names=True,
 )
 
-_THEMES: dict[str, Theme] = {"report": report_theme}
+#: Height of a body or title row in "minimal" and "striped", in base row heights.
+_ROW_HEIGHT = 1.3
+
+
+def _body_runs(t: Table) -> list[list[int]]:
+    """Return the drawn body rows, split at each title and empty row."""
+    runs: list[list[int]] = [[]]
+    for row, track in enumerate(t.spec.drawn_rows):
+        if track.region is Region.BODY:
+            runs[-1].append(row)
+        elif runs[-1]:
+            runs.append([])
+    return runs
+
+
+def _raise_rows(t: Table) -> None:
+    """Give body and title rows more height, unless the row style set one."""
+    given = _sizes.of(t).rows
+    for row, track in enumerate(t.spec.drawn_rows):
+        if track.region in (Region.BODY, Region.TITLE) and row not in given:
+            t.cells[row, :].set(height=_ROW_HEIGHT)
+
+
+def _minimal(t: Table) -> None:
+    n_header, n_rows = t.spec.n_header, t.spec.shape[0]
+    if n_header:
+        t.cells[:n_header, :].set(color="0.4")
+    _raise_rows(t)
+    # a line below each row but the last, title rows included
+    first = max(n_header - 1, 0)
+    if first < n_rows - 1:
+        lined = t.cells[first : n_rows - 1, :]
+        lined.set(visible_edges="B", edgecolor="0.85", linewidth=0.6)
+
+
+def _striped(t: Table) -> None:
+    _raise_rows(t)
+    for run in _body_runs(t):
+        for row in run[::2]:
+            t.cells[row, :].set(facecolor="0.95")
+    if t.spec.n_header:
+        t.cells[: t.spec.n_header, :].set(fontweight="bold")
+
+
+#: The "minimal" theme: a grey header and thin grey lines between the rows.
+minimal_theme = replace(
+    report_theme, header=HeaderStyle(header_rule=False), style=_minimal
+)
+
+#: The "striped" theme: a bold header over a rule, every other row shaded.
+striped_theme = replace(
+    report_theme,
+    header=HeaderStyle(rule_width=1.2, span_rules=True, trim_span_rules=True),
+    style=_striped,
+)
+
+_THEMES: dict[str, Theme] = {
+    "report": report_theme,
+    "minimal": minimal_theme,
+    "striped": striped_theme,
+}
 
 
 def register_theme(name: str, theme: Theme, *, force: bool = False) -> None:

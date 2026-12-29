@@ -549,7 +549,10 @@ def table(
         (`register_theme`). "report" is `report_theme`: `booktabs` rules;
         numbers formatted with `fmt_number`, by column; an en dash for missing
         values (give ``na_rep="[x]"`` for another symbol); numbers right-aligned
-        and other values left-aligned; the index names in the corner cells. An
+        and other values left-aligned; the index names in the corner cells.
+        "minimal" and "striped" do the same with another look: a grey header and
+        thin lines between the rows (`minimal_theme`), or a bold header and every
+        other row shaded (`striped_theme`). An
         argument given here wins over the theme for what it sets: `header` (and
         its alignment), `rows` (and the label alignment), each column of
         `formats`, `na_rep`, `label_width`, ``fontsize`` and ``cellLoc`` (the

@@ -311,3 +311,68 @@ def test_register_theme(monkeypatch):
     assert draw(frame(), theme="house").loc["b", "Rain"].text == "-"
     with pytest.raises(TypeError, match="must be a Theme"):
         mtk.register_theme("other", "report")  # ty: ignore[invalid-argument-type]
+
+
+# ---- minimal and striped
+
+GROUPED = pd.DataFrame(
+    {"v": [1.0, 2.0, 3.0, 4.0, 5.0]},
+    index=pd.MultiIndex.from_tuples(
+        [("A", "a"), ("A", "b"), ("A", "c"), ("B", "d"), ("B", "e")]
+    ),
+)
+
+
+def fills(t: mtk.Table) -> list[bool]:
+    """Return whether each drawn row is shaded with the grey of the stripes."""
+    grey = (0.95, 0.95, 0.95, 1.0)
+    rows, _ = t.spec.shape
+    return [t.backend.cell(r, 1).get_facecolor() == grey for r in range(rows)]
+
+
+@pytest.mark.parametrize("name", ["minimal", "striped"])
+def test_the_other_themes_write_the_values_as_report_does(name):
+    report, other = draw(frame(), theme="report"), draw(frame(), theme=name)
+    assert texts(other) == texts(report)
+    assert has(other) == has(report)
+
+
+def test_striped_shades_every_other_row_and_starts_again_below_a_title():
+    t = draw(GROUPED, theme="striped", rows=mtk.title_rows)
+    # header, A, a, b, c, B, d, e
+    assert fills(t) == [False, False, True, False, True, False, True, False]
+    assert t.backend.cell(0, 1).get_text().get_fontweight() == "bold"
+
+
+def test_stripes_follow_an_inserted_row():
+    t = draw(frame(), theme="striped")
+    assert fills(t) == [False, True, False, True]
+    t.rows["c"].insert_title_row("Last")
+    assert fills(t) == [False, True, False, False, True]
+
+
+def test_minimal_draws_a_line_below_each_row_but_the_last():
+    t = draw(GROUPED, theme="minimal", header=mtk.plain_header)
+    edges = [t.backend.cell(r, 1).visible_edges for r in range(t.spec.shape[0])]
+    # header, title A, a, b, c, title B, d, e
+    assert edges[:-1] == ["B"] * (len(edges) - 1)
+    assert edges[-1] == ""
+    assert t.backend.cell(0, 1).get_text().get_color() == "0.4"
+
+
+@pytest.mark.parametrize("name", ["minimal", "striped"])
+def test_the_height_of_a_row_style_wins(name):
+    style = mtk.RowStyle(mode="titles", title_props={"height": 2.0})
+    t = draw(GROUPED, theme=name, rows=style)
+    t.artist.figure.canvas.draw()
+    title, body = (t.cells[r, 0].get_window_extent().height for r in (1, 2))
+    assert title / body == pytest.approx(2.0 / 1.3)
+
+
+@pytest.mark.parametrize("name", ["minimal", "striped"])
+def test_the_themes_draw_a_table_without_rows_or_with_header_levels(name):
+    data = pd.DataFrame(
+        [[1, 2]], columns=pd.MultiIndex.from_tuples([("x", "a"), ("x", "b")])
+    )
+    draw(data, theme=name).artist.figure.canvas.draw()
+    draw(frame().iloc[:0], theme=name).artist.figure.canvas.draw()

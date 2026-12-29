@@ -16,7 +16,7 @@ Tables for matplotlib, styled the way you select in pandas.
 - Frame (frame worker): table number ("Table 1:"; write it in the title); hanging indent for wrapped footnotes; wrapped frame texts need two `tight_layout` passes (one pass measures the pre-layout width), so `set_title` wraps only with `wrap=True`.
 - Layout: the table layout runs twice per draw (the layout trigger, then matplotlib's `Table.draw`); it is 0.08 s of a 0.36 s draw on 50x20. Run it once per draw. From the content-layer proposal (2026-12-18).
 - Layout: split a long table into side-by-side panels or several figures, repeating the header. From the same review.
-- Looks: more themes (gtExtras has 8), growing into style sheets (a named set of defaults, as matplotlib's). `Theme` and `register_theme` are public.
+- Looks: more themes than "report", "minimal" and "striped" (gtExtras has 8), growing into style sheets (a named set of defaults, as matplotlib's). `Theme` and `register_theme` are public.
 - Survey: a `reference=` line or band option on every `cell_*` painter (`cell_interval` has a line). S.
 
 ## Topics
