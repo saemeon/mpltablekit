@@ -211,3 +211,26 @@ t.frame.set_title(["Passengers in ", ("2026", {"color": "#c0504d"})])
 t.frame.set_source([("Source: ", bold), "made-up data"])
 
 _ = plt.tight_layout()
+
+# %%
+# Space around the texts
+# ----------------------
+# ``pad`` is the space at the left and the right of a text, in em. ``pad_left``,
+# ``pad_right``, ``pad_top`` and ``pad_bottom`` set one side, and a row grows to fit.
+# Here all rows are airy, the last one has more space above, and the names are
+# indented.
+
+visits = pd.DataFrame(
+    {"Visits": [120, 95, 215], "Share": ["56 %", "44 %", "100 %"]},
+    index=["North", "South", "Total"],
+)
+
+fig, ax = plt.subplots(figsize=(6, 3))
+ax.axis("off")
+t = mtk.table(visits, ax=ax, header=mtk.booktabs, fontsize=11)
+t.cells[:, :].set(pad_top=0.4, pad_bottom=0.4)
+t.labels[["North", "South"]].set(ha="left", pad_left=1.5)
+t.labels["Total"].set(ha="left")
+t.rows["Total"].set(pad_top=1.2, fontweight="bold")
+
+_ = plt.tight_layout()

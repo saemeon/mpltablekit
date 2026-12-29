@@ -227,9 +227,13 @@ def layout(table: Any, renderer) -> None:
         if len(layer_rows) == 1:
             width = sum(widths[col] for col in layer.selection.cols)
             asked_height = layer.get_required_height(renderer, width)
+            if asked_height:
+                first = cells[layer.selection.positions[0]]
+                asked_height += _added_pads(first, renderer)
             heights[layer_rows[0]] = max(heights[layer_rows[0]], asked_height)
-    for text, rows, _ in sizes.block_texts:
-        lack = _block_height(text, renderer) - sum(heights[row] for row in rows)
+    for text, rows, cols in sizes.block_texts:
+        first = cells[rows[0], cols[0]]
+        lack = _block_height(text, first, renderer) - sum(heights[row] for row in rows)
         if lack > 0:
             for row in rows:
                 heights[row] += lack / len(rows)
@@ -386,20 +390,21 @@ def _row_height(
 ) -> float:
     """Return the height of a drawn row, in pixels, without its content layers."""
     base = ROW_EM * em
-    texts = [cells[row, col].get_text() for col in range(n_cols)]
-    texts += [text for text, _ in sizes.span_texts.get(row, [])]
-    extra = max((extra_height(text, renderer) for text in texts), default=0.0)
+    texts = [(cells[row, col].get_text(), cells[row, col]) for col in range(n_cols)]
+    texts += [(text, cells[row, on[0]]) for text, on in sizes.span_texts.get(row, [])]
+    extra = max((extra_height(*each, renderer) for each in texts), default=0.0)
     height = sizes.rows.get(row, 1.0) * base
     if extra:
         height = max(height, base + extra)
     return height
 
 
-def _block_height(text: Any, renderer) -> float:
+def _block_height(text: Any, cell: Any, renderer) -> float:
     """Return the height a text over several rows needs, in pixels."""
     if not text.get_text() or not text.get_visible():
         return 0.0
-    space = renderer.points_to_pixels(2 * VPAD_EM * float(text.get_fontsize()))
+    pads = sum(cell._mtk_pads.get(side, VPAD_EM) for side in ("top", "bottom"))
+    space = renderer.points_to_pixels(pads * float(text.get_fontsize()))
     return text.get_window_extent(renderer).height + space
 
 
@@ -551,11 +556,42 @@ def has_parts(text: Text) -> bool:
     return isinstance(text, mfk.RichText) and any(look for _, look in text.get_parts())
 
 
-def extra_height(text: Text, renderer) -> float:
+def get_end_pads(cell: Any, text: Text) -> tuple[float, float]:
+    """Return the space above and below a text in its cell, in em of its font.
+
+    Set by ``pad_top`` and ``pad_bottom``. Else `VPAD_EM` for a rotated or wrapped
+    text, and what a row leaves a line for the others.
+    """
+    fitted = bool(text.get_rotation()) or text.get_wrap()
+    own = VPAD_EM if fitted else (ROW_EM - 1) / 2
+    pads = getattr(cell, "_mtk_pads", {})
+    return pads.get("top", own), pads.get("bottom", own)
+
+
+def get_rise(cell: Any, text: Text) -> float:
+    """Return how far unequal end pads move a centred text up, in em."""
+    top, bottom = get_end_pads(cell, text)
+    return (bottom - top) / 2
+
+
+def _has_end_pads(cell: Any) -> bool:
+    return bool(getattr(cell, "_mtk_pads", {}).keys() & {"top", "bottom"})
+
+
+def _added_pads(cell: Any, renderer) -> float:
+    """Return the height that set end pads add to a row of one line, in pixels."""
+    if not _has_end_pads(cell):
+        return 0.0
+    pads = sum(get_end_pads(cell, cell.get_text()))
+    return renderer.points_to_pixels((pads + 1 - ROW_EM) * float(cell.get_fontsize()))
+
+
+def extra_height(text: Text, cell: Any, renderer) -> float:
     """Return how much more height a text needs than a text of one line.
 
-    In pixels, for a text of several lines or a rotated one; 0 for a level text
-    of one line and for a hidden text.
+    In pixels, for a text of several lines, a rotated one, or one in a cell with a
+    set pad above or below; 0 for the others and for a hidden text. `cell` is None
+    for a text that is not in a cell.
     """
     rotated = bool(text.get_rotation())
     # the lines as drawn: a text that wraps has more than its string
@@ -568,7 +604,10 @@ def extra_height(text: Text, renderer) -> float:
     else:
         lines = text._get_wrapped_text() if wraps else text.get_text()  # ty: ignore[unresolved-attribute]
         one = None
-    if not lines or not (rotated or "\n" in lines) or not text.get_visible():
+    padded = _has_end_pads(cell)
+    if not lines or not text.get_visible():
+        return 0.0
+    if not (rotated or "\n" in lines or padded):
         return 0.0
     fig = text.get_figure(root=True)
     if fig is None:
@@ -582,10 +621,11 @@ def extra_height(text: Text, renderer) -> float:
         first.set_text(lines.split("\n", 1)[0] or " ")
         one = first.get_window_extent(renderer).height
     extra = text.get_window_extent(renderer).height - one
-    if rotated or wraps:
-        # a row leaves a line some space; these texts get VPAD_EM at each end
+    if rotated or wraps or padded:
+        # the base row holds a line and some space above and below it
+        pads = sum(get_end_pads(cell, text))
         fontsize = float(text.get_fontsize())
-        extra += renderer.points_to_pixels((2 * VPAD_EM + 1 - ROW_EM) * fontsize)
+        extra += renderer.points_to_pixels((pads + 1 - ROW_EM) * fontsize)
     return max(extra, 0.0)
 
 

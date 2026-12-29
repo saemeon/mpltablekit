@@ -33,13 +33,23 @@ PATCH_KEYS = frozenset(
 )
 #: Keys of the edges of a cell, which `visible_edges` shows or hides.
 EDGE_KEYS = frozenset({"edgecolor", "linewidth", "linestyle"})
+#: Keys of the text padding on one side -> the side.
+PAD_SIDES = {f"pad_{side}": side for side in ("left", "right", "top", "bottom")}
 #: Keys set as attributes of the cell.
-CELL_ATTRS = frozenset({"visible_edges", "pad"})
+CELL_ATTRS = frozenset({"visible_edges", "pad", *PAD_SIDES})
 #: Keys of the text of a cell (`_celltext.CellText`) that a plain Text lacks.
 CELL_TEXT_KEYS = frozenset({"max_lines"})
 #: Keys that a plottable table cannot take: plottable places its own cells.
 PLOTTABLE_REFUSED = frozenset(
-    {"height", "width", "verticalalignment", "pad", "visible_edges", "max_lines"}
+    {
+        "height",
+        "width",
+        "verticalalignment",
+        "pad",
+        "visible_edges",
+        "max_lines",
+        *PAD_SIDES,
+    }
 )
 
 
@@ -197,10 +207,8 @@ def _apply(sel: Selection, props: dict[str, Any]) -> None:
             cell.set(**cell_props)
         if "visible_edges" in attrs:
             cell.visible_edges = attrs["visible_edges"]
-        if "pad" in attrs:
-            # our cells (_BackFill) read it; the Cell stub does not know it
-            cast(Any, cell)._mtk_pad_em = attrs["pad"]
-            cell.stale = True
+        if attrs.keys() & {"pad", *PAD_SIDES}:
+            _set_pads(cell, attrs)
         covering = table._span_texts.get((row, col), [])
         for span in covering:
             spans[id(span)] = span
@@ -218,6 +226,20 @@ def _apply(sel: Selection, props: dict[str, Any]) -> None:
             for col in sel.cols:
                 sizes.cols[col] = row_props["width"]
         table.artist.stale = True
+
+
+def _set_pads(cell: Any, attrs: dict[str, Any]) -> None:
+    """Set the padding of a cell: ``pad`` for left and right, then single sides."""
+    # our cells (_BackFill) read these; the Cell stub does not know them
+    pads = dict(cell._mtk_pads)
+    if "pad" in attrs:
+        cell._mtk_pad_em = attrs["pad"]
+        pads.pop("left", None)
+        pads.pop("right", None)
+    pads |= {PAD_SIDES[key]: attrs[key] for key in PAD_SIDES.keys() & attrs.keys()}
+    # None takes the padding of a side back
+    cell._mtk_pads = {side: em for side, em in pads.items() if em is not None}
+    cell.stale = True
 
 
 def _apply_plottable(
@@ -341,29 +363,36 @@ class SpanText:
         cell = {"left": self._first, "right": self._last}.get(ha)
         fig = get_figure(text)
         # the cell's padding in display units, as inches for the translation
-        pad = _pad_px(cell) / fig.dpi if cell is not None else 0.0
-        fontsize = text.get_fontsize()
-        state = (ha, va, pad, fontsize)
+        pad = _pad_px(cell, ha) / fig.dpi if cell is not None else 0.0
+        if cell is None and hasattr(self._first, "_mtk_centre_shift"):
+            pad = cast(Any, self._first)._mtk_centre_shift() / fig.dpi
+        # Text.get_fontsize returns points; the stub also allows a str
+        fontsize = cast(float, text.get_fontsize())
+        ends = getattr(self._first, "_mtk_pads", {})
+        lift = {
+            "top": -ends.get("top", VPAD_EM),
+            "bottom": ends.get("bottom", VPAD_EM),
+        }.get(va, _sizes.get_rise(self._first, text))
+        state = (ha, va, pad, lift, fontsize)
         if state == self._state:
             return
         self._state = state
         x = {"left": 0.0, "right": 1.0}.get(ha, 0.5)
-        dx = {"left": pad, "right": -pad}.get(ha, 0.0)
-        y, sign = {"top": (1.0, -1), "bottom": (0.0, 1)}.get(va, (0.5, 0))
+        dx = -pad if ha == "right" else pad
+        y = {"top": 1.0, "bottom": 0.0}.get(va, 0.5)
         transform = self._anchors.get(ha, self._anchors["center"]).transform
-        # Text.get_fontsize returns points; the stub also allows a str
-        dy = sign * VPAD_EM * fontsize / 72  # ty: ignore[unsupported-operator]
+        dy = lift * fontsize / 72
         if dx or dy:
             transform = transform + ScaledTranslation(dx, dy, fig.dpi_scale_trans)
         text.set_position((x, y))
         text.set_transform(transform)
 
 
-def _pad_px(cell: Any) -> float:
-    """Return a cell's horizontal text padding, in display units."""
+def _pad_px(cell: Any, side: str) -> float:
+    """Return a cell's text padding at the left or the right, in display units."""
     pad_px = getattr(cell, "_mtk_pad_px", None)
     if pad_px is not None:
-        return pad_px()
+        return pad_px(side)
     return cell.PAD * cell.get_window_extent().width
 
 

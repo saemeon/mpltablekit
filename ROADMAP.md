@@ -3,7 +3,6 @@ Tables for matplotlib, styled the way you select in pandas.
 
 ## In progress
 ## Todo
-- Cell padding on each side: `set(pad_left=, pad_right=, pad_top=, pad_bottom=)` in em, beside `pad`, which stays the same on both sides. A row grows to fit. Owner wants it (2026-12-29); the names wait for a yes.
 - Update `uv.lock` when mplfigurekit 0.2 is on PyPI; until then `uv run` and CI cannot resolve.
 ## Review
 ## Ideas

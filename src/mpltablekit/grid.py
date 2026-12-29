@@ -282,8 +282,9 @@ class Selection(Cells):
         A key goes to one place. Cell keys: ``facecolor``, ``edgecolor``,
         ``linewidth`` (the edge width), ``linestyle``, ``fill``, ``hatch``,
         ``antialiased``, ``visible_edges`` ("closed", "open", "horizontal",
-        "vertical" or a substring of "BRTL") and ``pad`` (horizontal text padding,
-        in em of the cell's font size). Text keys: any property of
+        "vertical" or a substring of "BRTL"), ``pad`` (text padding at the left and the
+        right, in em of the cell's font size), and ``pad_left``, ``pad_right``,
+        ``pad_top`` and ``pad_bottom`` for one side. Text keys: any property of
         `matplotlib.text.Text`, e.g. ``color``, ``fontweight``, ``fontsize``,
         ``ha``, ``va``, ``visible``, ``rotation``, ``wrap``, ``text`` or ``url`` (a
         link on the text in SVG and PDF files), and ``max_lines``. A key that a cell
@@ -329,6 +330,10 @@ class Selection(Cells):
             column as a whole, also a label column; it stays when the figure
             changes size. ``va="top"`` or
             ``"bottom"`` places the text a quarter of its font size from the edge.
+            ``pad_left`` and ``pad_right`` win over ``pad``, unless ``pad`` is set
+            later; ``pad_top`` and ``pad_bottom`` make the row at least one em per
+            line plus the two pads high. A centred text stands in the middle of
+            the room that is left. None takes the padding of a side back.
             A row grows to fit a text with a ``rotation``, in any row of the
             table. ``wrap=True`` breaks the text between words at the width of its
             cells, and the row grows; the column then asks for its longest word
@@ -364,7 +369,7 @@ class Selection(Cells):
         AttributeError
             If a key is neither a cell nor a text property; nothing is set.
         NotImplementedError
-            On a plottable table, for ``height``, ``width``, ``va``, ``pad``,
+            On a plottable table, for ``height``, ``width``, ``va``, the pads,
             ``max_lines`` and ``visible_edges``.
 
         Warns
@@ -381,6 +386,7 @@ class Selection(Cells):
         >>> t.header[0, :].set(fontweight="bold", height=1.4, va="bottom")
         >>> t.loc["Total", :].set(facecolor="0.9", linewidth=1.5, visible_edges="T")
         >>> t.loc["Total", "Note"].set(text=[("Note:", {"color": "C3"}), " estimate"])
+        >>> t.loc[:, :].set(pad_top=0.4, pad_bottom=0.4)
         >>> t.labels[:].set(visible=False)
         >>> t.header[:].set(rotation=90, va="bottom")
         >>> t.loc[:, "Remark"].set(wrap=True, width=20)

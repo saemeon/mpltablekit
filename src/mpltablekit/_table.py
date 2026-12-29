@@ -390,8 +390,12 @@ class Table:
     def _content_text(self, row: int, col: int) -> Any:
         return _content.cell_text(self, row, col)
 
-    def _content_pad(self, row: int, col: int, renderer) -> float:
-        return _content.text_pad(self, row, col, renderer)
+    def _content_pads(self, row: int, col: int, renderer) -> tuple[float, float, float]:
+        return _content.text_pads(self, row, col, renderer)
+
+    def _pad_em(self, row: int, col: int, side: str) -> float | None:
+        """Return the padding set for the left or the right of a cell, in em."""
+        return cast(Any, self.backend.cell(row, col))._mtk_side_em(side)
 
     def add_note(
         self,

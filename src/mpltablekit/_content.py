@@ -153,11 +153,18 @@ def cell_text(table: Table, row: int, col: int) -> Text:
     return get_text() if get_text is not None else cast(Any, cell).text
 
 
-def text_pad(table: Table, row: int, col: int, renderer) -> float:
-    """Return the horizontal padding of a cell's text, in display units."""
+def text_pads(table: Table, row: int, col: int, renderer) -> tuple[float, float, float]:
+    """Return the padding of a cell's text at the left and the right, and its rise.
+
+    In display units. The rise is how far unequal pads above and below move it up.
+    """
     cell = table.backend.cell(row, col)
     pad = getattr(cell, "_mtk_pad_px", None)
-    return 0.0 if pad is None else float(pad(renderer))
+    if pad is None:
+        return 0.0, 0.0, 0.0
+    rise = _sizes.get_rise(cell, cell_text(table, row, col))
+    em = renderer.points_to_pixels(cast(Any, cell).get_fontsize())
+    return float(pad("left", renderer)), float(pad("right", renderer)), rise * em
 
 
 def row_height(table: Table, rows: Sequence[int], renderer) -> float:
@@ -178,7 +185,7 @@ def text_height(text: Text, renderer) -> float:
     """
     fontsize = float(text.get_fontsize())
     base = _sizes.ROW_EM * renderer.points_to_pixels(fontsize)
-    return base + _sizes.extra_height(text, renderer)
+    return base + _sizes.extra_height(text, None, renderer)
 
 
 __all__: Sequence[str] = []

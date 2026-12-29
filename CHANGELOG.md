@@ -13,6 +13,8 @@ Before 1.0, a minor release can break the API.
 - Words with a look of their own in one cell: `set(text=[("Note:", {"color": "C3"}),
   " estimate"])`. The title, subtitle, notes and source of `t.frame`, `span` and
   `TextLayer` take such a list too. A text with parts cannot be rotated.
+- Padding on one side of a cell: `set(pad_left=, pad_right=, pad_top=, pad_bottom=)`,
+  in em as `pad`. A row grows to fit the pads above and below.
 
 ### Changed
 

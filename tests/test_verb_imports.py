@@ -50,14 +50,14 @@ EXCEPTIONS = {
     ("layers", "_content_row_height"),
     ("layers", "_content_text_height"),
     ("layers", "_content_text"),
-    ("layers", "_content_pad"),
+    ("layers", "_content_pads"),
     # `span` takes the look of the text it covers; a label over several cells is
     # one artist of the table, which no public name gives.
     ("layers", "_shown_text"),
     ("layers", "_shown_content"),
     ("cellmarks", "_shown_content"),
     # `span` keeps the pad set on the cell it takes its look from.
-    ("layers", "_mtk_pad_em"),
+    ("layers", "_pad_em"),
     # A text under a span is not drawn; the cell draws its own text, so the cells
     # must know the span.
     ("layers", "_cover"),
@@ -71,7 +71,7 @@ EXCEPTIONS = {
     # no public option for a box that fills its cell.
     ("cellmarks", "_follow_font"),
     ("cellmarks", "_cell_text"),
-    ("cellmarks", "_content_pad"),
+    ("cellmarks", "_content_pads"),
     # The row verbs change the row layout the table was drawn from and draw its
     # grid again: the table does both, a verb's toolkit cannot.
     ("structure", "_indent"),

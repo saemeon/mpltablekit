@@ -910,12 +910,14 @@ class CellContent(Layer):
         ha = self._cell_text().get_horizontalalignment()
         side = {"left": -1, "center": 0}.get(ha, 1)
         row, col = self.selection.positions[0]
-        pad = self.selection.get_table()._content_pad(row, col, renderer)
+        pads = self.selection.get_table()._content_pads(row, col, renderer)
+        left, right, rise = pads
         half = self._box_bbox(renderer).width / 2
         # the box is centred on its anchor: shift it in by the pad and half its width
         to_pt = 72 / self.selection.get_figure().dpi
         artist.xy = (0.5 + side / 2, 0.5)
-        artist.xybox = (-side * (pad + half) * to_pt, 0.0)
+        dx = {-1: left + half, 0: (left - right) / 2}.get(side, -right - half)
+        artist.xybox = (dx * to_pt, rise * to_pt)
 
 
 #: (font, pixels per point) -> the space a one-line text has in its row
@@ -1651,11 +1653,11 @@ def span(selection: Selection, text: Content | None = None, **props: Any) -> Sel
     props.setdefault("color", cell_text.get_color())
     props.setdefault("zorder", rect_props["zorder"] + 0.01)
     ha = props.setdefault("ha", "center")
-    edge = table.backend.cell(row, max(selection.cols)) if ha == "right" else corner
+    edge = max(selection.cols) if ha == "right" else col
     # a pad set on the cell counts; matplotlib's own is a fraction of the cell width,
     # so points here
-    pad_em = getattr(edge, "_mtk_pad_em", None)
-    pad = 2 if pad_em is None else pad_em * edge.get_fontsize()
+    pad_em = table._pad_em(row, edge, "right" if ha == "right" else "left")
+    pad = 2 if pad_em is None else pad_em * table.backend.cell(row, edge).get_fontsize()
     x, dx = {"left": (0, pad), "center": (0.5, 0), "right": (1, -pad)}[ha]
     rect = PatchLayer(selection, **rect_props)
     rect.set_label("box")

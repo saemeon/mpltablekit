@@ -351,9 +351,10 @@ class _EdgeContent(CellContent):
         )
         self._holder.align = align
         row, col = self.selection.positions[0]
-        pad = self.selection.get_table()._content_pad(row, col, renderer)
+        pads = self.selection.get_table()._content_pads(row, col, renderer)
+        left, right, rise = pads
         (x0, _), (x1, _) = self.selection.transform.transform([(0, 0.5), (1, 0.5)])
-        extra = max(x1 - x0 - 2 * pad - width, 0.0)
+        extra = max(x1 - x0 - left - right - width, 0.0)
         # a packer's width is in display units, its pad and sep in points
         self._holder.width = self._holder.get_bbox(renderer).width + extra
         side = -1 if self._loc == "left" else 1
@@ -361,7 +362,8 @@ class _EdgeContent(CellContent):
         to_pt = 72 / self.selection.get_figure().dpi
         artist = cast(AnnotationBbox, self.artist)
         artist.xy = (0.5 + side / 2, 0.5)
-        artist.xybox = (-side * (pad + half) * to_pt, 0.0)
+        dx = left + half if side == -1 else -right - half
+        artist.xybox = (dx * to_pt, rise * to_pt)
 
 
 class _BarText(_EdgeContent):

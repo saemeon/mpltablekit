@@ -7,7 +7,8 @@ top, as in `TableSpec`.
 from __future__ import annotations
 
 import functools
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
+from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, Protocol, cast
 
 import numpy as np
@@ -87,22 +88,27 @@ def _align_vertically(cell: Any, renderer) -> None:
 
     matplotlib's cell centres its text at each draw, whatever its ``va``; a top
     or bottom text keeps `VPAD_EM` of its font size from the edge. A rotated text
-    is placed by the box around it, since its baseline is not level.
+    is placed by the box around it, since its baseline is not level. A pad set on
+    one of these sides (``pad_top``, ``pad_bottom``) counts instead.
     """
     text = cell.get_text()
     va = text.get_verticalalignment()
     rotated = bool(text.get_rotation()) and bool(text.get_text())
+    x, y = text.get_position()
+    rise = _sizes.get_rise(cell, text) * renderer.points_to_pixels(text.get_fontsize())
     if va not in ("top", "bottom") and not rotated:
+        if rise:
+            text.set_position((x, y + rise))
         return
     bbox = cell.get_window_extent(renderer)
-    pad = renderer.points_to_pixels(VPAD_EM * text.get_fontsize())
-    x, y = text.get_position()
+    pad_em = cell._mtk_pads.get(va, VPAD_EM)
+    pad = renderer.points_to_pixels(pad_em * text.get_fontsize())
     if rotated and text.get_visible():
         drawn = text.get_window_extent(renderer)
         now, target = {
             "top": (drawn.y1, bbox.y1 - pad),
             "bottom": (drawn.y0, bbox.y0 + pad),
-        }.get(va, ((drawn.y0 + drawn.y1) / 2, (bbox.y0 + bbox.y1) / 2))
+        }.get(va, ((drawn.y0 + drawn.y1) / 2, (bbox.y0 + bbox.y1) / 2 + rise))
         text.set_position((x, y + target - now))
         return
     y = bbox.y1 - pad if va == "top" else bbox.y0 + pad
@@ -157,12 +163,14 @@ class _BackFill(_PatchBase):
     """Mixin for a cell that leaves its fill to the back end.
 
     ``_mtk_pad_em``, if set, is the horizontal text padding in em of the cell's
-    font size; it replaces the back end's padding. ``_mtk_covers`` holds the
-    patches drawn over the cell by `span`; under an opaque one the text is not
-    drawn.
+    font size; it replaces the back end's padding. ``_mtk_pads`` holds the padding
+    set for one side ("left", "right", "top", "bottom"), in em. ``_mtk_covers``
+    holds the patches drawn over the cell by `span`; under an opaque one the text
+    is not drawn.
     """
 
     _mtk_pad_em: float | None = None
+    _mtk_pads: Mapping[str, float] = MappingProxyType({})
     _mtk_covers: tuple[Patch, ...] = ()
 
     def draw(self, renderer) -> None:
@@ -185,19 +193,33 @@ class _BackFill(_PatchBase):
         cell = cast(Cell, self)
         text = cell.get_text()
         ha = text.get_horizontalalignment()
-        if self._mtk_pad_em is not None and ha in ("left", "right"):
+        x, y = text.get_position()
+        if ha not in ("left", "right"):
+            text.set_position((x + self._mtk_centre_shift(renderer), y))
+        elif self._mtk_side_em(ha) is not None:
             bbox = cell.get_window_extent(renderer)
-            pad = self._mtk_pad_px(renderer)
-            _, y = text.get_position()
+            pad = self._mtk_pad_px(ha, renderer)
             text.set_position((bbox.x0 + pad if ha == "left" else bbox.x1 - pad, y))
         _align_vertically(self, renderer)
 
-    def _mtk_pad_px(self, renderer=None) -> float:
-        """Return the horizontal text padding, in display units."""
+    def _mtk_side_em(self, side: str) -> float | None:
+        """Return the padding set for the left or the right, in em; None if not set."""
+        return self._mtk_pads.get(side, self._mtk_pad_em)
+
+    def _mtk_centre_shift(self, renderer=None) -> float:
+        """Return how far to the right unequal side pads move a centred text, in px."""
+        if not self._mtk_pads.keys() & {"left", "right"}:
+            return 0.0
+        left, right = (self._mtk_pad_px(side, renderer) for side in ("left", "right"))
+        return (left - right) / 2
+
+    def _mtk_pad_px(self, side: str, renderer=None) -> float:
+        """Return the text padding at the left or the right, in display units."""
         # a mixin of Cell, whose members the Patch base of type checking lacks
         cell = cast(Cell, self)
-        if self._mtk_pad_em is not None:
-            return _em_px(cell, self._mtk_pad_em)
+        em = self._mtk_side_em(side)
+        if em is not None:
+            return _em_px(cell, em)
         return cell.PAD * cell.get_window_extent(renderer).width
 
     def get_required_width(self, renderer) -> float:
@@ -208,7 +230,7 @@ class _BackFill(_PatchBase):
         too, so the auto font size shrinks them to fit.
         """
         content, _ = self._mtk_content_extent(renderer)
-        if self._mtk_pad_em is None:
+        if self._mtk_side_em("left") is None and self._mtk_side_em("right") is None:
             required = super().get_required_width(renderer)  # ty: ignore[unresolved-attribute]
             # a text shifted to its decimal mark needs the shift too
             required += self._mtk_to_table(self._mtk_shift())
@@ -265,9 +287,11 @@ class _BackFill(_PatchBase):
         In display units, as `width`.
         """
         cell = cast(Cell, self)
-        if self._mtk_pad_em is not None:
-            return width + 2 * _em_px(cell, self._mtk_pad_em)
-        return width / max(1 - 2 * cell.PAD, 0.1)
+        sides = self._mtk_side_em("left"), self._mtk_side_em("right")
+        given = [em for em in sides if em is not None]
+        # a side without a set padding takes a fraction of the cell width
+        rest = max(1 - (2 - len(given)) * cell.PAD, 0.1)
+        return (width + sum(_em_px(cell, em) for em in given)) / rest
 
     def _mtk_unpadded(self, width: float) -> float:
         """Return the width a cell of `width` leaves for its text; may be negative."""
@@ -544,14 +568,16 @@ def _blume_classes() -> tuple[type, type]:
             self.stale = True
 
         def _get_horizontal_pad(self) -> float:
-            if self._mtk_pad_em is not None:
-                return _em_px(self, self._mtk_pad_em)
+            # blume adds it twice to the text width
+            return (self._mtk_pad_px("left") + self._mtk_pad_px("right")) / 2
+
+        def _mtk_pad_px(self, side: str, renderer=None) -> float:
+            em = self._mtk_side_em(side)
+            if em is not None:
+                return _em_px(self, em)
             if self._mtk_pad is None:
                 return super()._get_horizontal_pad()
             return self._mtk_pad * self.get_window_extent().width
-
-        def _mtk_pad_px(self, renderer=None) -> float:
-            return self._get_horizontal_pad()
 
         def get_required_dimensions(self, renderer) -> tuple[float, float]:
             """Return the cell width and height its text needs, in table units.
@@ -581,17 +607,18 @@ def _blume_classes() -> tuple[type, type]:
             return self._mtk_padded(width + self._mtk_shift())
 
         def _mtk_padded(self, width: float) -> float:
-            if self._mtk_pad_em is not None:
-                return width + 2 * _em_px(self, self._mtk_pad_em)
             if self._mtk_pad is not None:
-                return width / max(1 - 2 * self._mtk_pad, 0.1)
-            return width + 2 * super()._get_horizontal_pad()
+                # `PAD` was set: a fraction of the width, as in matplotlib
+                return super()._mtk_padded(width)
+            return width + self._mtk_pad_px("left") + self._mtk_pad_px("right")
 
         def _set_text_position(self, renderer) -> None:
             x0, y0, width, height = self.get_window_extent(renderer).bounds
             ha = self._text.get_horizontalalignment()
-            pad = self._get_horizontal_pad()
-            x = {"left": x0 + pad, "center": x0 + width / 2}.get(ha, x0 + width - pad)
+            x = {
+                "left": x0 + self._mtk_pad_px("left"),
+                "center": x0 + width / 2 + self._mtk_centre_shift(),
+            }.get(ha, x0 + width - self._mtk_pad_px("right"))
             self._text.set_position((x, y0 + height / 2))
             _align_vertically(self, renderer)
 
