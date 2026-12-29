@@ -110,6 +110,34 @@ def mark_small(cell):
 t.loc["Bread":"Tea", "2026"].map(mark_small, pass_cell=True)
 ```
 
+## Long texts
+
+`set` has three ways to fit a long text, in any row or column:
+
+```python
+t.header[:].set(rotation=90)  # turn it: the row grows
+t.labels[:].set(wrap=True)  # break it at the column width: the row grows
+t.labels[:].set(max_lines=1)  # cut it, with an ellipsis
+```
+
+## Your own theme
+
+A `Theme` keeps a look for every table. Its `style` function gets the drawn table;
+rows can still be inserted afterwards.
+
+```python
+def style(t):
+    t.header[:].set(facecolor="#4a7ab5", color="white", fontweight="bold")
+
+
+blue = mtk.Theme(fontsize=11, format_numbers=True, align_by_type=True, style=style)
+mtk.register_theme("blue", blue)
+t = mtk.table(sales, theme="blue")
+```
+
+[mpl-brandpacker](https://github.com/saemeon/mpl-brandpacker) packs such a theme
+into a company's own `pyplot`.
+
 ## Headers and row labels
 
 - Header styles are presets (`booktabs`, `boxed`, `grouped`) or your own

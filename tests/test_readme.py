@@ -18,7 +18,7 @@ README = ROOT / "README.md"
 )
 def test_readme_code_runs():
     blocks = re.findall(r"```python\n(.*?)```", README.read_text(), re.S)
-    assert len(blocks) == 3
+    assert len(blocks) == 5
     namespace: dict = {"__name__": "__main__"}
     try:
         for block in blocks:
