@@ -96,7 +96,7 @@ Effort: S (under a day), M (1–3 days), L (a week or more). "Gallery only" mean
 | 16 | Zebra option | Gallery shows it. An option is not needed: `t.rows[::2].set(facecolor=...)` is the engine's point. | gallery | — | yes |
 | 17 | Hyperlinks | Document `set(url=)` in `Selection.set`. | docs | S | no |
 | 18 | Formatter library (percent, signed, SI, compact, duration) | Out of scope as a library; Python formats and callables do it. A gallery example "formats" with callables (signed, SI, tick/cross) is enough. | gallery | S | yes |
-| 19 | Sorting, interactivity, HTML export | Out of scope for a matplotlib figure. Export is the ROADMAP topic "Other table outputs". | out of scope | — | — |
+| 19 | Sorting, interactivity, HTML export | Out of scope for a matplotlib figure. Exports were dropped (log 2026-12-29). | out of scope | — | — |
 
 ## 4. Gallery examples worth recreating in our style
 
@@ -137,7 +137,7 @@ Weaker:
 - Ready-made looks: no whole-table themes and no automatic text contrast; plottable (`autoset_fontcolors`, row colours) and gtExtras (8 themes) win on the first result.
 - Fewer ready chart types in cells than gtExtras (donut, rating, dumbbell, interval, distribution), though `Table.plot` takes any function.
 - Long tables: no pagination or split.
-- Output is a figure only; no HTML, LaTeX or Word export (planned topic).
+- Output is a figure only; no HTML, LaTeX or Word export (dropped, log 2026-12-29).
 
 ## 6. URLs read (by the survey's two researchers and this worker)
 

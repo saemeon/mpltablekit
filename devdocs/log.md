@@ -526,3 +526,6 @@ Owner: fix the false warning in the package, not in the caller. A downstream pac
 
 ## [2026-12-21] done | 0.3.1 released
 Owner pushed `e5b48fa` and published the GitHub release `v0.3.1`. CI and the publish run passed. The PyPI install draws a table on Python 3.11 and 3.14, and refuses matplotlib 3.9.
+
+## [2026-12-29] decision | No table exports in mpltablekit
+Owner: dropped. No `Table.to_...()` methods, no `export` extra and no public table description made for exports; replaces "Other table outputs: scope" (2026-12-18) and "Table exporters live in mplbridge" (2026-12-19). Why: layers and the selection transform have no direct match in HTML or Excel, `savefig` keeps the exact look, and pandas Styler and great_tables write styled HTML or Excel. The roadmap topic is removed. What chartir would need to read a table is in mplbridge, `devdocs/design-tables.md`; its table writers (HTML, Excel and others) already exist there and are not affected. Revisit when someone needs a styled Excel file of a table.
