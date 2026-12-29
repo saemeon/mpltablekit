@@ -606,3 +606,6 @@ Six compared nested lists with `pytest.approx`, which pytest 9.2 (2026-10-27) re
 
 ## [2026-12-29] done | 0.6.0 prepared
 Changelog dated; no public name or parameter of 0.5.0 is gone or changed (signatures compared). `uv.lock` holds mplfigurekit 0.2.0 from PyPI. Checks: 2039 tests; 1742 each without blume and plottable on matplotlib 3.10.0 (Python 3.11) and on the newest (Python 3.14); strict docs build; the built wheel draws a table on both. 26 of the 115 gallery figures of 0.5.0 differ: 24 by a few pixels at rule ends, 2 by the layout of tables with footnotes. Left for the owner: push `main`, then the GitHub release `v0.6.0`.
+
+## [2026-12-29] done | 0.6.0 released
+Owner pushed `70a5c8f` and published the GitHub release `v0.6.0`. CI (Test, Checks, Docs) and the publish run passed. The PyPI install draws a table on Python 3.11 with matplotlib 3.10.0 and on 3.14 with 3.11.2, both with mplfigurekit 0.2.0.
