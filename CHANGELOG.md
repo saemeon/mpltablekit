@@ -20,6 +20,8 @@ Before 1.0, a minor release can break the API.
 - A text of the frame has its place after the first draw or layout, not at once.
 - `loc` alone decides the place of a frame text; `ha` and `va` among its text properties
   no longer move it.
+- `set` warns if `edgecolor`, `linewidth` or `linestyle` draws nothing because the edges
+  of all selected cells are hidden, as with a header style.
 - `color("auto")` also sets the row labels and header cells of a selection that has
   body cells.
 

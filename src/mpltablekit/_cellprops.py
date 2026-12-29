@@ -30,6 +30,8 @@ if TYPE_CHECKING:
 PATCH_KEYS = frozenset(
     {"facecolor", "edgecolor", "linewidth", "linestyle", "fill", "hatch", "antialiased"}
 )
+#: Keys of the edges of a cell, which `visible_edges` shows or hides.
+EDGE_KEYS = frozenset({"edgecolor", "linewidth", "linestyle"})
 #: Keys set as attributes of the cell.
 CELL_ATTRS = frozenset({"visible_edges", "pad"})
 #: Keys of the text of a cell (`_celltext.CellText`) that a plain Text lacks.
@@ -80,7 +82,8 @@ def apply(
     """Set `props` on every cell of `sel`; see `Selection.set`."""
     if na_action not in ("ignore", None):
         raise ValueError(f"na_action {na_action!r}: use 'ignore' or None")
-    _, text_props, _ = split(props)  # refuse an unknown key before anything is set
+    # refuse an unknown key before anything is set
+    cell_props, text_props, _ = split(props)
     # the cells that change: with "ignore", those with a value
     changed = _with_value(sel) if na_action == "ignore" and sel.positions else sel
     if text_props and changed.positions:
@@ -95,6 +98,8 @@ def apply(
     if funcs:
         # the whole selection: its body cells decide which cells a callable sees
         _apply_callables(sel, funcs, na_action, pass_cell)
+    if cell_props.keys() & EDGE_KEYS:
+        _warn_hidden_edges(changed, cell_props)
 
 
 def _with_value(sel: Selection) -> Selection:
@@ -242,6 +247,26 @@ def _warn_auto_fontsize(table: Table) -> None:
     msg = (
         "the table sizes its font automatically, which overwrites a cell's font "
         "size at each draw; pass fontsize= to mtk.table for a fixed size"
+    )
+    # apply <- Selection.set <- the caller
+    warnings.warn(msg, UserWarning, stacklevel=4)
+
+
+def _warn_hidden_edges(sel: Selection, cell_props: dict[str, Any]) -> None:
+    """Warn if an edge property draws nothing, since no cell has a visible edge."""
+    width, color = cell_props.get("linewidth"), cell_props.get("edgecolor")
+    if width == 0 or (isinstance(color, str) and color.lower() == "none"):
+        return
+    table = sel.get_table()
+    if not sel.positions or isinstance(table.backend, PlottableBackend):
+        return
+    if any(table.backend.cell(*position).visible_edges for position in sel.positions):
+        return
+    keys = ", ".join(sorted(EDGE_KEYS & cell_props.keys()))
+    msg = (
+        f"{keys} draws nothing: the edges of these cells are hidden, as a header "
+        'style does; also pass visible_edges="closed" to show them, or use '
+        "outline() for a border around the selection"
     )
     # apply <- Selection.set <- the caller
     warnings.warn(msg, UserWarning, stacklevel=4)

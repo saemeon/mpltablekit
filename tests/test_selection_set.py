@@ -341,3 +341,45 @@ def test_plottable_refuses_layout_keys(wrapped, key):
     value = {"height": 2, "va": "top", "pad": 0.1, "visible_edges": "B"}[key]
     with pytest.raises(NotImplementedError, match="plottable"):
         t.iloc[0, 0].set(**{key: value})
+
+
+def _styled_table():
+    # a header style hides the edges of all cells
+    _, ax = plt.subplots()
+    data = pd.DataFrame({"a": [1, 2], "b": [3, 4]})
+    return mtk.table(data, ax=ax, header=mtk.HeaderStyle())
+
+
+@pytest.mark.parametrize(
+    "props", [{"edgecolor": "red"}, {"lw": 1}, {"ec": lambda value: "red"}]
+)
+def test_an_edge_property_warns_if_all_edges_are_hidden(props):
+    t = _styled_table()
+    with pytest.warns(UserWarning, match='visible_edges="closed"') as record:
+        t.loc[:, :].set(**props)
+    assert len(record) == 1
+    assert record[0].filename == __file__
+
+
+@pytest.mark.parametrize(
+    "props",
+    [
+        {"edgecolor": "red", "visible_edges": "closed"},
+        {"edgecolor": "none"},
+        {"linewidth": 0},
+        {"facecolor": "red"},
+    ],
+)
+def test_no_warning_if_the_edges_show_or_none_are_asked_for(props):
+    t = _styled_table()
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        t.loc[:, :].set(**props)
+
+
+def test_no_warning_if_some_cells_have_edges():
+    t = _styled_table()
+    t.loc[0, "a"].set(visible_edges="B")
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        t.loc[:, :].set(linewidth=0.5)

@@ -585,3 +585,6 @@ matplotlib's default cap, "projecting", added half the line width at each end; t
 
 ## [2026-12-29] done | No light line between filled cells
 Two cells gave their common edge as 351.49999999999994 and 351.5 pixels, and snapping took them apart. The fills round their corners to a millionth of a pixel. It was not rare: 2 of 35 tables with random column widths showed it.
+
+## [2026-12-29] decision | An edge property on hidden edges warns, and does not show them
+A header style hides the edges of all cells, so `set(edgecolor=...)` drew nothing and said nothing. Showing them would change the pictures of code that sets, e.g., `linewidth` on a whole styled table, and overrule an explicit `visible_edges=""`. The warning names both ways out: `visible_edges="closed"` and `outline`.
