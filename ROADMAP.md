@@ -26,6 +26,3 @@ Owner (2026-12-18): one short path from a plain DataFrame to a finished-looking 
 
 ### First release (0.1)
 Goal (owner, 2026-12-18): a first release as fast as possible; minor releases may still break the API. The general-purpose table pieces live here. Decided: a table object built in steps, with `make_table` as a thin wrapper; keep the matplotlib, blume and plottable back ends; 0.1 holds all modules below. The gallery gets one section per module, each showing several configurations and use cases. Interface (owner, 2026-12-18): flat, everything public at the top level with clean names (e.g. `mtk.booktabs`, `mtk.expand_periods`), for discoverability; modules stay internal; the end goal, refactoring towards it is allowed. Design: `devdocs/design-table-object.md` (approved 2026-12-18); layers: `devdocs/brainstorm-layers.md` (accepted 2026-12-18). Name then: mpltablelayers (now mpltablekit), tagline "Tables for matplotlib, built from layers".
-
-### Release
-- [ ] Move the packages that use `mpltablelayers` to `mpltablekit` right after 0.3.0. The old project is deleted from PyPI (2026-12-21), so their dependency no longer resolves; only an existing lock file still installs it.

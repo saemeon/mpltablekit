@@ -558,3 +558,6 @@ Changelog dated. No public name or parameter of 0.3.1 is gone or moved (signatur
 
 ## [2026-12-29] done | 0.4.0 released
 Owner pushed `0d21c95` and published the GitHub release `v0.4.0`. CI (Test with the new matplotlib job, Checks, Docs) and the publish run passed. The PyPI install draws tables on Python 3.11 and 3.14 (matplotlib 3.11.2).
+
+## [2026-12-29] done | No package depends on mpltablelayers any more
+The one package that did moved to mpltablekit on 2026-12-21, and no `pyproject.toml` in the owner's repos names the old package. Its table and export tests also pass with 0.4.0 (832 passed with 0.3.1 and with 0.4.0).
