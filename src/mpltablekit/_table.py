@@ -32,6 +32,9 @@ if TYPE_CHECKING:
 
 __all__ = ["Table", "table"]
 
+#: Which columns can take the width that is left over.
+SpareWidth = Literal["columns", "labels", "wrapped"]
+
 #: Break rules of a header that `table` expands, if `breaks` is not given.
 DEFAULT_BREAKS: tuple[BreakRule, ...] = (_rules.frequency, _rules.empty_labels)
 
@@ -494,7 +497,7 @@ def table(
     na_rep: str | None = None,
     label_width: float | None = None,
     min_col_width: float | None = None,
-    spare_width: Literal["columns", "labels", "wrapped"] = "columns",
+    spare_width: SpareWidth | Sequence[SpareWidth] = "columns",
     backend: str = "matplotlib",
     theme: str | Theme | None = None,
     **kwargs,
@@ -547,15 +550,16 @@ def table(
         Least width of each data column, in em, as far as the box has room. A
         column with a set width keeps it. Only for `spare_width` "labels" and
         "wrapped": "columns" gives short columns all it can. If None, no least width.
-    spare_width : {"columns", "labels", "wrapped"}
+    spare_width : {"columns", "labels", "wrapped"} or sequence of these
         Which columns get the width of the box that is left over. "columns": the
         data columns, so that they are equally wide where their texts allow it.
         "labels": the last row-label column; each data column is as wide as its
         texts. "wrapped": the columns with a wrapped text (``set(wrap=True)``), in
         equal parts. With "labels" and "wrapped", a wrapped text first gets the
         width it needs to stay on one line, as far as there is room, and an empty
-        column is as wide as the average data column. Without a label column or a
-        wrapped text to take the width, as "columns".
+        column is as wide as the average data column. In a sequence, the first
+        one that the table has counts: ``["wrapped", "labels"]`` takes the wrapped
+        texts if there are any, else the row labels. If it has none, as "columns".
     backend : {"matplotlib", "blume"}
         Table class that draws: matplotlib's or blume's (a fork of it with its own
         auto font size and text padding; needs the blume package).
@@ -636,9 +640,11 @@ def table(
         header = boxed
     if backend not in _BACKENDS:
         raise ValueError(f"backend {backend!r}: use 'matplotlib' or 'blume'")
-    if spare_width not in _sizes.SPARE_WIDTHS:
+    kinds = (spare_width,) if isinstance(spare_width, str) else tuple(spare_width)
+    if not kinds or any(kind not in _sizes.SPARE_WIDTHS for kind in kinds):
         options = ", ".join(map(repr, _sizes.SPARE_WIDTHS))
-        raise ValueError(f"spare_width {spare_width!r}: use one of {options}")
+        msg = f"spare_width {spare_width!r}: use {options} or a sequence of these"
+        raise ValueError(msg)
     if min_col_width is not None and min_col_width < 0:
         raise ValueError(f"min_col_width {min_col_width!r}: a width in em, from 0")
     build = _Build(
@@ -653,7 +659,7 @@ def table(
         na_rep=na_rep,
         label_width=label_width,
         min_col_width=min_col_width or 0.0,
-        spare_width=spare_width,
+        spare_width=kinds,
         backend=backend,
         theme=applied,
         align={
@@ -688,7 +694,7 @@ class _Build:
     na_rep: str
     label_width: float | None
     min_col_width: float
-    spare_width: str
+    spare_width: tuple[str, ...]
     backend: str
     theme: Theme
     # which alignments the theme sets: body, header, labels

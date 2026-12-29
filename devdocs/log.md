@@ -567,3 +567,7 @@ Owner: the rule for who gets the width that is left over belongs here, not in a 
 
 ## [2026-12-29] done | 0.5.0 prepared
 Changelog dated; only additions to the public interface. Checks: 1886 tests; 1644 each on matplotlib 3.10.0 (Python 3.11) and on the newest (Python 3.14); strict docs build; the 114 gallery figures of 0.4.0 are pixel-identical. Left for the owner: push `main`, then the GitHub release `v0.5.0`.
+
+## [2026-12-29] decision | `spare_width` takes a list
+Owner: the versions should combine, e.g. the wrapped texts if there are any, else the row labels. A sequence, tried in order, as matplotlib's font families: `["wrapped", "labels"]`. Not taken: a string such as "wrapped|labels", which needs a syntax of its own. The choice is made at each layout, so it follows a text that wraps later. In 0.5.0, before its release.
+Checks: 1891 tests; 1649 each on matplotlib 3.10.0 and the newest; strict docs build; the 114 gallery figures of 0.4.0 are pixel-identical.

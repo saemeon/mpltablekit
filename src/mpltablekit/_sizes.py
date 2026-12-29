@@ -47,8 +47,9 @@ class Sizes:
     min_col_width : float
         Least width of a data column, in em, as far as there is room. Not read
         for "columns", which makes the narrowest column as wide as it can be.
-    spare_width : {"columns", "labels", "wrapped"}
-        Which columns get the width that is left over, as in `table`.
+    spare_width : tuple of {"columns", "labels", "wrapped"}
+        Which columns get the width that is left over, as in `table`: the first
+        kind that the table has.
     spans : list
         Header labels over several columns: drawn row, first and last drawn
         column, and the text over them (None for the text of the first cell).
@@ -93,7 +94,7 @@ class Sizes:
     label_space: float = 0.0
     empty_cols: tuple[int, ...] = ()
     min_col_width: float = 0.0
-    spare_width: str = "columns"
+    spare_width: tuple[str, ...] = ("columns",)
     spans: list[tuple[int, int, int, Any]] = dataclasses.field(default_factory=list)
     names: dict[int, str] = dataclasses.field(default_factory=dict)
     overflow: str | None = None
@@ -250,7 +251,7 @@ def _content_widths(
 ) -> dict[int, float] | None:
     """Return the widths of columns that fit their texts, in pixels.
 
-    For "labels" and "wrapped" of `Sizes.spare_width`: each column gets what its
+    For "labels" and "wrapped" in `Sizes.spare_width`: each column gets what its
     texts need; a header label over several columns widens them only if it needs
     more than all of them. The width left over goes, in this order, to data
     columns below `Sizes.min_col_width` and to the empty columns, to wrapped
@@ -264,10 +265,11 @@ def _content_widths(
     n_rows = 1 + max(row for row, _ in cells)
     cols = range(1 + max(col for _, col in cells))
     wrapped = [col for col in cols if _wraps(cells, col, n_rows)]
-    takers = {"labels": sizes.label_cols[-1:], "wrapped": wrapped}
-    if not takers.get(sizes.spare_width):
+    takers = {"labels": sizes.label_cols[-1:], "wrapped": wrapped, "columns": cols}
+    kind = next((kind for kind in sizes.spare_width if takers[kind]), "columns")
+    if kind == "columns":
         return None
-    takes = [col for col in takers[sizes.spare_width] if col not in sizes.cols]
+    takes = [col for col in takers[kind] if col not in sizes.cols]
     spanning = {(row, first) for row, first, _, text in sizes.spans if text is None}
 
     def need(col: int, *, full: bool = False) -> float:

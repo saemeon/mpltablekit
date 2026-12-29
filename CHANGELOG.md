@@ -20,7 +20,8 @@ runs without changes, and its tables look the same.
   the rest to the row labels; "wrapped" gives the rest to the columns with a wrapped
   text. With "labels" and "wrapped", a wrapped text breaks only if it has no room
   on one line, and a header label over several columns widens them if it needs more
-  than all of them.
+  than all of them. In a list, the first one that the table has counts:
+  `["wrapped", "labels"]` takes the wrapped texts if there are any, else the labels.
 - `table(min_col_width=...)`: with "labels" and "wrapped", a least width for the data
   columns, in em, as far as there is room.
 

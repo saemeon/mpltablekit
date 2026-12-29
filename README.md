@@ -126,7 +126,8 @@ t.labels[:].set(max_lines=1)  # cut it, with an ellipsis
 ```
 
 `mtk.table(sales, spare_width="wrapped")` gives the width that is left over to the
-wrapped texts; `spare_width="labels"` gives it to the row labels.
+wrapped texts; `spare_width="labels"` gives it to the row labels, and
+`spare_width=["wrapped", "labels"]` to the row labels if no text wraps.
 
 ## Your own theme
 

@@ -179,6 +179,28 @@ def test_wrapped_without_a_wrapped_text_is_columns(draw):
     assert _widths(draw(spare_width="wrapped")) == _widths(draw())
 
 
+@pytest.mark.parametrize("wrap", [True, False])
+def test_the_first_of_a_list_that_the_table_has_counts(draw, wrap):
+    def widths(spare_width):
+        style = _wrap_note if wrap else None
+        return _widths(draw(REMARK, style, spare_width=spare_width))
+
+    assert widths("wrapped") != widths("labels")
+    expected = "wrapped" if wrap else "labels"
+    assert widths(["wrapped", "labels"]) == widths(expected)
+    assert widths(["labels", "wrapped"]) == widths("labels")
+    assert widths(["columns", "labels"]) == widths("columns")
+
+
+def test_a_list_follows_a_text_that_wraps_later(draw):
+    t = draw(REMARK, spare_width=["wrapped", "labels"])
+    before = _widths(t)
+    _wrap_note(t)
+    t.artist.get_figure().canvas.draw()
+    assert _widths(t)[0] < before[0] - 50
+    assert _widths(t)[3] > before[3] + 50
+
+
 @pytest.mark.parametrize("spare_width", ["labels", "wrapped"])
 def test_a_table_that_does_not_fit_warns(draw, spare_width):
     t = draw(DATA.assign(note=["W" * 60, "x"]), _wrap_note, spare_width=spare_width)
@@ -215,7 +237,12 @@ def test_blume_tables_take_them_too(draw):
 
 @pytest.mark.parametrize(
     ("kwargs", "match"),
-    [({"spare_width": "rows"}, "spare_width 'rows'"), ({"min_col_width": -1}, "-1")],
+    [
+        ({"spare_width": "rows"}, "spare_width 'rows'"),
+        ({"spare_width": ["labels", "rows"]}, "'rows'"),
+        ({"spare_width": []}, "spare_width"),
+        ({"min_col_width": -1}, "-1"),
+    ],
 )
 def test_other_values_are_refused(kwargs, match):
     with pytest.raises(ValueError, match=match):
