@@ -8,6 +8,13 @@ Before 1.0, a minor release can break the API.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-29
+
+Themes of your own and two new built-in ones, texts that wrap or turn in their
+cells, bars beside the numbers, one colour scale for several verbs, four more
+charts for cells, and subtitles and captions. Code written for 0.3 runs without
+changes; three points under "Changed" can alter the look of a table.
+
 ### Added
 
 - `Theme`: a theme of your own for `table(theme=...)`, with header and row
@@ -658,7 +665,8 @@ First release.
 - `Table.loc[:, col]` and `Table.plot(col, ...)` work on a table whose rows
   have a MultiIndex; before, pandas 3 raised `InvalidIndexError`.
 
-[Unreleased]: https://github.com/saemeon/mpltablekit/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/saemeon/mpltablekit/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/saemeon/mpltablekit/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/saemeon/mpltablekit/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/saemeon/mpltablekit/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/saemeon/mpltablekit/compare/v0.1.1...v0.2.0

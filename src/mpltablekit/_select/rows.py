@@ -308,26 +308,26 @@ class RowStyle:
         (``fontweight``, ``ha``, ``va``, ...) reach the title text, which spans
         the full width; cell keys (``facecolor``, ``pad``, ...) and ``height``
         reach the title rows. Titles are flush left by default.
+    empty_row_height : float
+        Height of an empty row, as a multiple of the height of a body row.
+    label_space : float
+        Extra width of the last label column, in em, added to the width its texts
+        need at each draw. Not added to a label column of a set width.
     group_props : dict or None
         Properties of the outer labels in the "columns" mode, as `Selection.set`
         takes them, e.g. ``{"rotation": 90}`` or ``{"va": "top"}``. If given, each
         outer label stands over all rows of its group, in their middle, and
         the rows grow to fit a turned label. If None, it stands in the first row
         of its group.
-    empty_row_height : float
-        Height of an empty row, as a multiple of the height of a body row.
-    label_space : float
-        Extra width of the last label column, in em, added to the width its texts
-        need at each draw. Not added to a label column of a set width.
     """
 
     mode: Literal["indent", "titles", "columns"] = "indent"
     indent: float = 1.0
     parent_bold: bool = False
     title_props: dict[str, Any] = dataclasses.field(default_factory=dict)
-    group_props: dict[str, Any] | None = None
     empty_row_height: float = 1.0
     label_space: float = 0.0
+    group_props: dict[str, Any] | None = None
 
 
 indent = RowStyle()
