@@ -229,12 +229,11 @@ def color(
     >>> t.body.heat("Blues").color("auto")
     """
     if isinstance(value, str) and value == "auto":
+        # cell by cell: a function given to `set` skips the labels beside body cells
         colors = _readable_colors(selection)
-        return selection.set(
-            color=lambda cell: colors[cell.positions[0]],
-            na_action=na_action,
-            pass_cell=True,
-        )
+        for cell in selection.split("cell"):
+            cell.set(color=colors[cell.positions[0]], na_action=na_action)
+        return selection
     return _set(selection, "color", value, lambda c: c, na_action, pass_cell)
 
 

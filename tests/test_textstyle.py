@@ -198,3 +198,21 @@ def test_function_gets_the_cell_with_pass_cell(t):
 def test_mapping_is_looked_up_by_value_with_pass_cell(t):
     t.loc[:, "Status"].bold({"Late": True}, pass_cell=True)
     assert _weights(t, 1) == ["bold", "normal", "normal", "normal"]
+
+
+def test_auto_colour_reaches_the_row_labels_beside_body_cells():
+    fig, ax = plt.subplots()
+    t = mtk.table(pd.DataFrame({"a": [1.0, 2.0]}, index=["x", "y"]), ax=ax)
+    t.cells[1, :].set(facecolor="k").color("auto")
+    texts = [t._shown_text(1, col) for col in (0, 1)]
+    assert [text.get_color() for text in texts] == ["white", "white"]
+    plt.close(fig)
+
+
+def test_auto_colour_ignores_cells_without_a_value():
+    fig, ax = plt.subplots()
+    t = mtk.table(pd.DataFrame({"a": [None, 2.0]}, index=["x", "y"]), ax=ax)
+    t.body.set(facecolor="k", color="red").color("auto", na_action="ignore")
+    texts = [t._shown_text(row, 1) for row in (1, 2)]
+    assert [text.get_color() for text in texts] == ["red", "white"]
+    plt.close(fig)
