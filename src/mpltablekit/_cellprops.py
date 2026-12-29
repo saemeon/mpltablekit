@@ -286,6 +286,8 @@ class SpanText:
         if sizes is not None and len(rows) == 1:
             # its lines count for the height of its row
             sizes.span_texts.setdefault(rows[0], []).append((text, tuple(cols)))
+        elif sizes is not None:
+            sizes.block_texts.append((text, tuple(rows), tuple(cols)))
         backend.on_layout(self.update)
         self.update()
 

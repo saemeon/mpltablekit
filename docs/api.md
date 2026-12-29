@@ -123,6 +123,8 @@ Long texts have three ways to fit: `t.header[:].set(rotation=90)` turns them and
 
 A plain verb returns the selection, so verbs chain: `t.loc[...].shade().outline()`.
 
+`heat`, `data_bars` and `icons` share a colour scale if they get the same `cmap` and `norm`, also in several tables. The layer group of each holds the scale for a colorbar: `fig.colorbar(t.layers["heat"][-1].mappable, ax=ax)`.
+
 ```{eval-rst}
 .. autofunction:: heat
 .. autofunction:: data_bars
@@ -228,6 +230,8 @@ The presets are `HeaderStyle` values; fields that are not named have their defau
 .. autoclass:: RowLayout
    :members: from_frame
 ```
+
+With `label_columns`, `group_props` puts each outer label over all rows of its group: `RowStyle("columns", group_props={"rotation": 90})` turns it.
 
 The presets are `RowStyle` values; fields that are not named have their default.
 

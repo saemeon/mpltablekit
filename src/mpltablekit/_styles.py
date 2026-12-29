@@ -232,10 +232,25 @@ def _label_texts(parts: Parts) -> list[list[str]]:
     if style is None or style.mode != "columns":
         return [[label] + [""] * (n_cols - 1) for label in parts.rows.labels]
     texts = [[""] * n_cols for _ in parts.paths]
+    over_rows = {(level, first) for level, first, _, _ in _groups(parts)}
     # an outer label stands once, in the first row of its run, as in a pivot table
     for level, first, _last, label in _runs(parts):
-        texts[first][level] = label
+        texts[first][level] = "" if (level, first) in over_rows else label
     return texts
+
+
+def _groups(parts: Parts) -> list[tuple[int, int, int, str]]:
+    """Return the runs whose label stands over their rows (`RowStyle.group_props`)."""
+    style = parts.row_style
+    if style is None or style.mode != "columns" or style.group_props is None:
+        return []
+    groups = [
+        run
+        for run in _runs(parts)
+        # a row that ends at this level has no rows below it to stand beside
+        if any(len(path) > run[0] + 1 for path in parts.paths[run[1] : run[2] + 1])
+    ]
+    return groups
 
 
 def _runs(parts: Parts) -> list[tuple[int, int, int, str]]:
@@ -460,6 +475,14 @@ def _draw_rows(t: _table.Table, parts: Parts) -> list[Artist]:
             # a first-level row of its own gets the title look of its text only
             label.set(**text_props)
 
+    for level, first, last, label in _groups(parts):
+        sel = t.cells[spec.drawn_row(first) : spec.drawn_row(last) + 1, level]
+        artists.append(_span_text(t, label, sel, gid="mtk-group-text"))
+        _open_inner_edges(t, sel)
+        props = style.group_props or {}
+        # a level label lines up with the labels that have no group
+        sel.set(**{"ha": "center" if props.get("rotation") else "left", **props})
+
     titles = zip(
         spec.title_rows(), _drawn_titles(parts), _title_flags(parts), strict=True
     )
@@ -480,6 +503,24 @@ def _draw_rows(t: _table.Table, parts: Parts) -> list[Artist]:
     if style.label_space:
         _widen_labels(t, style.label_space)
     return artists
+
+
+def _open_inner_edges(t: _table.Table, sel: Any) -> None:
+    """Hide the edges between the cells of a column, which cross a text over them."""
+    rows = sel.rows
+    for row in rows:
+        cell = t.backend.cell(row, sel.cols[0])
+        edges = getattr(cell, "visible_edges", "")
+        edges = {
+            "closed": "BRTL",
+            "open": "",
+            "horizontal": "BT",
+            "vertical": "RL",
+        }.get(edges, edges)
+        hidden = ("T" if row != rows[0] else "") + ("B" if row != rows[-1] else "")
+        kept = "".join(edge for edge in edges if edge not in hidden)
+        if kept != edges:
+            t.cells[row, sel.cols[0]].set(visible_edges=kept)
 
 
 def _draw_plain_rows(t: _table.Table, parts: Parts) -> list[Artist]:

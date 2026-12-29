@@ -11,6 +11,7 @@ Data bars, icons, arrows, ratings and status
 # %%
 import matplotlib.pyplot as plt
 import pandas as pd
+from matplotlib.colors import Normalize
 
 import mpltablekit as mtk
 
@@ -33,6 +34,49 @@ t.loc[:, "Win %"].icons(
     [35, 50], ["●", "●", "●"], colors=["#c0504d", "0.75", "#4a7ab5"]
 )
 t.loc[:, "Change"].delta_arrows()
+
+_ = plt.tight_layout()
+
+# %%
+# Bars beside the numbers
+# -----------------------
+# With ``in_layout=True`` the bar stands beside the number and the column makes
+# room for both. ``width`` sets the length of the scale, in points.
+
+fig, ax = plt.subplots(figsize=(6, 4.2))
+ax.axis("off")
+t = mtk.table(league[["Points", "Goal diff"]], ax=ax, theme="report", fontsize=11)
+t.loc[:, "Points"].data_bars(in_layout=True, width=70, color="#a9c0dd")
+t.loc[:, "Goal diff"].data_bars(in_layout=True, width=70, color="#a9c0dd")
+
+_ = plt.tight_layout()
+
+# %%
+# One colour scale for several marks
+# ----------------------------------
+# ``heat``, ``data_bars`` and ``icons`` take a colormap and a ``norm``. With the
+# same two, a colour means the same value everywhere, and one colorbar explains
+# them all. The scale of a verb is the ``mappable`` of its layer group.
+
+visitors = pd.DataFrame(
+    {
+        "Spring": [82, 64, 35, 58, 21],
+        "Summer": [91, 70, 48, 44, 30],
+        "Year": [87, 66, 41, 52, 26],
+        "Target": [84, 71, 45, 60, 33],
+    },
+    index=["Library", "Pool", "Museum", "Theatre", "Archive"],
+)
+scale = {"cmap": "YlGnBu", "norm": Normalize(0, 125)}
+
+fig, ax = plt.subplots(figsize=(6.6, 4.2))
+ax.axis("off")
+t = mtk.table(visitors, ax=ax, theme="report", fontsize=11)
+t.loc[:, ["Spring", "Summer"]].heat(**scale)
+t.loc[:, "Year"].data_bars(in_layout=True, **scale)
+t.loc[:, "Target"].icons([50], ["○", "●"], in_layout=True, **scale)
+bar = fig.colorbar(t.layers["heat"][-1].mappable, ax=ax, shrink=0.6)
+bar.set_label("Visitors, thousand")
 
 _ = plt.tight_layout()
 

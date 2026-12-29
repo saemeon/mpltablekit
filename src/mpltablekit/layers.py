@@ -994,7 +994,8 @@ class LayerGroup(Layer):
     Attributes
     ----------
     mappable : matplotlib.cm.ScalarMappable or None
-        Colour scale of the group, for ``Figure.colorbar``; set by `heat`.
+        Colour scale of the group, for ``Figure.colorbar``; set by `heat`, and by
+        `data_bars` and `icons` with a colormap or a norm.
 
     Examples
     --------
@@ -1932,7 +1933,10 @@ def heat(
     cmap : str or matplotlib.colors.Colormap or None
         Colormap. If None, ``rcParams["image.cmap"]``.
     norm : matplotlib.colors.Normalize or None
-        Value scale. If None, from the smallest to the largest value of each group.
+        Value scale. Give the same one to `heat`, `data_bars` and `icons`, or to
+        several tables, to share a scale; limits that it does not have are set
+        from the first selection. If None, from the smallest to the largest value
+        of each group.
     by : {"all", "row", "column"}
         Groups that get their own scale; only with ``norm=None``.
     colorbar : bool or dict
@@ -1971,6 +1975,9 @@ def heat(
     norms: dict[Any, Normalize] = {}
     for key in dict.fromkeys(keys):
         if norm is not None:
+            if len(values.dropna()):
+                # a norm without limits takes them here, as in matplotlib
+                norm.autoscale_None(values.dropna())
             norms[key] = norm
         else:
             group = values[[k == key for k in keys]].dropna()

@@ -17,6 +17,13 @@ Before 1.0, a minor release can break the API.
   "report" as an object, and `register_theme` gives a theme a name.
 - `set(max_lines=n)` cuts a text at the width of its cells after `n` lines, with
   an ellipsis.
+- `data_bars(in_layout=True)` draws each bar beside its number, not under it, and
+  the column makes room for both; `loc` and `width` place and size the bars.
+- `data_bars` and `icons` take a `cmap` and a `norm`, as `heat` does. The same
+  norm in several verbs or tables gives one colour scale, and the `mappable` of
+  each layer group makes the colorbar.
+- `RowStyle(group_props=...)`: in the "columns" mode, each outer row label over all
+  rows of its group, e.g. turned with `{"rotation": 90}`.
 
 ### Changed
 
@@ -29,6 +36,8 @@ Before 1.0, a minor release can break the API.
 
 ### Fixed
 
+- `heat` with a norm without limits (`Normalize()`) sets them from all its
+  values. Before, they came from the first value alone.
 - The automatic font size no longer shrinks from 10 to 9 points for some row
   labels that fit their column: a rounding error made them look too wide.
 

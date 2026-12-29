@@ -294,7 +294,7 @@ class RowStyle:
         How the levels are drawn. "indent": one label column, each level one indent
         step, titles as the layout gives them. "titles": as "indent", and each label
         of the first level is drawn as a title row. "columns": one label column per
-        level, outer labels as vertical spans, as in a pivot table. "titles" differs
+        level, each outer label once per group, as in a pivot table. "titles" differs
         from "indent" only for a first-level label with a row of its own, e.g.
         ``("A", None)``: its label gets the text properties of `title_props`, and
         the rows below it are one indent step less. An index without such rows
@@ -308,6 +308,12 @@ class RowStyle:
         (``fontweight``, ``ha``, ``va``, ...) reach the title text, which spans
         the full width; cell keys (``facecolor``, ``pad``, ...) and ``height``
         reach the title rows. Titles are flush left by default.
+    group_props : dict or None
+        Properties of the outer labels in the "columns" mode, as `Selection.set`
+        takes them, e.g. ``{"rotation": 90}`` or ``{"va": "top"}``. If given, each
+        outer label stands over all rows of its group, in their middle, and
+        the rows grow to fit a turned label. If None, it stands in the first row
+        of its group.
     empty_row_height : float
         Height of an empty row, as a multiple of the height of a body row.
     label_space : float
@@ -319,6 +325,7 @@ class RowStyle:
     indent: float = 1.0
     parent_bold: bool = False
     title_props: dict[str, Any] = dataclasses.field(default_factory=dict)
+    group_props: dict[str, Any] | None = None
     empty_row_height: float = 1.0
     label_space: float = 0.0
 

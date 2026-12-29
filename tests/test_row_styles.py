@@ -169,3 +169,58 @@ def test_flat_index_draws_plain_labels(draw):
     t, _, ax = draw(mtk.indented_rows, data=data)
     assert [t.artist[r, 0].get_text().get_text() for r in (1, 2)] == ["x", "y"]
     assert _by_gid(ax, "mtk-title-text") == []
+
+
+# ---- outer labels over the rows of their group
+
+
+def _grouped(props, **kwargs):
+    index = pd.MultiIndex.from_tuples(
+        [("A very long group", "a"), ("A very long group", "b"), ("Total", None)]
+    )
+    data = pd.DataFrame({"v": [1.0, 2.0, 3.0]}, index=index)
+    fig, ax = plt.subplots(figsize=(5, 4), dpi=100)
+    ax.axis("off")
+    style = mtk.RowStyle("columns", group_props=props)
+    t = mtk.table(data, ax=ax, rows=style, fontsize=10, **kwargs)
+    fig.canvas.draw()
+    (text,) = [a for a in ax.texts if a.get_gid() == "mtk-group-text"]
+    yield t, text
+    plt.close(fig)
+
+
+@pytest.mark.parametrize("theme", [None, "report"])
+def test_a_turned_group_label_fits_the_rows_of_its_group(theme):
+    for t, text in _grouped({"rotation": 90}, theme=theme):
+        label, group = text.get_window_extent(), t.cells[1:3, 0].get_window_extent()
+        assert text.get_text() == "A very long group"
+        assert group.y0 < label.y0 and label.y1 < group.y1
+        assert group.x0 < label.x0 and label.x1 < group.x1
+        middle = (group.y0 + group.y1) / 2
+        assert (label.y0 + label.y1) / 2 == pytest.approx(middle, abs=1)
+        # both rows grow, the row of its own does not
+        heights = [t.cells[r, 0].get_window_extent().height for r in (1, 2, 3)]
+        assert heights[0] == pytest.approx(heights[1])
+        assert heights[0] > 1.5 * heights[2]
+
+
+def test_a_level_group_label_widens_its_column_and_lines_up_left():
+    for t, text in _grouped({}):
+        group = t.cells[1:3, 0].get_window_extent()
+        assert text.get_window_extent().x1 < group.x1
+        assert text.get_horizontalalignment() == "left"
+        # a row that has no rows below it keeps a plain cell text
+        assert t.artist[3, 0].get_text().get_text() == "Total"
+
+
+def test_no_edge_crosses_a_group_label():
+    for t, _ in _grouped({}):
+        assert t.artist[1, 0].visible_edges == "RTL"
+        assert t.artist[2, 0].visible_edges == "BRL"
+
+
+def test_set_reaches_a_group_label():
+    for t, text in _grouped({"facecolor": "0.9"}):
+        t.cells[2, 0].set(color="red")
+        assert text.get_color() == "red"
+        assert t.cells[1:3, 0].texts == ["A very long group"] * 2

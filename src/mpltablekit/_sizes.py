@@ -51,6 +51,10 @@ class Sizes:
     span_texts : dict
         Drawn row -> texts over several cells of that row, each with its drawn
         columns; their lines count for the height of the row.
+    block_texts : list
+        Texts over cells of several rows, each with its drawn rows and columns.
+        One in a single column counts for the width of the column, and each for
+        the height of its rows together.
     content : dict
         Drawn cell ``(row, col)`` -> the content layers on it (layers in the
         layout), in the order added. Their requests count for the sizes, and the
@@ -78,6 +82,9 @@ class Sizes:
     indent: float | None = None
     span_texts: dict[int, list[tuple[Any, tuple[int, ...]]]] = dataclasses.field(
         default_factory=dict
+    )
+    block_texts: list[tuple[Any, tuple[int, ...], tuple[int, ...]]] = dataclasses.field(
+        default_factory=list
     )
     content: dict[tuple[int, int], list[Any]] = dataclasses.field(default_factory=dict)
     decimals: list[Any] = dataclasses.field(default_factory=list)
@@ -142,6 +149,12 @@ def layout(table: Any, renderer) -> None:
             width = layer.get_required_width(renderer)
             asked[layer_cols[0]] = max(asked.get(layer_cols[0], 0.0), width)
 
+    for text, rows, cols in sizes.block_texts:
+        if len(cols) == 1 and text.get_text() and text.get_visible():
+            extent = text.get_window_extent(renderer).width
+            width = cells[rows[0], cols[0]]._mtk_padded(extent)
+            asked[cols[0]] = max(asked.get(cols[0], 0.0), width)
+
     def need(col: int) -> float:
         return max(required_width(cells, col, n_rows, renderer), asked.get(col, 0.0))
 
@@ -191,6 +204,11 @@ def layout(table: Any, renderer) -> None:
             width = sum(widths[col] for col in layer.selection.cols)
             asked_height = layer.get_required_height(renderer, width)
             heights[layer_rows[0]] = max(heights[layer_rows[0]], asked_height)
+    for text, rows, _ in sizes.block_texts:
+        lack = _block_height(text, renderer) - sum(heights[row] for row in rows)
+        if lack > 0:
+            for row in rows:
+                heights[row] += lack / len(rows)
 
     for (row, col), cell in cells.items():
         cell.set_width(widths[col] / ax.bbox.width)
@@ -211,6 +229,8 @@ def refit_rows(table: Any, renderer) -> bool:
     n_cols = len(sizes.cols_px)
     em = renderer.points_to_pixels(sizes.fontsize)
     content = {row for row, _ in sizes.content}
+    # the rows beside a text over them stay as high as laid out for it
+    content |= {row for _, rows, _ in sizes.block_texts for row in rows}
     changed = False
     for row in range(len(sizes.rows_px)):
         texts = [cells[row, col].get_text() for col in range(n_cols)]
@@ -238,6 +258,14 @@ def _row_height(
     if extra:
         height = max(height, base + extra)
     return height
+
+
+def _block_height(text: Any, renderer) -> float:
+    """Return the height a text over several rows needs, in pixels."""
+    if not text.get_text() or not text.get_visible():
+        return 0.0
+    space = renderer.points_to_pixels(2 * VPAD_EM * float(text.get_fontsize()))
+    return text.get_window_extent(renderer).height + space
 
 
 def _is_fitted(text: Any) -> bool:

@@ -5,7 +5,7 @@ import sys
 from importlib.metadata import version as _version
 from pathlib import Path
 
-# _scraper.py sits next to this file
+# _scraper.py and _minigallery.py sit next to this file
 sys.path.insert(0, str(Path(__file__).parent))
 
 project = "mpltablekit"
@@ -20,6 +20,7 @@ extensions = [
     "sphinx.ext.autodoc",
     "sphinx_gallery.gen_gallery",
     "sphinx_llm.txt",
+    "_minigallery",
 ]
 
 source_suffix = {".rst": "restructuredtext", ".md": "markdown"}
@@ -50,6 +51,8 @@ sphinx_gallery_conf = {
         "../examples/integrations",
     ],
     "within_subsection_order": "FileNameSortKey",
+    # the minigallery directive (_minigallery.py) warns without it
+    "backreferences_dir": "auto_examples/backreferences",
     # figures saved with a tight box, so the cards show little empty space
     "image_scrapers": ("_scraper.tight_scraper",),
     "download_all_examples": False,

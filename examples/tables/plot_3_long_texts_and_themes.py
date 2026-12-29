@@ -48,8 +48,9 @@ _ = plt.tight_layout()
 # %%
 # Turned row labels
 # -----------------
-# A label in one cell turns as a header does. For a label beside several rows,
-# `span` writes one text over their cells.
+# A label in one cell turns as a header does. In a table with one label column per
+# index level, ``group_props`` puts each outer label over all rows of its group;
+# the rows grow if a turned label needs more height.
 
 fig, ax = plt.subplots(figsize=(6, 4.2))
 ax.axis("off")
@@ -64,12 +65,9 @@ walks = walks.set_axis(
         ]
     )
 )
-t = mtk.table(walks, ax=ax, theme="report", rows=mtk.label_columns, fontsize=11)
+groups = mtk.RowStyle("columns", group_props={"rotation": 90, "facecolor": "#e3eef8"})
+t = mtk.table(walks, ax=ax, theme="report", rows=groups, fontsize=11)
 t.header[:].set(wrap=True)
-t.rows[:].set(height=2.2)
-t.cells[:, 0].set(width=2.5)
-for region in ["Mountain", "Valley"]:
-    t.labels[region, 0].span(region, facecolor="#e3eef8", rotation=90)
 
 _ = plt.tight_layout()
 

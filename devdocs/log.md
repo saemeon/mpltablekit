@@ -532,3 +532,12 @@ Owner: dropped. No `Table.to_...()` methods, no `export` extra and no public tab
 
 ## [2026-12-29] done | Public themes, rotated and wrapped texts, CI on two matplotlib versions
 Owner: build them; brand tables in mpl-brandpacker need public themes. `Theme` (fields `header`, `rows`, `na_rep`, `fontsize`, `format_numbers`, `align_by_type`, `index_names`, `style`), `report_theme` and `register_theme(name, theme, force=False)`, named after matplotlib's colormap registry. `style(t)` counts as the table's own drawing: an insert verb removes its layers and calls it again. Without this, a function that styles a table blocks later inserts. Wrapping uses matplotlib's key `wrap`; `max_lines` is the name of Python's `textwrap`. No verb for either: `set` covers them. Cell texts are `_celltext.CellText`, which overrides matplotlib's private `Text._get_wrapped_text`; the CI job on the oldest and newest matplotlib guards it. Checks: 1795 tests; 1554 each on matplotlib 3.10.0 and 3.11.2 (blume skipped); strict docs build; the 104 existing gallery figures are pixel-identical. The suite on 3.11 found an older bug: rounding shrank the automatic font to 9 pt for 11 of 24 label lengths. Left: at 45 degrees the box around a long text is wide, so the automatic font gets small.
+
+## [2026-12-29] done | Bars beside numbers, one colour scale, group labels over their rows, gallery cards in the API
+Owner: build the four. Public names, by the coordinator:
+- `data_bars(in_layout=, loc=, width=)`: the words of `icons`; the text copy is a `CellContent`, the bar stays a `PatchLayer` on a strip of the cell, so its height still follows the row. Not taken: a sub-box of a selection (a roadmap idea).
+- `cmap` and `norm` on `data_bars` and `icons`, as `heat`; every group has a `mappable`. The shared object is matplotlib's own `Normalize`. Not taken: a scale class of our own, and matplotlib's `Colorizer`, which its docs call provisional.
+- `RowStyle(group_props=)`, as `title_props`. None keeps the label in the first row, so existing tables do not change. A row without rows below it keeps a plain label.
+- `docs/_minigallery.py` finds the examples of a verb by its method call, which sphinx-gallery does not see, and gives them to its `minigallery` directive.
+Fixed on the way: `heat(norm=Normalize())` took its limits from the first value alone.
+Checks: 1813 tests; 1572 each on matplotlib 3.10.0 and 3.11 (blume skipped); strict docs build; the 108 existing gallery figures are pixel-identical.

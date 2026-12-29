@@ -14,9 +14,23 @@ from typing import TYPE_CHECKING, Any, Literal, cast
 
 import numpy as np
 import pandas as pd
-from matplotlib import rcParams
-from matplotlib.offsetbox import AnnotationBbox, HPacker, TextArea, VPacker
+from matplotlib import colormaps, rcParams
+from matplotlib.cm import ScalarMappable
+from matplotlib.colors import Normalize
+from matplotlib.offsetbox import (
+    AnnotationBbox,
+    DrawingArea,
+    HPacker,
+    OffsetBox,
+    TextArea,
+    VPacker,
+)
 from matplotlib.patches import Rectangle
+from matplotlib.transforms import (
+    Affine2D,
+    ScaledTranslation,
+    blended_transform_factory,
+)
 
 from .layers import (
     CellContent,
@@ -30,7 +44,8 @@ from .layers import (
 
 if TYPE_CHECKING:
     from matplotlib.artist import Artist
-    from matplotlib.transforms import Bbox
+    from matplotlib.colors import Colormap
+    from matplotlib.transforms import Affine2DBase, Bbox
     from numpy.typing import ArrayLike
 
     from .grid import Selection
@@ -69,6 +84,25 @@ def _valued_cells(
         yield replace(selection, positions=(position,)), value
 
 
+def _color_scale(
+    values: Sequence[float],
+    cmap: str | Colormap | None,
+    norm: Normalize | None,
+    limits: tuple[float | None, float | None] = (None, None),
+) -> ScalarMappable | None:
+    """Return the colour scale of `values`, or None without a `cmap` and `norm`."""
+    if cmap is None and norm is None:
+        return None
+    # None is the default colormap, as get_cmap(None) gives it; the stub refuses None
+    colors = colormaps.get_cmap(rcParams["image.cmap"] if cmap is None else cmap)
+    norm = Normalize(*limits) if norm is None else norm
+    finite = [v for v in values if not math.isnan(v)]
+    if finite:
+        # as matplotlib does: only the limits that are not set
+        norm.autoscale_None(finite)
+    return ScalarMappable(norm=norm, cmap=colors)
+
+
 def data_bars(
     selection: Selection,
     *,
@@ -79,6 +113,11 @@ def data_bars(
     height: float = 0.6,
     pad: float = 2,
     zero_line: bool = True,
+    cmap: str | Colormap | None = None,
+    norm: Normalize | None = None,
+    in_layout: bool = False,
+    loc: str = "left",
+    width: float = 40,
     **props: Any,
 ) -> Selection:
     """Draw a bar inside each cell, its length by the cell's value.
@@ -88,7 +127,7 @@ def data_bars(
     All bars share one scale, from `vmin` to `vmax`. A bar starts at zero, so a
     negative value draws to the left of zero. The bars sit above the cell fills
     and below the cell texts, so the texts stay readable; a light `color` keeps
-    the contrast.
+    the contrast. With `in_layout` the bars stand beside the texts.
 
     Parameters
     ----------
@@ -97,8 +136,8 @@ def data_bars(
         label cells) get no bar.
     vmin, vmax : float or None
         Ends of the scale at the left and the right edge of each cell. If None,
-        the smallest (largest) value of the selection, extended to include 0.
-        Bars beyond the scale stop at the cell edge.
+        the limits of `norm`, else the smallest (largest) value of the
+        selection; extended to include 0. Bars beyond the scale stop at the cell edge.
     color : color
         Fill colour of a bar for a value of 0 or more.
     negative_color : color
@@ -111,6 +150,28 @@ def data_bars(
     zero_line : bool
         If True and the scale has values on both sides of 0, draw a vertical line
         through 0 in each cell with a value.
+    cmap : str or matplotlib.colors.Colormap or None
+        Colormap that colours each bar by its value, instead of `color` and
+        `negative_color`. If None, ``rcParams["image.cmap"]`` with a `norm`, and
+        no colour scale without one.
+    norm : matplotlib.colors.Normalize or None
+        Value scale of the colours and, without `vmin` and `vmax`, of the
+        lengths. Give the same one to `heat`, `data_bars` and `icons` to share
+        a scale. If None, a `cmap` runs from `vmin` to `vmax`, or over the values
+        of the selection. Limits that a norm does not have are set from the
+        selection.
+    in_layout : bool
+        If True, each bar stands beside a copy of its cell's text, and the column
+        makes room for both. The copy is a `CellContent` that replaces the cell
+        text. It takes the text and its colour and font when the verb is called,
+        and the cell font size and horizontal alignment at each draw. So style
+        the cells first, then call the verb; a later text key on these cells
+        raises. If False, the bar runs over the full cell, under the text.
+    loc : {"left", "right"}
+        Side of the text the bar stands on; only with `in_layout`.
+    width : float
+        Width of the scale from `vmin` to `vmax`, in points at matplotlib's
+        default font size (see `CellContent`); only with `in_layout`.
     **props
         Patch properties of each bar, as ``Patch.set``.
 
@@ -120,19 +181,31 @@ def data_bars(
         `selection`, so verbs chain. ``selection.layers["data_bars"]`` holds a
         `LayerGroup` of one `PatchLayer` per bar, labelled ``"bars"``, then one
         `PathLayer` per zero line, labelled ``"zero_lines"``; ``group["bars"]``
-        and ``group["zero_lines"]`` hold the two kinds apart.
+        and ``group["zero_lines"]`` hold the two kinds apart. With `in_layout`,
+        ``group["texts"]`` holds one `CellContent` per body cell. With `cmap` or
+        `norm`, ``group.mappable`` holds the colour scale for
+        ``Figure.colorbar``.
 
     Raises
     ------
     ValueError
-        If the selection has no numeric value and `vmin` or `vmax` is None.
+        If the selection has no numeric value and `vmin` or `vmax` is None, or if
+        `loc` is not one of its options. With `in_layout` True, a later
+        `Selection.set` on a cell with a bar raises for a text key other than
+        ``ha`` and ``fontsize``, as for `icons`.
     """
+    if loc not in ("left", "right"):
+        raise ValueError(f"loc {loc!r}: use 'left' or 'right'")
     numbers = _numbers(selection)
     finite = [v for v in numbers if not math.isnan(v)]
     if not finite and (vmin is None or vmax is None):
         raise ValueError("the selection holds no numeric value; give vmin and vmax")
-    low = min(0.0, *finite) if vmin is None else float(vmin)
-    high = max(0.0, *finite) if vmax is None else float(vmax)
+    scale = _color_scale(numbers, cmap, norm, (vmin, vmax))
+    ends = finite
+    if norm is not None and norm.vmin is not None and norm.vmax is not None:
+        ends = [float(norm.vmin), float(norm.vmax)]
+    low = min(0.0, *ends) if vmin is None else float(vmin)
+    high = max(0.0, *ends) if vmax is None else float(vmax)
     span = high - low if high > low else 1.0
 
     def frac(value: float) -> float:
@@ -142,20 +215,40 @@ def data_bars(
     props.setdefault("edgecolor", "none")
     props.setdefault("linewidth", 0)
     bottom = (1 - height) / 2
-    bars, lines = [], []
+    bars: list[Layer] = []
+    lines: list[Layer] = []
+    texts: list[Layer] = []
+    strips: dict[tuple[int, int], Any] = {}
+    if in_layout:
+        # a cell without a bar keeps its text in line with the others
+        for position, key in zip(selection.positions, selection.keys(), strict=True):
+            if key is not None:
+                one = replace(selection, positions=(position,))
+                text = _BarText(one, loc, width, pad)
+                text.set_label("texts")
+                texts.append(text)
+                strips[position] = text.strip
     for cell, value in _valued_cells(selection, numbers):
         x0, x1 = sorted((zero, frac(value)))
         patch = Rectangle((x0, bottom), x1 - x0, height)
         fill = negative_color if value < 0 else color
+        if scale is not None:
+            fill = cast(Any, scale).to_rgba(value)
         bar = PatchLayer(cell, patch, pad=(-pad, 0), facecolor=fill, **props)
         bar.set_label("bars")
+        strip = strips.get(cell.positions[0])
+        if strip is not None:
+            bar.set(transform=strip)
         bars.append(bar)
         if zero_line and low < 0 < high:
             xy = [(zero, 0.0), (zero, 1.0)]
             line = PathLayer(cell, xy, pad=(-pad, 0), color="0.35", linewidth=0.8)
             line.set_label("zero_lines")
+            if strip is not None:
+                line.set(transform=strip)
             lines.append(line)
-    LayerGroup(selection, [*bars, *lines], label="data_bars")
+    group = LayerGroup(selection, [*bars, *lines, *texts], label="data_bars")
+    group.mappable = scale
     return selection
 
 
@@ -184,7 +277,11 @@ def _icon_layers(
         glyph, color = mark
         style = props if color is None else {**props, "color": color}
         if in_layout:
-            layer = _icon_beside_text(cell, glyph, loc, offset, align, style)
+            # a TextArea places its text by its own alignment, so no alignment here
+            drop = {"ha", "va", "horizontalalignment", "verticalalignment"}
+            area = {k: v for k, v in style.items() if k not in drop}
+            icon = TextArea(glyph, textprops=area)
+            layer = _beside_text(cell, icon, loc, offset, align)
             # `Selection.set` refuses text keys that the copy does not follow
             cast(Any, layer)._mtk_text_copy = verb
             layers.append(layer)
@@ -194,15 +291,8 @@ def _icon_layers(
     return group
 
 
-def _icon_beside_text(
-    cell: Selection,
-    glyph: str,
-    loc: str,
-    sep: float,
-    align: str,
-    style: dict[str, Any],
-) -> CellContent:
-    """Return a content layer of an icon beside a copy of the cell's text."""
+def _text_copy(cell: Selection) -> TextArea:
+    """Return the text of a cell as an offsetbox, in its colour and font."""
     text = cell.get_table().backend.cell(*cell.positions[0]).get_text()
     font = text.get_fontproperties().copy()
     # at the default size, so the copy takes the cell font size (CellContent)
@@ -210,15 +300,20 @@ def _icon_beside_text(
     words = TextArea(
         cell.texts[0], textprops={"fontproperties": font, "color": text.get_color()}
     )
-    # a TextArea places its text by its own alignment, so no alignment here
-    drop = {"ha", "va", "horizontalalignment", "verticalalignment"}
-    icon = TextArea(glyph, textprops={k: v for k, v in style.items() if k not in drop})
+    return words
+
+
+def _beside_text(
+    cell: Selection, mark: OffsetBox, loc: str, sep: float, align: str
+) -> CellContent:
+    """Return a content layer of a mark beside a copy of the cell's text."""
+    words = _text_copy(cell)
     if align == "edge":
         holder = VPacker(children=[words])
-        children: list[Artist] = [icon, holder] if loc == "left" else [holder, icon]
+        children: list[Artist] = [mark, holder] if loc == "left" else [holder, mark]
         box = HPacker(children=children, sep=sep, align="baseline")
         return _EdgeContent(cell, box, holder, loc)
-    pair: list[Artist] = [icon, words] if loc == "left" else [words, icon]
+    pair: list[Artist] = [mark, words] if loc == "left" else [words, mark]
     box = HPacker(children=pair, sep=sep, align="baseline")
     return CellContent(cell, box)
 
@@ -266,6 +361,45 @@ class _EdgeContent(CellContent):
         artist.xybox = (-side * (pad + half) * to_pt, 0.0)
 
 
+class _BarText(_EdgeContent):
+    """A copy of a cell's text that leaves room for a bar beside it.
+
+    `strip` is the transform of the bar: x from 0 to 1 over the room, y from 0 to
+    1 over the row. The room scales with the cell font size.
+    """
+
+    def __init__(self, cell: Selection, loc: str, width: float, pad: float) -> None:
+        self._room = DrawingArea(width, 0)
+        self._width = width
+        self._default_pt = float(rcParams["font.size"])
+        self._em = Affine2D()
+        holder = VPacker(children=[_text_copy(cell)])
+        pair: list[Artist] = (
+            [self._room, holder] if loc == "left" else [holder, self._room]
+        )
+        # the cell's transform is a BboxTransformTo, an affine transform
+        anchor = cast("Affine2DBase", cell.transform)
+        x, start = (0.0, pad) if loc == "left" else (1.0, -pad)
+        shift = 0.0 if loc == "left" else -1.0
+        along = (
+            Affine2D().translate(shift, 0).scale(width)
+            + self._em
+            + Affine2D().translate(start, 0).scale(1 / 72)
+            + cell.get_figure().dpi_scale_trans
+            + ScaledTranslation(x, 0, anchor)
+        )
+        self.strip = blended_transform_factory(along, anchor)
+        super().__init__(cell, HPacker(children=pair, sep=5), holder, loc)
+        self._mtk_text_copy = "data_bars"
+
+    def _follow_font(self) -> float:
+        size = super()._follow_font()
+        scale = size / self._default_pt
+        self._room.width = self._width * scale
+        self._em.clear().scale(scale)
+        return size
+
+
 def icons(
     selection: Selection,
     thresholds: Sequence[float],
@@ -276,6 +410,8 @@ def icons(
     offset: float = 3,
     in_layout: bool = False,
     align: str = "text",
+    cmap: str | Colormap | None = None,
+    norm: Normalize | None = None,
     **props: Any,
 ) -> Selection:
     """Draw an icon in each cell, chosen by the class of the cell's value.
@@ -320,6 +456,14 @@ def icons(
         by its own alignment in the rest of the cell, so the icons of a
         column line up. Both make the same room. Without `in_layout`, the
         icon is always at the edge, and `align` has no effect.
+    cmap : str or matplotlib.colors.Colormap or None
+        Colormap that colours each icon by its value, instead of `colors`. If
+        None, ``rcParams["image.cmap"]`` with a `norm`, and no colour scale
+        without one.
+    norm : matplotlib.colors.Normalize or None
+        Value scale of the colours; give the same one to `heat`, `data_bars` and
+        `icons` to share a scale. If None, a `cmap` runs over the values of the
+        selection. Limits that a norm does not have are set from the selection.
     **props
         Text properties of each icon, as ``Text.set``.
 
@@ -328,13 +472,15 @@ def icons(
     Selection
         `selection`, so verbs chain. ``selection.layers["icons"]`` holds a
         `LayerGroup` of one `TextLayer` per icon, or one `CellContent` per icon
-        in the layout.
+        in the layout. With `cmap` or `norm`, its ``mappable`` holds the colour
+        scale for ``Figure.colorbar``.
 
     Raises
     ------
     ValueError
         If `glyphs` is not one longer than `thresholds`, if `colors` is not as
-        long as `glyphs`, or if `loc` or `align` is not one of its options.
+        long as `glyphs` or is given with a `cmap` or `norm`, or if `loc` or
+        `align` is not one of its options.
         With `in_layout` True, a later `Selection.set` on a cell with an icon
         raises for a text key other than ``ha`` and ``fontsize`` (also
         `Selection.bold`, `Selection.italic` and `Selection.color`), since it
@@ -348,14 +494,20 @@ def icons(
         raise ValueError(msg)
     if colors is not None and len(colors) != len(glyphs):
         raise ValueError(f"give one colour per icon: {len(glyphs)} icons")
+    if colors is not None and (cmap is not None or norm is not None):
+        raise ValueError("give the icons colors, or a cmap and norm, not both")
     limits = np.asarray(thresholds, dtype=float)
+    scale = _color_scale(_numbers(selection), cmap, norm)
 
     def pick(value: float) -> tuple[str, Any]:
         k = int(np.digitize(value, limits))
+        if scale is not None:
+            return glyphs[k], cast(Any, scale).to_rgba(value)
         return glyphs[k], None if colors is None else colors[k]
 
     group = _icon_layers(selection, pick, loc, offset, in_layout, align, "icons", props)
     group.set_label("icons")
+    group.mappable = scale
     return selection
 
 

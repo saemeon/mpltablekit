@@ -653,6 +653,11 @@ class Selection(Cells):
         height: float = 0.6,
         pad: float = 2,
         zero_line: bool = True,
+        cmap: str | Colormap | None = None,
+        norm: Normalize | None = None,
+        in_layout: bool = False,
+        loc: str = "left",
+        width: float = 40,
         **props: Any,
     ) -> Selection:
         """Draw a bar in each cell by its value; see `mpltablekit.data_bars`."""
@@ -667,6 +672,11 @@ class Selection(Cells):
             height=height,
             pad=pad,
             zero_line=zero_line,
+            cmap=cmap,
+            norm=norm,
+            in_layout=in_layout,
+            loc=loc,
+            width=width,
             **props,
         )
 
@@ -680,6 +690,8 @@ class Selection(Cells):
         offset: float = 3,
         in_layout: bool = False,
         align: str = "text",
+        cmap: str | Colormap | None = None,
+        norm: Normalize | None = None,
         **props: Any,
     ) -> Selection:
         """Draw an icon in each cell by its value; see `mpltablekit.icons`."""
@@ -694,6 +706,8 @@ class Selection(Cells):
             offset=offset,
             in_layout=in_layout,
             align=align,
+            cmap=cmap,
+            norm=norm,
             **props,
         )
 
