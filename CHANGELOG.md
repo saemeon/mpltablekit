@@ -24,6 +24,13 @@ Before 1.0, a minor release can break the API.
   each layer group makes the colorbar.
 - `RowStyle(group_props=...)`: in the "columns" mode, each outer row label over all
   rows of its group, e.g. turned with `{"rotation": 90}`.
+- `t.frame.set_subtitle` writes a subtitle, and `t.frame.set_title(side="below")`
+  puts the title under the table as a caption.
+- Four charts for cells: `cell_interval` (an estimate with its interval),
+  `cell_dumbbell` (two joined dots), `cell_hist` and `cell_donut`.
+- `two_line` writes a second, smaller line under the text of each cell.
+- `Selection.inset(width, height, loc)` selects a part of each cell, so a verb
+  draws at an edge or in a corner.
 
 ### Changed
 

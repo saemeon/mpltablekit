@@ -13,7 +13,7 @@ and icons in one cell with matplotlib's ``offsetbox``.
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from matplotlib.colors import to_rgb
+from matplotlib.colors import Normalize, to_rgb
 from matplotlib.offsetbox import HPacker, OffsetImage, TextArea, VPacker
 
 import mpltablekit as mtk
@@ -332,5 +332,32 @@ t = mtk.table(
 )
 t.loc[:, ["Visitors", "Orders"]].apply(mtk.data_bars, axis=0, vmin=0)
 t.loc[:, "Change"].map(mark_change, pass_cell=True)
+
+_ = plt.tight_layout()
+
+# %%
+# A second line and a part of the cell
+# ------------------------------------
+# ``two_line`` writes a smaller line under each text, here a column of the data.
+# ``inset`` selects a part of each cell, so the next verb draws only there: a
+# stripe at the left edge, coloured by the value, and a dot in a corner.
+
+sites = pd.DataFrame(
+    {
+        "Manager": ["A. Reed", "B. Stone", "C. Brook", "D. Hill"],
+        "Visitors": [5200, 3100, 4400, 1900],
+        "Rating": [4.6, 3.9, 4.4, 3.2],
+    },
+    index=["Harbour", "Station", "Old town", "Campus"],
+)
+opened = ["since 2009", "since 2016", "since 2012", "since 2021"]
+
+fig, ax = plt.subplots(figsize=(6, 4.2))
+ax.axis("off")
+t = mtk.table(sites, ax=ax, theme="report", bbox=(0, 0, 1, 1), fontsize=11)
+t.labels[:].bold().two_line(opened)
+t.loc[:, "Visitors"].inset(5, loc="left", pad=(0, 2)).heat("Blues", Normalize(0, 6000))
+best = t.loc["Harbour", "Rating"]
+best.inset(5, 5, "upper right", pad=2).shade("#c0504d")
 
 _ = plt.tight_layout()

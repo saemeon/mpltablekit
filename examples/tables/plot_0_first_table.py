@@ -47,6 +47,22 @@ t.frame.set_source("Change on last year. Made-up data.")
 _ = plt.tight_layout()
 
 # %%
+# A caption and a subtitle
+# ------------------------
+# ``set_title(side="below")`` puts the title under the table as a caption, before
+# the source. ``set_subtitle`` adds a grey line, e.g. the unit, and stays with the
+# title on either side.
+
+fig, ax = plt.subplots(figsize=(6, 4.2))
+ax.axis("off")
+t = mtk.table(visitors.drop(columns="Change"), ax=ax, theme="report", fontsize=11)
+t.frame.set_title("Table 1. Museum visitors by season", side="below", fontsize=11)
+t.frame.set_subtitle("Thousands")
+t.frame.set_source("Made-up data.")
+
+_ = plt.tight_layout()
+
+# %%
 # The defaults
 # ------------
 # Without ``theme=`` or ``header=``, the table has matplotlib's look: a box around

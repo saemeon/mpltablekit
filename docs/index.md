@@ -73,7 +73,7 @@ You draw a table, select cells, and say what happens to them.
 2. **Add rows, if needed.** `insert_title_row` and `insert_empty_row` go above or below a selected row. The table draws its grid again, so do this before any styling.
 3. **Which cells?** Select them as in pandas. The result is a `Selection`.
 4. **What happens to them?** Call a verb on the selection. A plain verb returns the selection, so calls chain. An `add_*` verb returns what it adds, for example the new axes. For anything else, `map` and `apply` run [your own function](#own-function) on each cell, column or row.
-5. **Around the table.** `t.frame` writes the title, the notes and the source.
+5. **Around the table.** `t.frame` writes the title or caption, the subtitle, the notes and the source.
 
 ## Selections
 

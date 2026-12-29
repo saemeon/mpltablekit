@@ -98,3 +98,33 @@ for dots in t.plot("1 to 5", mtk.cell_dot, pad=(-8, 0), color="#4a7ab5", markers
     dots.set_xlim(1, 5)
 
 _ = plt.tight_layout()
+
+# %%
+# Estimates, changes, distributions and shares
+# --------------------------------------------
+# ``cell_interval`` draws an estimate with its confidence interval and a line at
+# 0, as a forest plot does. ``cell_dumbbell`` joins two values, here before and
+# after. ``cell_hist`` counts a sequence; a ``range`` gives every cell the same
+# bins. ``cell_donut`` shows a share of a whole.
+
+trial = pd.DataFrame(
+    {
+        "Effect": [(0.1, 0.7, 0.4), (-0.2, 0.3, 0.05), (-0.8, -0.2, -0.5)],
+        "Before, after": [(52, 61), (48, 49), (57, 46)],
+        "Scores": [rng.normal(m, 9, 150) for m in (61, 49, 46)],
+        "Done": [0.92, 0.64, 0.35],
+    },
+    index=["Course A", "Course B", "Course C"],
+)
+
+fig, ax = plt.subplots(figsize=(6.6, 4.2))
+ax.axis("off")
+t = mtk.table(trial, ax=ax, theme="report", bbox=(0, 0, 1, 1), fontsize=11)
+t.header[:].set(ha="center")
+t.header[:].set(height=0.6)
+t.plot("Effect", mtk.cell_interval, pad=(-6, 0), color="#4a7ab5")
+t.plot("Before, after", mtk.cell_dumbbell, pad=(-10, 0), colors=("0.6", "#4a7ab5"))
+t.plot("Scores", mtk.cell_hist, pad=(-10, -12), range=(20, 90), color="#a9c0dd")
+_ = t.plot("Done", mtk.cell_donut, pad=(-10, -14), color="#4a7ab5")
+
+_ = plt.tight_layout()

@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, Any
 
 import numpy as np
 import pandas as pd
+from matplotlib.patches import Wedge
 
 from .layers import AxesLayer
 
@@ -26,7 +27,11 @@ __all__ = [
     "add_axes",
     "cell_bar",
     "cell_bullet",
+    "cell_donut",
     "cell_dot",
+    "cell_dumbbell",
+    "cell_hist",
+    "cell_interval",
     "cell_range",
     "cell_sparkline",
     "cell_winloss",
@@ -375,4 +380,172 @@ def cell_bullet(
             solid_capstyle="butt",
         )
     ax.set_ylim(-0.5, 0.5)
+    ax.set_axis_off()
+
+
+def cell_interval(
+    ax: Axes,
+    value: Sequence[float],
+    *,
+    reference: float | None = 0,
+    color: Any = None,
+    marker: str = "o",
+    linewidth: float = 1.2,
+    capsize: float = 2,
+    **kwargs: Any,
+) -> None:
+    """Draw an estimate with its confidence interval, as in a forest plot.
+
+    Parameters
+    ----------
+    ax : matplotlib.axes.Axes
+        Axes to draw in.
+    value : (float, float, float)
+        Low end, high end and estimate, in data units, in the order of
+        `cell_range`.
+    reference : float or None
+        Position of a thin vertical line, e.g. 0 for no effect or 1 for a ratio.
+        In the cells of a column the lines join. If None, no line.
+    color : color or None
+        Colour of the interval and the marker. If None, the first colour of the
+        property cycle.
+    marker : str
+        Marker of the estimate, as in ``Axes.plot``.
+    linewidth : float
+        Width of the interval line, in points.
+    capsize : float
+        Half the height of the caps at the ends, in points.
+    **kwargs
+        Forwarded to ``Axes.errorbar``.
+    """
+    if len(value) != 3:
+        raise ValueError(f"value {value!r}: give (low, high, estimate)")
+    low, high, estimate = (float(v) for v in value)
+    if not low <= estimate <= high:
+        raise ValueError(f"value {value!r}: the estimate lies outside (low, high)")
+    if reference is not None:
+        ax.axvline(reference, color="0.6", linewidth=0.8, zorder=1)
+    kwargs.setdefault("markersize", 4)
+    ax.errorbar(
+        [estimate],
+        [0],
+        xerr=[[estimate - low], [high - estimate]],
+        fmt=marker,
+        color=color or "C0",
+        elinewidth=linewidth,
+        capthick=linewidth,
+        capsize=capsize,
+        **kwargs,
+    )
+    ax.set_ylim(-0.5, 0.5)
+    ax.set_axis_off()
+
+
+def cell_dumbbell(
+    ax: Axes,
+    value: Sequence[float],
+    *,
+    colors: tuple[Any, Any] | None = None,
+    line_color: Any = "0.75",
+    linewidth: float = 2,
+    **kwargs: Any,
+) -> None:
+    """Draw two dots joined by a line, e.g. a value before and after.
+
+    Parameters
+    ----------
+    ax : matplotlib.axes.Axes
+        Axes to draw in.
+    value : (float, float)
+        Positions of the first and the second dot, in data units.
+    colors : (color, color) or None
+        Colours of the first and the second dot. If None, grey and the first
+        colour of the property cycle.
+    line_color : color
+        Colour of the line.
+    linewidth : float
+        Width of the line, in points.
+    **kwargs
+        Forwarded to ``Axes.plot`` of the dots.
+    """
+    if len(value) != 2:
+        raise ValueError(f"value {value!r}: give (first, second)")
+    first, second = colors or ("0.5", "C0")
+    ax.plot(list(value), [0, 0], color=line_color, linewidth=linewidth, zorder=1)
+    kwargs.setdefault("markersize", 5)
+    for position, color in zip(value, (first, second), strict=True):
+        ax.plot([position], [0], "o", color=color, **kwargs)
+    ax.set_ylim(-0.5, 0.5)
+    ax.set_axis_off()
+
+
+def cell_hist(
+    ax: Axes,
+    values: Sequence[float],
+    *,
+    bins: Any = 10,
+    color: Any = None,
+    **kwargs: Any,
+) -> None:
+    """Draw a histogram of a sequence of values, without axes.
+
+    Parameters
+    ----------
+    ax : matplotlib.axes.Axes
+        Axes to draw in.
+    values : sequence of float
+        Values to count. Missing values are left out.
+    bins : int or sequence of float
+        Number of bins, or their edges, as in ``Axes.hist``. Give the edges, or a
+        ``range``, for the same bins in every cell.
+    color : color or None
+        Bar colour. If None, the first colour of the property cycle.
+    **kwargs
+        Forwarded to ``Axes.hist``, e.g. ``density=True``.
+    """
+    data = np.asarray(values, dtype=float)
+    ax.hist(data[~np.isnan(data)], bins=bins, color=color or "C0", **kwargs)
+    ax.set_axis_off()
+
+
+def cell_donut(
+    ax: Axes,
+    value: float,
+    *,
+    total: float = 1,
+    color: Any = None,
+    rest_color: Any = "0.88",
+    width: float = 0.35,
+    **kwargs: Any,
+) -> None:
+    """Draw a share as a part of a ring, clockwise from the top.
+
+    Parameters
+    ----------
+    ax : matplotlib.axes.Axes
+        Axes to draw in.
+    value : float
+        The share, from 0 to `total`.
+    total : float
+        Value of the full ring, e.g. 100 for percentages.
+    color : color or None
+        Colour of the share. If None, the first colour of the property cycle.
+    rest_color : color
+        Colour of the rest of the ring.
+    width : float
+        Width of the ring, as a fraction of its radius; 1 gives a pie.
+    **kwargs
+        Properties of both parts, as ``Patch.set``.
+    """
+    if not 0 <= value <= total:
+        raise ValueError(f"value {value!r}: give a share from 0 to total={total!r}")
+    end = 90 - 360 * value / total
+    kwargs = {"linewidth": 0, **kwargs}
+    for start, stop, fill in ((-270, end, rest_color), (end, 90, color or "C0")):
+        if stop > start:
+            ring = Wedge((0, 0), 1, start, stop, width=width, facecolor=fill, **kwargs)
+            ax.add_patch(ring)
+    ax.set_xlim(-1.05, 1.05)
+    ax.set_ylim(-1.05, 1.05)
+    ax.set_aspect("equal")
     ax.set_axis_off()

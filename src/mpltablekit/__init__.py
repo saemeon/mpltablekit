@@ -38,13 +38,17 @@ from .cellaxes import (
     add_axes,
     cell_bar,
     cell_bullet,
+    cell_donut,
     cell_dot,
+    cell_dumbbell,
+    cell_hist,
+    cell_interval,
     cell_range,
     cell_sparkline,
     cell_winloss,
     plot_column,
 )
-from .cellmarks import data_bars, delta_arrows, icons, images
+from .cellmarks import data_bars, delta_arrows, icons, images, two_line
 from .cellsymbols import ratings, status
 from .footnotes import add_footnote
 from .formatters import fmt_number, fmt_percent
@@ -147,7 +151,11 @@ __all__ = [
     "breaks_frequency",
     "cell_bar",
     "cell_bullet",
+    "cell_donut",
     "cell_dot",
+    "cell_dumbbell",
+    "cell_hist",
+    "cell_interval",
     "cell_range",
     "cell_sparkline",
     "cell_winloss",
@@ -191,4 +199,5 @@ __all__ = [
     "status",
     "table",
     "title_rows",
+    "two_line",
 ]

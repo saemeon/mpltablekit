@@ -130,6 +130,58 @@ class _FittedBbox(BboxBase):
         return points
 
 
+#: loc of `Selection.inset` -> the place in the box, from 0 (left, lower) to 1
+_INSET_LOCS = {
+    f"{v} {h}".strip(): (x, y)
+    for v, y in (("lower", 0.0), ("center", 0.5), ("upper", 1.0))
+    for h, x in (("left", 0.0), ("center", 0.5), ("right", 1.0))
+} | {"left": (0.0, 0.5), "center": (0.5, 0.5), "right": (1.0, 0.5)}
+
+
+class _InsetBbox(BboxBase):
+    """A live part of a display bbox: a size in points at a place in it."""
+
+    def __init__(self, bbox: BboxBase, inset: Inset, figure: Figure) -> None:
+        super().__init__()
+        self._bbox = bbox
+        self._size = inset.width, inset.height
+        self._place = _INSET_LOCS[inset.loc]
+        self._pad = np.broadcast_to(np.asarray(inset.pad, dtype=float), (2,))
+        self._dpi = figure.dpi_scale_trans
+        self.set_children(bbox, self._dpi)
+
+    def get_points(self) -> np.ndarray:
+        # clear the flag, or a later change of a child does not reach the parents
+        if self._invalid:
+            pt = self._dpi.get_matrix()[0, 0] / 72
+            low, high = self._bbox.get_points()
+            low, high = low + self._pad * pt, high - self._pad * pt
+            size = np.array(
+                [
+                    full if given is None else given * pt
+                    for given, full in zip(self._size, high - low, strict=True)
+                ]
+            )
+            start = low + (high - low - size) * self._place
+            self._points = np.array([start, start + size])
+            self._invalid = 0
+        return self._points
+
+
+class Inset(NamedTuple):
+    """The part of its cells a selection of `Selection.inset` stands for."""
+
+    width: float | None
+    height: float | None
+    loc: str
+    pad: Pad
+
+    def transform(self, whole: Transform, figure: Figure) -> Transform:
+        """Return the transform of the part, from the transform of the cells."""
+        display = TransformedBbox(Bbox.unit(), whole)
+        return BboxTransformTo(_InsetBbox(display, self, figure))
+
+
 def selection_transform(
     selection: Selection, pad: Pad = 0, *, square: bool | Literal["inside"] = False
 ) -> Transform:
@@ -2137,14 +2189,18 @@ class _Entry(NamedTuple):
     layer: TextLayer
     pad: float
     side: str
-    role: str  # "title", "note", "footnotes" or "source"
+    role: str  # "title", "subtitle", "note", "footnotes" or "source"
 
 
 # texts of the frame around each table, in the order added
 _STACK: weakref.WeakKeyDictionary[Table, list[_Entry]] = weakref.WeakKeyDictionary()
 
 # outward from the table on each side; texts of one rank keep the order added
-_RANK = {"note": 0, "footnotes": 0, "source": 1, "title": 1}
+_RANK = {
+    "above": {"note": 0, "footnotes": 0, "subtitle": 1, "title": 2, "source": 2},
+    # a caption stands right below the table, before the notes
+    "below": {"title": 0, "subtitle": 1, "note": 2, "footnotes": 2, "source": 3},
+}
 
 
 class _NoteLayer(TextLayer):
@@ -2177,6 +2233,17 @@ def _live(table: Table) -> list[_Entry]:
     return stack
 
 
+def _move_frame_text(table: Table, role: str, side: str) -> None:
+    """Move the texts of a role to a side of the table."""
+    va = "top" if side == "below" else "bottom"
+    stack = _live(table)
+    for i, entry in enumerate(stack):
+        if entry.role == role and entry.side != side:
+            x, _ = cast(Text, entry.layer.artist).get_position()
+            entry.layer.set(va=va, position=(x, 0.0 if side == "below" else 1.0))
+            stack[i] = _Entry(entry.layer, entry.pad, side, role)
+
+
 def _restack(table: Table) -> None:
     # each text sits on the table's transform, shifted outward by the drawn
     # height of the texts nearer the table, so it follows the table and the
@@ -2187,7 +2254,7 @@ def _restack(table: Table) -> None:
     stack = _live(table)
     for side, sign in (("below", -1), ("above", 1)):
         texts = sorted(
-            (e for e in stack if e.side == side), key=lambda e: _RANK[e.role]
+            (e for e in stack if e.side == side), key=lambda e: _RANK[side][e.role]
         )
         edge = start = whole.transform((0, 0 if side == "below" else 1))[1]
         for entry in texts:

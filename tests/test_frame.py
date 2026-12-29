@@ -253,3 +253,58 @@ def test_footnote_list_wraps(drawn):
 
 def test_table_delegate_is_documented():
     assert "frame" in mtk.Table.frame.__doc__.lower()
+
+
+# ---- subtitle and caption
+
+
+def _order(t, fig, *layers):
+    fig.canvas.draw()
+    return [layer.artist.get_window_extent() for layer in layers]
+
+
+def test_subtitle_stands_between_title_and_notes(drawn):
+    t, fig = drawn
+    sub = t.frame.set_subtitle("thousands")
+    note = t.frame.add_note("a note", side="above")
+    title = t.frame.set_title("Sales")
+    boxes = _order(t, fig, note, sub, title)
+    table = _table_box(t, fig)
+    assert table.y1 < boxes[0].y0 < boxes[0].y1 < boxes[1].y0
+    assert boxes[1].y1 < boxes[2].y0
+    assert t.frame.subtitle is sub
+    assert "subtitle='thousands'" in repr(t.frame)
+
+
+@pytest.mark.parametrize("subtitle_first", [True, False])
+def test_caption_stands_right_below_the_table_with_its_subtitle(drawn, subtitle_first):
+    t, fig = drawn
+    source = t.frame.set_source("made up")
+    note = t.frame.add_note("a note")
+    if subtitle_first:
+        sub = t.frame.set_subtitle("thousands")
+        title = t.frame.set_title("Table 1", side="below")
+    else:
+        title = t.frame.set_title("Table 1", side="below")
+        sub = t.frame.set_subtitle("thousands")
+    boxes = _order(t, fig, title, sub, note, source)
+    np.testing.assert_allclose(boxes[0].y1, _table_box(t, fig).y0 - 4 * PT, atol=1e-6)
+    for upper, lower in zip(boxes, boxes[1:], strict=False):
+        assert lower.y1 < upper.y0
+    # back above: the subtitle goes along
+    title = t.frame.set_title("Table 1")
+    above = _order(t, fig, sub, title)
+    assert _table_box(t, fig).y1 < above[0].y0 < above[0].y1 < above[1].y0
+
+
+def test_set_title_refuses_an_unknown_side(drawn):
+    t, _ = drawn
+    with pytest.raises(ValueError, match="side 'left'"):
+        t.frame.set_title("Sales", side="left")
+
+
+def test_subtitle_none_removes_it(drawn):
+    t, _ = drawn
+    t.frame.set_subtitle("thousands")
+    assert t.frame.set_subtitle(None) is None
+    assert t.frame.subtitle is None

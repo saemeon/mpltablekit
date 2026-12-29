@@ -84,17 +84,21 @@ plt.show()
 4. **What happens to them?** Call a verb on the selection. A plain verb returns
    the selection, so calls chain: `sel.bold().outline()`. An `add_*` verb returns
    what it adds.
-5. **Around the table.** `t.frame` writes the title, the notes and the source.
+5. **Around the table.** `t.frame` writes the title or caption, the
+   subtitle, the notes and the source.
 
 ## What can happen to cells
 
 | | Verbs |
 |---|---|
 | Change the cells | `set`, `bold`, `italic`, `color`, `indent` |
-| Draw by value | `heat`, `data_bars`, `icons`, `delta_arrows`, `ratings`, `status`, `images`, `highlight_max`, `highlight_min`, `highlight_between`, `highlight_null` |
+| Draw by value | `heat`, `data_bars`, `icons`, `delta_arrows`, `ratings`, `status`, `images`, `two_line`, `highlight_max`, `highlight_min`, `highlight_between`, `highlight_null` |
 | Draw a shape | `shade`, `outline`, `rule`, `span`, `annotate` |
 | Add an object | `add_footnote`, `add_bracket`, `add_badge`, `add_content`, `add_axes`, `add_connection` |
 | Run your own function | `map` on each cell, `apply` on each column or row |
+
+To draw in a part of each cell, take an inset first:
+`t.body.inset(4, loc="left").heat()` colours a stripe at the left edge.
 
 Each verb is also a function: `sel.shade()` is `mtk.shade(sel)`. Only `map` is a
 method alone.

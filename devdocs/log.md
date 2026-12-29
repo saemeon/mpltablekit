@@ -541,3 +541,11 @@ Owner: build the four. Public names, by the coordinator:
 - `docs/_minigallery.py` finds the examples of a verb by its method call, which sphinx-gallery does not see, and gives them to its `minigallery` directive.
 Fixed on the way: `heat(norm=Normalize())` took its limits from the first value alone.
 Checks: 1813 tests; 1572 each on matplotlib 3.10.0 and 3.11 (blume skipped); strict docs build; the 108 existing gallery figures are pixel-identical.
+
+## [2026-12-29] done | Subtitle and caption, four cell charts, `two_line`, `Selection.inset`
+Owner: build them from the ideas list; a sub-box is only a transform, so it is not a core change.
+- `Frame.set_subtitle` and `set_title(side="below")`. The subtitle follows the title's side; a caption stands before the notes. No table number of its own: write it in the title.
+- `cell_interval`, `cell_dumbbell`, `cell_hist`, `cell_donut`. `cell_interval` takes (low, high, estimate), the order of `cell_range`.
+- `two_line(second)`: a text, a sequence, a mapping or a function, as the text verbs. The copy of the text has the rules of `icons(in_layout=True)`.
+- `Selection.inset(width, height, loc, pad)`: names of matplotlib's `inset_axes` and `Axes.legend`. It narrows a selection as `where` does, so it has no function. The table makes no room for it.
+Checks: 1851 tests; 1610 each on matplotlib 3.10.0 and 3.11 (blume skipped); strict docs build; the 108 gallery figures of the last commit are pixel-identical. Open: which new themes (drafts sent), splitting long tables, tables with a shared layout.

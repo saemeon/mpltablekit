@@ -298,3 +298,64 @@ def test_cell_axes_draw_no_ticks_or_grid_in_the_cells(name):
         getattr(sel, name)(axis_off=False)
         assert _red_pixels(fig) > 0
     plt.close(fig)
+
+
+# ---- interval, dumbbell, histogram, donut
+
+
+@pytest.fixture
+def cell_ax():
+    fig, ax = plt.subplots()
+    yield ax
+    plt.close(fig)
+
+
+def test_cell_interval_draws_the_ends_the_estimate_and_the_reference(cell_ax):
+    mtk.cell_interval(cell_ax, (1.0, 4.0, 2.0), reference=0)
+    (bar,) = cell_ax.containers
+    estimate, caps, (line,) = bar.lines
+    assert estimate.get_xdata().tolist() == [2.0]
+    assert line.get_segments()[0][:, 0].tolist() == [1.0, 4.0]
+    assert [cap.get_xdata()[0] for cap in caps] == [1.0, 4.0]
+    assert [0, 0] in [list(each.get_xdata()) for each in cell_ax.lines]
+
+
+def test_cell_interval_without_a_reference(cell_ax):
+    mtk.cell_interval(cell_ax, (1.0, 4.0, 2.0), reference=None)
+    assert [0, 0] not in [list(each.get_xdata()) for each in cell_ax.lines]
+
+
+@pytest.mark.parametrize("value", [(1.0, 2.0), (1.0, 2.0, 3.0)])
+def test_cell_interval_refuses_a_wrong_value(cell_ax, value):
+    with pytest.raises(ValueError, match="value"):
+        mtk.cell_interval(cell_ax, value)
+
+
+def test_cell_dumbbell_joins_two_dots(cell_ax):
+    mtk.cell_dumbbell(cell_ax, (3, 5), colors=("red", "blue"))
+    line, first, second = cell_ax.lines
+    assert list(line.get_xdata()) == [3, 5]
+    assert (list(first.get_xdata()), first.get_color()) == ([3], "red")
+    assert (list(second.get_xdata()), second.get_color()) == ([5], "blue")
+    with pytest.raises(ValueError, match="first, second"):
+        mtk.cell_dumbbell(cell_ax, (1, 2, 3))
+
+
+def test_cell_hist_counts_without_missing_values(cell_ax):
+    mtk.cell_hist(cell_ax, [0.5, 0.6, 1.5, np.nan], bins=[0, 1, 2])
+    assert [bar.get_height() for bar in cell_ax.patches] == [2, 1]
+
+
+@pytest.mark.parametrize(
+    ("value", "angles"),
+    # clockwise from the top (90 degrees): a quarter ends at 0 degrees
+    [(25, [(-270, 0), (0, 90)]), (0, [(-270, 90)]), (100, [(-270, 90)])],
+)
+def test_cell_donut_fills_its_share_clockwise(cell_ax, value, angles):
+    mtk.cell_donut(cell_ax, value, total=100)
+    assert [(w.theta1, w.theta2) for w in cell_ax.patches] == angles
+
+
+def test_cell_donut_refuses_more_than_the_total(cell_ax):
+    with pytest.raises(ValueError, match="share"):
+        mtk.cell_donut(cell_ax, 1.2)

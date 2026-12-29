@@ -133,6 +133,7 @@ A plain verb returns the selection, so verbs chain: `t.loc[...].shade().outline(
 .. autofunction:: ratings
 .. autofunction:: status
 .. autofunction:: images
+.. autofunction:: two_line
 .. autofunction:: highlight_max
 .. autofunction:: highlight_min
 .. autofunction:: highlight_between
@@ -176,13 +177,19 @@ An `add_*` verb returns what it adds, not the selection.
 .. automethod:: Selection.iter_cells
 ```
 
+`inset` gives a selection of a part of each cell, for a verb that should draw at an edge or in a corner.
+
+```{eval-rst}
+.. automethod:: Selection.inset
+```
+
 ## Write around the table
 
-What surrounds the grid: title, notes, footnote list and source, reached as `t.frame`.
+What surrounds the grid: title, subtitle, notes, footnote list and source, reached as `t.frame`.
 
 ```{eval-rst}
 .. autoclass:: Frame
-   :members: set_title, add_note, set_source, title, notes, footnotes, source, table
+   :members: set_title, set_subtitle, add_note, set_source, title, subtitle, notes, footnotes, source, table
 ```
 
 ## Headers and row labels
@@ -256,6 +263,10 @@ The presets are `RowStyle` values; fields that are not named have their default.
 .. autofunction:: cell_range
 .. autofunction:: cell_winloss
 .. autofunction:: cell_bullet
+.. autofunction:: cell_interval
+.. autofunction:: cell_dumbbell
+.. autofunction:: cell_hist
+.. autofunction:: cell_donut
 ```
 
 ### Alignment

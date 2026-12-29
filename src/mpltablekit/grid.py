@@ -7,7 +7,7 @@ resolves pandas keys to positions; a `Selection` binds them to a drawn table.
 from __future__ import annotations
 
 from collections.abc import Callable, Hashable, Iterator, Mapping, Sequence
-from dataclasses import dataclass, field, fields
+from dataclasses import dataclass, field, fields, replace
 from functools import cached_property
 from typing import TYPE_CHECKING, Any, Literal
 
@@ -26,7 +26,7 @@ if TYPE_CHECKING:
 
     from ._table import Table
     from .cellmarks import _Image
-    from .layers import CellContent, Layer, LayerGroup, LinkLayer, Pad, TextLayer
+    from .layers import CellContent, Inset, Layer, LayerGroup, LinkLayer, Pad, TextLayer
     from .textstyle import Choice
 
 __all__ = ["Selection"]
@@ -49,6 +49,7 @@ class Selection(Cells):
     """
 
     table: Table | None = field(default=None, repr=False)
+    _inset: Inset | None = field(default=None, repr=False)
 
     @classmethod
     def _of(cls, cells: Cells, table: Table | None) -> Selection:
@@ -68,7 +69,58 @@ class Selection(Cells):
         from `where`), the box covers the gaps too; `shade`, `outline` and `rule`
         draw one shape per block of adjacent cells instead (``per="block"``).
         """
-        return self.get_table()._transform(self._nonempty())
+        whole = self.get_table()._transform(self._nonempty())
+        if self._inset is None:
+            return whole
+        return self._inset.transform(whole, self.get_figure())
+
+    def inset(
+        self,
+        width: float | None = None,
+        height: float | None = None,
+        loc: str = "center",
+        *,
+        pad: Pad = 0,
+    ) -> Selection:
+        """Return a selection of a part of the box of the cells.
+
+        What draws on the selection draws in the part, e.g. a badge in a corner
+        or a stripe at an edge. A verb that draws per cell takes the part of each
+        cell. The cells stay the same: `set` and the text verbs change the full
+        cells, and the table makes no room for the part.
+
+        Parameters
+        ----------
+        width, height : float or None
+            Size of the part, in points. If None, the full width (height) less
+            the pad.
+        loc : str
+            Place of the part, by the names of ``Axes.legend``: ``"upper left"``,
+            ``"upper center"``, ``"upper right"``, ``"center left"``,
+            ``"center"``, ``"center right"``, ``"lower left"``,
+            ``"lower center"`` or ``"lower right"``; ``"left"`` and ``"right"``
+            are the middle of that side.
+        pad : float or (float, float)
+            Space between the part and the edges of the cells, in points; a pair
+            gives the horizontal and the vertical pad.
+
+        Returns
+        -------
+        Selection
+            The same cells, with the `transform` of the part.
+
+        Examples
+        --------
+        >>> t.body.inset(4, loc="left").heat()
+        >>> t.loc["Total", "Q4"].inset(6, 6, "upper right", pad=2).shade(color="C3")
+        """
+        from .layers import _INSET_LOCS, Inset
+
+        if loc not in _INSET_LOCS:
+            raise ValueError(f"loc {loc!r}: use one of {', '.join(_INSET_LOCS)}")
+        if self._inset is not None:
+            raise ValueError("this selection is an inset; take the part of the cells")
+        return replace(self, _inset=Inset(width, height, loc, pad))
 
     def get_window_extent(self, renderer: Any = None) -> Bbox:
         """Return the bounding box of the selected cells, in display coordinates.
@@ -710,6 +762,18 @@ class Selection(Cells):
             norm=norm,
             **props,
         )
+
+    def two_line(
+        self,
+        second: str | Sequence[Any] | Mapping[Hashable, Any] | Callable[[Any], Any],
+        *,
+        sep: float = 2,
+        **props: Any,
+    ) -> Selection:
+        """Write a second line under each text; see `mpltablekit.two_line`."""
+        from . import cellmarks
+
+        return cellmarks.two_line(self, second, sep=sep, **props)
 
     def images(
         self,

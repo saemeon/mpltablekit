@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import math
 import os
-from collections.abc import Callable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Hashable, Iterator, Mapping, Sequence
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any, Literal, cast
 
@@ -53,7 +53,7 @@ if TYPE_CHECKING:
 
     _Image = ArrayLike | str | os.PathLike[str]
 
-__all__ = ["data_bars", "delta_arrows", "icons", "images"]
+__all__ = ["data_bars", "delta_arrows", "icons", "images", "two_line"]
 
 
 def _data_values(selection: Selection) -> list[Any]:
@@ -658,4 +658,96 @@ def images(
         )
         layers.append(layer)
     LayerGroup(selection, layers, label="images")
+    return selection
+
+
+class _TwoLines(CellContent):
+    """A copy of a cell's text over a second line, by the cell's alignment."""
+
+    def __init__(self, cell: Selection, second: str, sep: float, props: Any) -> None:
+        lines: list[Artist] = [_text_copy(cell), TextArea(second, textprops=props)]
+        self._lines = VPacker(children=lines, sep=sep)
+        super().__init__(cell, self._lines)
+        self._mtk_text_copy = "two_line"
+
+    def _place_box(self, renderer) -> None:
+        ha = self._cell_text().get_horizontalalignment()
+        self._lines.align = ha if ha in ("left", "right") else "center"
+        super()._place_box(renderer)
+
+
+def two_line(
+    selection: Selection,
+    second: str | Sequence[Any] | Mapping[Hashable, Any] | Callable[[Any], Any],
+    *,
+    sep: float = 2,
+    **props: Any,
+) -> Selection:
+    """Write a second, smaller line under the text of each cell.
+
+    Natural mode: per cell; one second line in each cell, no ``per=``.
+
+    The rows and columns make room for both lines. The first line is a copy of the
+    cell's text: it takes the text and its colour and font when the verb is
+    called, and the cell font size and horizontal alignment at each draw. So
+    style the cells first, then call the verb; a later text key on these cells
+    raises.
+
+    Parameters
+    ----------
+    selection : Selection
+        Cells to write in.
+    second : str, sequence, mapping or callable
+        Second line: one text for all cells; one per cell, in the order of
+        ``selection.positions``, e.g. a column of the data; a mapping of cell
+        values to texts; or a function of the cell value. A cell whose second
+        line is missing (None or NaN) or empty stays as it is.
+    sep : float
+        Space between the lines, in points at matplotlib's default font size
+        (see `CellContent`).
+    **props
+        Text properties of the second line, as ``Text.set``. Without them it is
+        grey, in a ``"small"`` font.
+
+    Returns
+    -------
+    Selection
+        `selection`, so verbs chain. ``selection.layers["two_line"]`` holds a
+        `LayerGroup` of one `CellContent` per cell with a second line.
+
+    Raises
+    ------
+    ValueError
+        If a sequence does not hold one text per cell. After the verb, a
+        `Selection.set` on these cells raises for a text key other than ``ha``
+        and ``fontsize``, as for `icons`.
+
+    Examples
+    --------
+    >>> t.loc[:, "City"].two_line(cities["Country"])
+    """
+    values = selection.values
+    if isinstance(second, str):
+        lines: list[Any] = [second] * len(values)
+    elif isinstance(second, Mapping):
+        lines = [second.get(value) for value in values]
+    elif callable(second):
+        lines = [cast(Any, second)(value) for value in values]
+    else:
+        lines = list(second)
+    if len(lines) != len(values):
+        msg = (
+            f"second holds {len(lines)} texts; the selection holds {len(values)} cells"
+        )
+        raise ValueError(msg)
+    if "size" not in props:
+        props.setdefault("fontsize", "small")
+    if "c" not in props:
+        props.setdefault("color", "0.45")
+    layers = [
+        _TwoLines(cell, str(line), sep, dict(props))
+        for cell, line in _valued_cells(selection, lines)
+        if str(line)
+    ]
+    LayerGroup(selection, layers, label="two_line")
     return selection

@@ -70,7 +70,8 @@ t.rows[subtotals].bold()
 # The result: bold, with a rule across the whole row.
 t.rows["Operating result"].bold().rule("above")
 
-t.frame.set_title("Income statement, 2024 and 2025 (EUR thousand)")
+t.frame.set_title("Income statement, 2024 and 2025")
+t.frame.set_subtitle("EUR thousand")
 t.frame.set_source("Source: made-up accounts of a small firm.")
 
 _ = plt.tight_layout()
