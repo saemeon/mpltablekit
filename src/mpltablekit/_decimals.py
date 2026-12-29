@@ -14,8 +14,7 @@ from typing import TYPE_CHECKING, Any
 from matplotlib.text import Text
 from matplotlib.transforms import IdentityTransform
 
-from . import _sizes
-from ._backend import get_figure
+from . import _celltext, _sizes
 from ._styles import EmOffset
 
 if TYPE_CHECKING:
@@ -84,15 +83,9 @@ class Group:
 
 def _width(text: Text, at: int, renderer: Any) -> float:
     """Return the drawn width of a text from a position on, in display units."""
-    tail = text.get_text()[at:]
-    if not tail:
+    if not text.get_text()[at:]:
         return 0.0
-    part = Text()
-    part.update_from(text)
-    # the figure of a drawn text; the stub allows none
-    part.set_figure(get_figure(text))
-    part.set_text(tail)
-    return part.get_window_extent(renderer).width
+    return _celltext.get_tail(text, at).get_window_extent(renderer).width
 
 
 def align(sel: Selection, decimal: str) -> None:

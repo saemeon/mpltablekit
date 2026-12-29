@@ -11,6 +11,7 @@ import warnings
 from collections.abc import Sequence
 from typing import TYPE_CHECKING, Any, cast
 
+import mplfigurekit as mfk
 import pandas as pd
 from matplotlib import cbook
 from matplotlib.patches import Patch
@@ -89,6 +90,9 @@ def apply(
     if text_props and changed.positions:
         # a copy of the text in a content layer: refuse before any cell changes
         _content.check_copies(sel.get_table(), changed.positions, text_props.keys())
+    if isinstance(props.get("text"), list | tuple):
+        # refuse a wrong part before anything is set
+        mfk.RichText(0, 0, props["text"])
     if "text" in props and changed.positions:
         # a text hidden by a content layer: refuse before any cell changes
         _content.check_text(sel.get_table(), changed.positions)
@@ -230,6 +234,9 @@ def _apply_plottable(
             f"cannot set {', '.join(refused)} on a plottable table: plottable "
             "places its own cells; set this with plottable's ColumnDefinition"
         )
+        raise NotImplementedError(msg)
+    if isinstance(text_props.get("text"), list | tuple):
+        msg = "a text with parts needs a table drawn by mtk.table, not plottable"
         raise NotImplementedError(msg)
     for row, col in sel.positions:
         cell = backend.cell(row, col)

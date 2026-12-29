@@ -16,6 +16,7 @@ if TYPE_CHECKING:
     from matplotlib.transforms import Bbox
 
     from ._table import Table
+    from .layers import Content
 
 __all__ = ["Frame"]
 
@@ -119,7 +120,7 @@ class Frame:
 
     def _add(
         self,
-        text: str,
+        text: Content,
         role: str,
         side: str,
         loc: str,
@@ -188,7 +189,7 @@ class Frame:
 
     def set_title(
         self,
-        text: str | None,
+        text: Content | None,
         *,
         loc: str = "left",
         pad: float = 4,
@@ -203,8 +204,9 @@ class Frame:
 
         Parameters
         ----------
-        text : str or None
-            Text of the title. If None, the title is removed.
+        text : str or list or None
+            Text of the title, or its parts as for `Selection.set`. If None, the
+            title is removed.
         loc : {"left", "center", "right"}
             Alignment with the table's edges.
         pad : float
@@ -240,7 +242,7 @@ class Frame:
 
     def set_subtitle(
         self,
-        text: str | None,
+        text: Content | None,
         *,
         loc: str = "left",
         pad: float = 4,
@@ -254,9 +256,9 @@ class Frame:
 
         Parameters
         ----------
-        text : str or None
-            Text of the subtitle, e.g. the unit or the period. If None, the
-            subtitle is removed.
+        text : str or list or None
+            Text of the subtitle, e.g. the unit or the period, or its parts as for
+            `Selection.set`. If None, the subtitle is removed.
         loc : {"left", "center", "right"}
             Alignment with the table's edges.
         pad : float
@@ -283,7 +285,7 @@ class Frame:
 
     def set_source(
         self,
-        text: str | None,
+        text: Content | None,
         *,
         loc: str = "left",
         pad: float = 4,
@@ -297,9 +299,9 @@ class Frame:
 
         Parameters
         ----------
-        text : str or None
-            Text of the source, e.g. ``"Source: national accounts."``. If None,
-            the source is removed.
+        text : str or list or None
+            Text of the source, e.g. ``"Source: national accounts."``, or its parts
+            as for `Selection.set`. If None, the source is removed.
         loc : {"left", "center", "right"}
             Alignment with the table's edges.
         pad : float
@@ -319,7 +321,7 @@ class Frame:
 
     def add_note(
         self,
-        text: str,
+        text: Content,
         *,
         side: str = "below",
         loc: str = "left",
@@ -335,8 +337,8 @@ class Frame:
 
         Parameters
         ----------
-        text : str
-            Text of the note.
+        text : str or list
+            Text of the note, or its parts as for `Selection.set`.
         side : {"below", "above"}
             Side of the table.
         loc : {"left", "center", "right"}
@@ -365,7 +367,7 @@ class Frame:
         self,
         role: str,
         side: str,
-        text: str | None,
+        text: Content | None,
         loc: str,
         pad: float,
         wrap: bool,

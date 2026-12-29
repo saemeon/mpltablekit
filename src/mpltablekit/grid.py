@@ -26,7 +26,16 @@ if TYPE_CHECKING:
 
     from ._table import Table
     from .cellmarks import _Image
-    from .layers import CellContent, Inset, Layer, LayerGroup, LinkLayer, Pad, TextLayer
+    from .layers import (
+        CellContent,
+        Content,
+        Inset,
+        Layer,
+        LayerGroup,
+        LinkLayer,
+        Pad,
+        TextLayer,
+    )
     from .textstyle import Choice
 
 __all__ = ["Selection"]
@@ -328,6 +337,11 @@ class Selection(Cells):
             many lines, with an ellipsis: ``max_lines=1`` shortens a long text to
             one line. Both leave a rotated text as it is, and `texts` gives the
             whole text.
+            ``text`` is a string, or a list of parts for words with a look of
+            their own; a part is a string, or a pair of a string and text
+            properties (colour and font), e.g.
+            ``[("Note:", {"fontweight": "bold"}), " in per cent"]``. `texts` gives
+            the letters without the looks. A text with parts cannot be rotated.
 
         Returns
         -------
@@ -366,6 +380,7 @@ class Selection(Cells):
         --------
         >>> t.header[0, :].set(fontweight="bold", height=1.4, va="bottom")
         >>> t.loc["Total", :].set(facecolor="0.9", linewidth=1.5, visible_edges="T")
+        >>> t.loc["Total", "Note"].set(text=[("Note:", {"color": "C3"}), " estimate"])
         >>> t.labels[:].set(visible=False)
         >>> t.header[:].set(rotation=90, va="bottom")
         >>> t.loc[:, "Remark"].set(wrap=True, width=20)
@@ -539,7 +554,7 @@ class Selection(Cells):
 
         return layers.shade(self, facecolor, per=per, pad=pad, **props)
 
-    def span(self, text: str | None = None, **props: Any) -> Selection:
+    def span(self, text: Content | None = None, **props: Any) -> Selection:
         """Draw one cell over the selection; see `mpltablekit.span`."""
         from . import layers
 

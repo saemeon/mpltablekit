@@ -4,7 +4,6 @@ Tables for matplotlib, styled the way you select in pandas.
 ## In progress
 ## Todo
 - Cell padding on each side: `set(pad_left=, pad_right=, pad_top=, pad_bottom=)` in em, beside `pad`, which stays the same on both sides. A row grows to fit. Owner wants it (2026-12-29); the names wait for a yes.
-- Two looks in one cell text, as a list of parts, `[("Note:", {"fontweight": "bold"}), " In per cent"]`. Owner (2026-12-29): solve it generically. mplfigurekit has such a text in work; whether cells can use it is asked there.
 - Update `uv.lock` when mplfigurekit 0.2 is on PyPI; until then `uv run` and CI cannot resolve.
 ## Review
 ## Ideas

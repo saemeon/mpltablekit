@@ -28,7 +28,7 @@ if TYPE_CHECKING:
     from ._styles import Parts
     from ._themes import Theme
     from .frame import Frame
-    from .layers import Layer, LayerGroup, Pad, TextLayer
+    from .layers import Content, Layer, LayerGroup, Pad, TextLayer
 
 __all__ = ["Table", "table"]
 
@@ -372,6 +372,12 @@ class Table:
         covering = self._span_texts.get((row, col), [])
         return covering[0].text if covering else self.backend.cell(row, col).get_text()
 
+    def _shown_content(self, row: int, col: int) -> Content:
+        """Return the text shown in a cell, with its parts if they have looks."""
+        from . import _celltext
+
+        return _celltext.get_content(self._shown_text(row, col))
+
     def _last_line(self, row: int, col: int, renderer) -> Bbox:
         """Return the drawn extent of the last line of the text seen in a cell."""
         from . import _celltext
@@ -389,7 +395,7 @@ class Table:
 
     def add_note(
         self,
-        text: str,
+        text: Content,
         *,
         side: str = "below",
         loc: str = "left",

@@ -8,6 +8,12 @@ Before 1.0, a minor release can break the API.
 
 ## [Unreleased]
 
+### Added
+
+- Words with a look of their own in one cell: `set(text=[("Note:", {"color": "C3"}),
+  " estimate"])`. The title, subtitle, notes and source of `t.frame`, `span` and
+  `TextLayer` take such a list too. A text with parts cannot be rotated.
+
 ### Changed
 
 - The frame (`t.frame`, `add_note`, the footnote list) is drawn by

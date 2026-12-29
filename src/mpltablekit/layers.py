@@ -9,10 +9,11 @@ from __future__ import annotations
 
 import math
 import os
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any, Literal, NamedTuple, cast, overload
 
+import mplfigurekit as mfk
 import numpy as np
 import pandas as pd
 from matplotlib import colormaps, rcParams
@@ -78,6 +79,8 @@ __all__ = [
 ]
 
 Pad = float | tuple[float, float]
+#: A text, or its parts, each a string or a pair of a string and text properties.
+Content = str | Sequence[str | tuple[str, Mapping[str, Any]]]
 
 
 class _FittedBbox(BboxBase):
@@ -509,8 +512,8 @@ class TextLayer(Layer):
     ----------
     selection : Selection
         Cells to place on.
-    text : str
-        Text to draw.
+    text : str or list
+        Text to draw, or its parts as for `Selection.set`.
     xy : (float, float)
         Anchor point in selection coordinates.
     offset : (float, float)
@@ -527,12 +530,12 @@ class TextLayer(Layer):
     >>> mtk.TextLayer(t.loc["Oslo", "Note"], "Fjord\\nview", in_layout=True)
     """
 
-    _text_class: type[Text] = Text
+    _text_class: type[Text] = mfk.RichText
 
     def __init__(
         self,
         selection: Selection,
-        text: str,
+        text: Content,
         xy: tuple[float, float] = (0.5, 0.5),
         *,
         offset: tuple[float, float] = (0, 0),
@@ -1576,7 +1579,7 @@ def _label(selection: Selection, layers: Sequence[Layer], label: str) -> Layer:
 _EDGE_NAMES = {"closed": "BRTL", "open": "", "horizontal": "BT", "vertical": "RL"}
 
 
-def span(selection: Selection, text: str | None = None, **props: Any) -> Selection:
+def span(selection: Selection, text: Content | None = None, **props: Any) -> Selection:
     """Draw one cell over the box of a selection, above the table.
 
     Natural mode: per group; one span over the whole selection, no ``per=``.
@@ -1591,8 +1594,9 @@ def span(selection: Selection, text: str | None = None, **props: Any) -> Selecti
     ----------
     selection : Selection
         Cells to span, without gaps.
-    text : str or None
-        Text of the span. If None, the text shown in the top-left cell.
+    text : str or list or None
+        Text of the span, or its parts as for `Selection.set`. If None, the text
+        shown in the top-left cell.
     **props
         ``facecolor``, ``edgecolor``, ``linewidth`` and ``zorder`` go to the
         rectangle; the rest are text properties, as ``Text.set`` (``ha`` sets the
@@ -1639,7 +1643,7 @@ def span(selection: Selection, text: str | None = None, **props: Any) -> Selecti
     }
     cell_text = table._shown_text(row, col)
     if text is None:
-        text = cell_text.get_text()
+        text = table._shown_content(row, col)
     if not {"fontproperties", "font_properties", "font"} & props.keys():
         # first, so that a weight or style in `props` changes it
         props = {"fontproperties": cell_text.get_fontproperties().copy(), **props}
@@ -2062,7 +2066,7 @@ def heat(
 
 def add_note(
     table: Table,
-    text: str,
+    text: Content,
     *,
     side: str = "below",
     loc: str = "left",
@@ -2079,8 +2083,8 @@ def add_note(
     ----------
     table : Table
         Table to note.
-    text : str
-        Text of the note.
+    text : str or list
+        Text of the note, or its parts as for `Selection.set`.
     side : {"below", "above"}
         Side of the table.
     loc : {"left", "center", "right"}

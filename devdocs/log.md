@@ -591,3 +591,6 @@ A header style hides the edges of all cells, so `set(edgecolor=...)` drew nothin
 
 ## [2026-12-29] revisit | The texts of the frame can be removed again
 mplfigurekit mended `remove` of a text of its `Frame` before 0.2, so `t.frame.title.artist.remove()` works as in 0.5.
+
+## [2026-12-29] decision | Cell texts with parts, on RichText of the kit
+Owner: solve two looks in one cell text generically, with the kit. `CellText` is a subclass of `mplfigurekit.RichText`, and `set(text=)` takes its list of parts. Only a text with looks takes the kit's path, so plain texts stay as they were: all 115 gallery figures are pixel-identical. Ours: the cut by `max_lines`, whose ellipsis has the look of the word it cuts, and the footnote mark at the kit's box of the last line. `icons` and `delta_arrows` with `in_layout=True` copy the text and refuse parts. Not taken: markup in the string, and parts for footnotes, brackets and annotations.

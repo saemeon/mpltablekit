@@ -294,6 +294,9 @@ def _icon_layers(
 def _text_copy(cell: Selection) -> TextArea:
     """Return the text of a cell as an offsetbox, in its colour and font."""
     text = cell.get_table().backend.cell(*cell.positions[0]).get_text()
+    if not isinstance(cell.get_table()._shown_content(*cell.positions[0]), str):
+        msg = f"a layer cannot copy the text {text.get_text()!r}, which has parts"
+        raise ValueError(msg)
     font = text.get_fontproperties().copy()
     # at the default size, so the copy takes the cell font size (CellContent)
     font.set_size(rcParams["font.size"])

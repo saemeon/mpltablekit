@@ -180,3 +180,34 @@ t.loc[:, "Change (%)"].color(lambda v: "#c0504d" if v < 0 else None)
 t.loc[:, "Note"].italic().color("0.4")
 
 _ = plt.tight_layout()
+
+# %%
+# Words with a look of their own
+# ------------------------------
+# ``text`` also takes a list of parts: a part is a string, or a pair of a string and
+# text properties. Such a text wraps, is cut by ``max_lines`` and sizes its cell as
+# any other. The title, the notes and the source of the table take parts too.
+
+bold, grey = {"fontweight": "bold"}, {"color": "0.5"}
+traffic = pd.DataFrame(
+    {"Change": ["+4.2 %", "-1.3 %"], "Remark": ["", ""]}, index=["North", "South"]
+)
+
+fig, ax = plt.subplots(figsize=(6, 2.4))
+ax.axis("off")
+t = mtk.table(traffic, ax=ax, header=mtk.booktabs, fontsize=11)
+t.loc["North", "Remark"].set(
+    text=[
+        ("Note:", {"color": "#c0504d", **bold}),
+        " with the new line, counted from March ",
+        ("(provisional)", grey),
+    ],
+    wrap=True,
+    width=20,
+    ha="left",
+)
+t.loc["South", "Remark"].set(text=[("Strike", bold), " in May"], ha="left")
+t.frame.set_title(["Passengers in ", ("2026", {"color": "#c0504d"})])
+t.frame.set_source([("Source: ", bold), "made-up data"])
+
+_ = plt.tight_layout()

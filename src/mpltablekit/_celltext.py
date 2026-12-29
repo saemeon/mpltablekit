@@ -3,27 +3,111 @@
 `CellText` is the text of a cell, or of a label over several cells. The layout
 gives it the free width of its cells (``wrap_width``); the text breaks its lines
 to that width each time it is measured or drawn. The string stays as given.
+
+A text can have parts with looks of their own. `mplfigurekit.RichText` measures,
+breaks and draws those; a text of one look is drawn by matplotlib.
 """
 
 from __future__ import annotations
 
-from collections.abc import Sequence
-from typing import Any
+import math
+from collections.abc import Callable, Sequence
+from typing import TYPE_CHECKING, Any, cast
 
+import mplfigurekit as mfk
+from matplotlib.patches import Patch
 from matplotlib.text import Text
 from matplotlib.transforms import Bbox
 
 from ._backend import get_figure
+from ._sizes import has_parts
+
+if TYPE_CHECKING:
+    from .layers import Content
 
 ELLIPSIS = "\N{HORIZONTAL ELLIPSIS}"
 
 
-class CellText(Text):
+class CellText(mfk.RichText):
     """A text that wraps, and is cut, at the width of its cells."""
 
     #: Free width of the cells, in display units; None before the first layout.
     wrap_width: float | None = None
     _max_lines: int | None = None
+
+    @property
+    def line_width(self) -> float:  # ty: ignore[incompatible-property-override]
+        """Width at which a text with parts breaks, in points."""
+        if self.wrap_width is None:
+            return math.inf
+        # a cell as wide as its text keeps it on one line, whatever the rounding
+        return (self.wrap_width + 1e-6) * 72 / get_figure(self).dpi
+
+    def set_text(self, s: Any) -> None:
+        """Set the text: a string, or a list of parts as `mplfigurekit.RichText`."""
+        super().set_text(s)
+        if isinstance(s, list | tuple) and not has_parts(self):
+            # no part has a look, so matplotlib can draw it
+            super().set_text(self.get_text())
+
+    def get_window_extent(self, renderer: Any = None, dpi: Any = None) -> Bbox:
+        """Return the box of the text as shown, in display units."""
+        cut = self._cut(renderer)
+        if cut is not None:
+            return cut.get_window_extent(renderer, dpi)
+        return super().get_window_extent(renderer, dpi)
+
+    def get_lines(self, renderer: Any = None) -> list[Any]:
+        """Return the lines of the text as shown; see `mplfigurekit.RichText`."""
+        cut = self._cut(renderer)
+        return super().get_lines(renderer) if cut is None else cut.get_lines(renderer)
+
+    def draw(self, renderer: Any) -> None:
+        """Draw the text."""
+        cut = self._cut(renderer)
+        if cut is None:
+            super().draw(renderer)
+            return
+        cut.draw(renderer)
+        self.stale = False
+
+    def _cut(self, renderer: Any) -> mfk.RichText | None:
+        """Return the text with parts as `max_lines` cuts it; None if it is whole."""
+        most = self._max_lines
+        if (
+            most is None
+            or self.wrap_width is None
+            or not (has_parts(self) and self.get_visible() and self.fits_cell())
+        ):
+            return None
+        width = self.wrap_width + 1e-6
+        lines = [line.parts for line in super().get_lines(renderer)]
+        kept = [
+            self._shorten_parts(
+                line, width, len(lines) > most and i == most - 1, renderer
+            )
+            for i, line in enumerate(lines[:most])
+        ]
+        if kept == lines:
+            return None
+        content = kept[0]
+        for line in kept[1:]:
+            content = [*content, "\n", *line]
+        return _copy(self, content)
+
+    def _shorten_parts(
+        self, line: list[Any], width: float, cut: bool, renderer: Any
+    ) -> list[Any]:
+        """Return a line that fits `width`, with an ellipsis if text is left out."""
+
+        def fits(parts: list[Any]) -> bool:
+            return _copy(self, parts).get_window_extent(renderer).width <= width
+
+        if not cut and fits(line):
+            return line
+        letters = "".join(text for text, _ in line)
+        n = _most(len(letters), lambda n: fits(_start_parts(line, n)))
+        return _start_parts(line, n)
 
     def get_max_lines(self) -> int | None:
         """Return the most lines the text takes; None without a limit."""
@@ -58,11 +142,15 @@ class CellText(Text):
         """
         if self._max_lines is not None:
             return self._measure([ELLIPSIS], renderer)
+        if has_parts(self):
+            return self.get_min_width(renderer)
         words = [w for line in self.get_text().split("\n") for w in _words(line)]
         return self._measure(words, renderer)
 
     def full_width(self, renderer: Any) -> float:
         """Return the width the text needs if it does not break, in display units."""
+        if has_parts(self):
+            return _copy(self, self.get_parts()).get_window_extent(renderer).width
         return self._measure(self.get_text().split("\n"), renderer)
 
     def _measure(self, parts: Sequence[str], renderer: Any = None) -> float:
@@ -120,15 +208,20 @@ class CellText(Text):
         """Return a line that fits `width`, with an ellipsis if text is left out."""
         if not cut and self._measure([line]) <= width:
             return line
-        # the longest start that fits with the ellipsis, by bisection
-        low, high = 0, len(line)
-        while low < high:
-            middle = (low + high + 1) // 2
-            if self._measure([_start(line, middle)]) <= width:
-                low = middle
-            else:
-                high = middle - 1
-        return _start(line, low)
+        n = _most(len(line), lambda n: self._measure([_start(line, n)]) <= width)
+        return _start(line, n)
+
+
+def _most(size: int, fits: Callable[[int], bool]) -> int:
+    """Return the largest number up to `size` that fits, by bisection; 0 if none."""
+    low, high = 0, size
+    while low < high:
+        middle = (low + high + 1) // 2
+        if fits(middle):
+            low = middle
+        else:
+            high = middle - 1
+    return low
 
 
 def _start(line: str, n: int) -> str:
@@ -137,6 +230,54 @@ def _start(line: str, n: int) -> str:
     if _open_math(start):
         start = start[: start.rindex("$")]
     return start.rstrip() + ELLIPSIS
+
+
+def _start_parts(line: list[Any], n: int) -> list[Any]:
+    """Return the first `n` letters of a line of parts and an ellipsis."""
+    left = len(_start("".join(text for text, _ in line), n)) - len(ELLIPSIS)
+    kept = []
+    for text, look in line:
+        if left <= 0:
+            break
+        kept.append((text[:left], look))
+        left -= len(text)
+    # the ellipsis looks as the word it cuts
+    text, look = kept.pop() if kept else ("", line[0][1])
+    return [*kept, (text + ELLIPSIS, look)]
+
+
+def get_content(text: Text) -> Content:
+    """Return a text as `Text.set_text` of its class takes it: with its parts."""
+    if has_parts(text):
+        return cast(mfk.RichText, text).get_parts()
+    return text.get_text()
+
+
+def get_tail(text: Text, at: int) -> Text:
+    """Return a copy of a text with only its letters from a position on."""
+    if not has_parts(text):
+        return _copy(text, text.get_text()[at:])
+    parts = []
+    for letters, look in cast(mfk.RichText, text).get_parts():
+        parts.append((letters[at:], look))
+        at = max(at - len(letters), 0)
+    return _copy(text, parts)
+
+
+def _copy(text: Text, content: Any) -> mfk.RichText:
+    """Return a text that looks as another one and does not wrap."""
+    made = mfk.RichText(*text.get_position())
+    made.update_from(text)
+    # what `update_from` leaves out; matplotlib 3.10 has no font features
+    for name in ("fontfeatures", "gid", "language", "parse_math", "snap", "url"):
+        if hasattr(text, f"get_{name}"):
+            made.set(**{name: getattr(text, f"get_{name}")()})
+    if (patch := text.get_bbox_patch()) is not None:
+        made.set_bbox({"boxstyle": patch.get_boxstyle()})
+        cast(Patch, made.get_bbox_patch()).update_from(patch)
+    made.set_figure(get_figure(text))
+    made.set_text(content)
+    return made
 
 
 def _open_math(text: str) -> bool:
@@ -163,6 +304,8 @@ def last_line(cell: Any, text: Text, renderer: Any) -> Bbox:
     if place is not None:
         place(renderer)
     box = text.get_window_extent(renderer)
+    if has_parts(text) and text.get_text():
+        return cast(mfk.RichText, text).get_lines(renderer)[-1].box
     # matplotlib asks this private method for the lines of a text
     *above, last = text._get_wrapped_text().split("\n")  # ty: ignore[unresolved-attribute]
     if not above or text.get_rotation():

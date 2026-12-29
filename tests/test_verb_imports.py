@@ -54,6 +54,8 @@ EXCEPTIONS = {
     # `span` takes the look of the text it covers; a label over several cells is
     # one artist of the table, which no public name gives.
     ("layers", "_shown_text"),
+    ("layers", "_shown_content"),
+    ("cellmarks", "_shown_content"),
     # `span` keeps the pad set on the cell it takes its look from.
     ("layers", "_mtk_pad_em"),
     # A text under a span is not drawn; the cell draws its own text, so the cells

@@ -11,8 +11,9 @@ from __future__ import annotations
 import dataclasses
 import warnings
 from collections.abc import Sequence
-from typing import Any
+from typing import Any, cast
 
+import mplfigurekit as mfk
 from matplotlib.text import Text
 
 #: Height of a row with one line of text, in em.
@@ -545,6 +546,11 @@ def record(table: Any, renderer) -> None:
     sizes.box = (float(fx0), float(fy0), float(fx1), float(fy1))
 
 
+def has_parts(text: Text) -> bool:
+    """Return whether a text has parts with looks of their own."""
+    return isinstance(text, mfk.RichText) and any(look for _, look in text.get_parts())
+
+
 def extra_height(text: Text, renderer) -> float:
     """Return how much more height a text needs than a text of one line.
 
@@ -554,20 +560,28 @@ def extra_height(text: Text, renderer) -> float:
     rotated = bool(text.get_rotation())
     # the lines as drawn: a text that wraps has more than its string
     wraps = text.get_wrap()
-    lines = text._get_wrapped_text() if wraps else text.get_text()  # ty: ignore[unresolved-attribute]
+    if has_parts(text) and text.get_text():
+        # matplotlib knows only the letters of such a text
+        shown = cast(mfk.RichText, text).get_lines(renderer)
+        lines = "\n".join("".join(part for part, _ in line.parts) for line in shown)
+        one = shown[0].box.height
+    else:
+        lines = text._get_wrapped_text() if wraps else text.get_text()  # ty: ignore[unresolved-attribute]
+        one = None
     if not lines or not (rotated or "\n" in lines) or not text.get_visible():
         return 0.0
     fig = text.get_figure(root=True)
     if fig is None:
         return 0.0
-    first = Text()
-    first.update_from(text)
-    first.set_rotation(0)
-    first.set_wrap(False)
-    first.set_figure(fig)
-    first.set_text(lines.split("\n", 1)[0] or " ")
-    full = text.get_window_extent(renderer).height
-    extra = full - first.get_window_extent(renderer).height
+    if one is None:
+        first = Text()
+        first.update_from(text)
+        first.set_rotation(0)
+        first.set_wrap(False)
+        first.set_figure(fig)
+        first.set_text(lines.split("\n", 1)[0] or " ")
+        one = first.get_window_extent(renderer).height
+    extra = text.get_window_extent(renderer).height - one
     if rotated or wraps:
         # a row leaves a line some space; these texts get VPAD_EM at each end
         fontsize = float(text.get_fontsize())
