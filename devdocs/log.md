@@ -579,3 +579,6 @@ Changed for users: `get_text()` has no line breaks of the wrapping, and a frame 
 ## [2026-12-29] done | Faults found by copying real tables
 Fixed, each with a test that failed before: the empty strip after the first layout of a table with footnotes (also the wrong first draw), one mark for a label over several columns, the mark after the last line, `color("auto")` on row labels, the pad of `span`. Open: `set(edgecolor=)` under a `HeaderStyle` draws nothing, `rule` reaches past its cells by half its width.
 Checks: 1908 tests on Python 3.11 with matplotlib 3.10.0; on Python 3.14 with matplotlib 3.11.2, 1900 pass and 8 fail, the same 8 as before; strict docs build; of 115 gallery figures, 113 are pixel-identical and 2 lost the empty strip (`cells/plot_5`). `uv.lock` waits for mplfigurekit 0.2 on PyPI.
+
+## [2026-12-29] done | rule ends at the edges of its cells
+matplotlib's default cap, "projecting", added half the line width at each end; the rules of a header style were "butt" already. 25 of the 115 gallery figures change, only by the ends of their rules (a build without this change differs in none).

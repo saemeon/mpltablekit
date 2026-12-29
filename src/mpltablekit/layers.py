@@ -1961,6 +1961,8 @@ def rule(
     props.setdefault("color", "black")
     props.setdefault("linewidth", 0.8)
     props.setdefault("zorder", OUTLINE_ZORDER)
+    # matplotlib's "projecting" reaches past the cells by half the line width
+    props.setdefault("solid_capstyle", "butt")
     parts = _parts(selection, per)
     layers = [PathLayer(p, xy, pad=pad, **props) for p in parts]
     _label(selection, layers, "rule")

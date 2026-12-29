@@ -632,3 +632,19 @@ def test_span_keeps_the_pad_set_on_its_cells(drawn, ha):
     _, _, x1, _ = _cell_px(1, 2)
     gap = text.x0 - x0 if ha == "left" else x1 - text.x1
     assert gap == pytest.approx(15 * PT, abs=1)
+
+
+@pytest.mark.parametrize("where", ["below", "left"])
+def test_rule_ends_at_the_edges_of_its_cells(where):
+    _, ax = plt.subplots()
+    t = mtk.table(pd.DataFrame({"a": [1], "b": [2]}), ax=ax)
+    line = t.loc[0, "a"].rule(where, linewidth=9).layers[-1].artist
+    # "projecting", matplotlib's default, adds half the line width at each end
+    assert line.get_solid_capstyle() == "butt"
+
+
+def test_rule_takes_a_cap_style():
+    _, ax = plt.subplots()
+    t = mtk.table(pd.DataFrame({"a": [1], "b": [2]}), ax=ax)
+    line = t.loc[0, "a"].rule(solid_capstyle="round").layers[-1].artist
+    assert line.get_solid_capstyle() == "round"
