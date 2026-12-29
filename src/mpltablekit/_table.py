@@ -64,6 +64,7 @@ class Table:
 
     def __init__(self, data: pd.DataFrame, spec: TableSpec, backend: Backend) -> None:
         self._layers: LayerGroup | None = None
+        self._frame: Frame | None = None
         # what `table` drew the grid from; None for a wrapped table
         self._build: _Build | None = None
         self._parts: Parts | None = None
@@ -326,9 +327,11 @@ class Table:
 
         See `mpltablekit.Frame`, e.g. ``t.frame.set_title("Sales, 2025")``.
         """
-        from . import frame
+        if self._frame is None:
+            from .frame import Frame
 
-        return frame.frame_of(self)
+            self._frame = Frame(self)
+        return self._frame
 
     # content layers (`_content`); the layers call these, not the module
     def _set_content(self, layer: Any, on: bool) -> None:

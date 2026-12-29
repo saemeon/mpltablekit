@@ -20,7 +20,7 @@ maintainers = [
     { name = "Simon Niederberger", email = "s.niederberger@hotmail.com" },
 ]
 requires-python = ">=3.11"
-dependencies = ["matplotlib>=3.10", "numpy", "pandas>=3.0"]
+dependencies = ["matplotlib>=3.10", "mplfigurekit>=0.2", "numpy", "pandas>=3.0"]
 
 [project.urls]
 Homepage = "https://saemeon.github.io/mpltablekit/"

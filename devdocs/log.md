@@ -571,3 +571,7 @@ Changelog dated; only additions to the public interface. Checks: 1886 tests; 164
 ## [2026-12-29] decision | `spare_width` takes a list
 Owner: the versions should combine, e.g. the wrapped texts if there are any, else the row labels. A sequence, tried in order, as matplotlib's font families: `["wrapped", "labels"]`. Not taken: a string such as "wrapped|labels", which needs a syntax of its own. The choice is made at each layout, so it follows a text that wraps later. In 0.5.0, before its release.
 Checks: 1891 tests; 1649 each on matplotlib 3.10.0 and the newest; strict docs build; the 114 gallery figures of 0.4.0 are pixel-identical.
+
+## [2026-12-29] decision | The frame is drawn by mplfigurekit
+Owner: move the frame onto the kit. `mplfigurekit.Frame` (0.2) stands behind `t.frame`; the interface stays. Out: the stack of texts, its weak registry and the wrapping text in `layers.py` (164 lines); `frame.py` grew by 96. `footnotes.py` keeps the marks, which the kit does not have. Not taken: `Theme.panel`, which follows the axes and not the table.
+Changed for users: `get_text()` has no line breaks of the wrapping, and a frame text is removed through its layer, since the kit gives its texts no `remove`.

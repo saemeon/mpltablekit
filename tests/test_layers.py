@@ -359,20 +359,20 @@ def test_text_layer_offset_in_points(drawn):
 def test_note_below_table_left_aligned(drawn):
     t, fig, _ = drawn
     note = mtk.add_note(t, "Source: test.", pad=5).artist
-    anchor = note.get_transform().transform(note.get_position())
-    np.testing.assert_allclose(anchor, (0, -5 * PT), atol=1e-9)
-    assert (note.get_ha(), note.get_va()) == ("left", "top")
+    fig.canvas.draw()
+    box = note.get_window_extent()
+    np.testing.assert_allclose((box.x0, box.y1), (0, -5 * PT), atol=1e-6)
     _resize(fig)
-    anchor = note.get_transform().transform(note.get_position())
-    np.testing.assert_allclose(anchor, (0, -5 * PT), atol=1e-9)
+    box = note.get_window_extent()
+    np.testing.assert_allclose((box.x0, box.y1), (0, -5 * PT), atol=1e-6)
 
 
 def test_note_above_table_right_aligned(drawn):
-    t, _, _ = drawn
+    t, fig, _ = drawn
     note = mtk.add_note(t, "n", side="above", loc="right", pad=2).artist
-    anchor = note.get_transform().transform(note.get_position())
-    np.testing.assert_allclose(anchor, (W, H + 2 * PT))
-    assert (note.get_ha(), note.get_va()) == ("right", "bottom")
+    fig.canvas.draw()
+    box = note.get_window_extent()
+    np.testing.assert_allclose((box.x1, box.y0), (W, H + 2 * PT), atol=1e-6)
 
 
 # LinkLayer and annotate
@@ -564,10 +564,11 @@ def test_selection_methods_delegate_to_layers(drawn, method, args, kind):
 
 
 def test_table_add_note_delegates(drawn):
-    t, _, _ = drawn
+    t, fig, _ = drawn
     note = t.add_note("Source: test.", pad=5).artist
-    anchor = note.get_transform().transform(note.get_position())
-    np.testing.assert_allclose(anchor, (0, -5 * PT), atol=1e-9)
+    fig.canvas.draw()
+    box = note.get_window_extent()
+    np.testing.assert_allclose((box.x0, box.y1), (0, -5 * PT), atol=1e-6)
 
 
 # Selections with gaps (title rows between the selected cells)

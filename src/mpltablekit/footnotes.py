@@ -13,7 +13,6 @@ from typing import TYPE_CHECKING, Any, cast
 
 from matplotlib.text import Annotation, Text
 
-from . import layers
 from .layers import Layer, TextLayer
 
 if TYPE_CHECKING:
@@ -77,13 +76,8 @@ class _Notes:
         self.style: str | Sequence[str] = "numbers"
         # note text -> its layers, in the order the notes were first given
         self.layers: dict[str, list[_FootnoteLayer]] = {}
-        # a part of the table's frame: below the table, stacked with the notes in
-        # the order added, wrapped at the table width
-        self.list_layer: TextLayer = layers._add_frame_text(
-            table, "", "footnotes", "below", "left", _PAD, True, {}
-        )
-        self.list_layer.set_label("footnotes")
-        self.artist = cast("Text", self.list_layer.artist)
+        self.list_layer: TextLayer | None = None
+        self.artist: Text | None = None
 
     def add(self, text: str, layer: _FootnoteLayer) -> None:
         self.layers.setdefault(text, []).append(layer)
@@ -97,7 +91,7 @@ class _Notes:
                 del self.layers[text]
         if self.layers:
             self.relabel()
-        else:
+        elif self.list_layer is not None:
             self.list_layer.remove()
             del _REGISTRY[self.table]
 
@@ -111,8 +105,16 @@ class _Notes:
             for layer in group:
                 for mark in layer.marks:
                     mark.set_text(labels[text])
-        lines = [f"{labels[text]} {text}" for text in order]
-        self.artist.set_text("\n".join(lines))
+        lines = "\n".join(f"{labels[text]} {text}" for text in order)
+        if self.artist is None:
+            # a part of the table's frame: below the table, stacked with the notes
+            # in the order added, wrapped at the table width
+            self.list_layer = self.table.frame._add(
+                lines, "footnotes", "below", "left", _PAD, True, {}
+            )
+            self.list_layer.set_label("footnotes")
+            self.artist = cast(Text, self.list_layer.artist)
+        self.artist.set_text(lines)
 
 
 _REGISTRY: weakref.WeakKeyDictionary[Table, _Notes] = weakref.WeakKeyDictionary()
@@ -158,7 +160,7 @@ class _FootnoteLayer(Layer):
     @property
     def notes(self) -> Text:
         """The note list of the table, one ``Text`` shared by all footnotes."""
-        return self._notes.artist
+        return cast(Text, self._notes.artist)
 
     def remove(self) -> None:
         """Remove the marks; drop the note if no mark uses it, and renumber."""

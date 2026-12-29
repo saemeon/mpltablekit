@@ -7,7 +7,6 @@ import pandas as pd
 import pytest
 
 import mpltablekit as mtk
-from mpltablekit.layers import _wrap_line
 
 matplotlib.use("Agg")
 
@@ -150,18 +149,16 @@ def test_repr_names_the_parts(drawn):
 # Wrapping at the table width
 
 
-def test_wrap_line_is_greedy():
-    # width in characters: "aa bb" fits 5, "aa bb cc" does not
-    assert _wrap_line("aa bb cc dd", 5, len) == "aa bb\ncc dd"
-    assert _wrap_line("aa", 1, len) == "aa"  # a long word is not split
-    assert _wrap_line("", 5, len) == ""
+def _lines(text):
+    """Return the lines of a text as drawn; its string stays as given."""
+    return text._get_wrapped_text().split("\n")
 
 
 def test_long_note_wraps_at_the_table_width(drawn):
     t, fig = drawn
     note = t.frame.add_note(LONG)
     box, table = _box(note.artist, fig), _table_box(t, fig)
-    lines = note.artist.get_text().split("\n")
+    lines = _lines(note.artist)
     assert len(lines) > 1
     assert " ".join(lines) == LONG
     assert box.width <= table.width + 1
@@ -173,17 +170,18 @@ def test_wrap_follows_the_table_width(drawn):
     t, fig = drawn
     note = t.frame.add_note(LONG)
     _box(note.artist, fig)
-    narrow = note.artist.get_text().count("\n")
+    narrow = len(_lines(note.artist))
     fig.set_size_inches(8, 3)
     _box(note.artist, fig)
-    assert note.artist.get_text().count("\n") < narrow
+    assert len(_lines(note.artist)) < narrow
 
 
 def test_extent_before_draw_is_wrapped(drawn):
-    # tight_layout reads the extent before the next draw
+    # tight_layout measures the axes, and with it the frame, before the next draw
     t, fig = drawn
     note = t.frame.add_note(LONG)
     one_line = t.frame.add_note("word")
+    fig.axes[0].get_tightbbox()
     assert (
         note.artist.get_window_extent().height
         > 3 * one_line.artist.get_window_extent().height
@@ -195,7 +193,7 @@ def test_line_breaks_stay_and_short_texts_do_not_wrap(drawn):
     t, fig = drawn
     note = t.frame.add_note("one\ntwo")
     _box(note.artist, fig)
-    assert note.artist.get_text() == "one\ntwo"
+    assert _lines(note.artist) == ["one", "two"]
 
 
 def test_wrap_false_and_plain_add_note_do_not_wrap(drawn):
@@ -203,8 +201,8 @@ def test_wrap_false_and_plain_add_note_do_not_wrap(drawn):
     off = t.frame.add_note(LONG, wrap=False)
     plain = t.add_note(LONG)
     _box(off.artist, fig)
-    assert off.artist.get_text() == LONG
-    assert plain.artist.get_text() == LONG
+    assert _lines(off.artist) == [LONG]
+    assert _lines(plain.artist) == [LONG]
 
 
 def test_set_text_later_wraps_the_new_text(drawn):
@@ -212,18 +210,18 @@ def test_set_text_later_wraps_the_new_text(drawn):
     note = t.frame.add_note("short")
     note.artist.set_text(LONG)
     _box(note.artist, fig)
-    assert " ".join(note.artist.get_text().split("\n")) == LONG
-    assert "\n" in note.artist.get_text()
+    assert " ".join(_lines(note.artist)) == LONG
+    assert len(_lines(note.artist)) > 1
 
 
 def test_title_wraps_only_when_asked(drawn):
     t, fig = drawn
     plain = t.frame.set_title(LONG)
     _box(plain.artist, fig)
-    assert plain.artist.get_text() == LONG
+    assert _lines(plain.artist) == [LONG]
     wrapped = t.frame.set_title(LONG, wrap=True)
     _box(wrapped.artist, fig)
-    assert "\n" in wrapped.artist.get_text()
+    assert len(_lines(wrapped.artist)) > 1
 
 
 def test_tight_layout_twice_fits_a_table_that_grew():
@@ -238,7 +236,7 @@ def test_tight_layout_twice_fits_a_table_that_grew():
     fig.tight_layout()
     fig.tight_layout()
     fig.canvas.draw()
-    assert note.artist.get_text().count("\n") == 0
+    assert len(_lines(note.artist)) == 1
     assert note.artist.get_window_extent().y0 == pytest.approx(15, abs=0.5)
     plt.close(fig)
 
@@ -247,7 +245,7 @@ def test_footnote_list_wraps(drawn):
     t, fig = drawn
     marks = t.loc["x", "a"].add_footnote(LONG)
     box = _box(marks.notes, fig)
-    assert "\n" in marks.notes.get_text()
+    assert len(_lines(marks.notes)) > 1
     assert box.width <= _table_box(t, fig).width + 1
 
 
@@ -308,3 +306,11 @@ def test_subtitle_none_removes_it(drawn):
     t.frame.set_subtitle("thousands")
     assert t.frame.set_subtitle(None) is None
     assert t.frame.subtitle is None
+
+
+def test_an_empty_text_takes_no_room(drawn):
+    t, fig = drawn
+    t.frame.set_source("")
+    t.frame.add_note("")
+    box = fig.axes[0].get_tightbbox()
+    np.testing.assert_allclose(box.extents, fig.axes[0].bbox.extents)

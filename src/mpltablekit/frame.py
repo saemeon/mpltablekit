@@ -2,17 +2,77 @@
 
 from __future__ import annotations
 
-import weakref
+import itertools
 from typing import TYPE_CHECKING, Any, cast
 
-from .layers import TextLayer, _add_frame_text, _live, _move_frame_text
+import mplfigurekit as mfk
+from matplotlib import cbook, rcParams
+from matplotlib.artist import Artist
+from matplotlib.text import Text
+
+from .layers import Layer, TextLayer
 
 if TYPE_CHECKING:
-    from matplotlib.text import Text
+    from matplotlib.transforms import Bbox
 
     from ._table import Table
 
 __all__ = ["Frame"]
+
+# outward from the table on each side; texts of one rank keep the order added
+_RANK = {
+    "above": {"note": 0, "subtitle": 1, "title": 2},
+    # a caption stands right below the table, before the notes
+    "below": {"title": 0, "subtitle": 1, "note": 2, "footnotes": 2, "source": 3},
+}
+
+
+class _TableBox(Artist):
+    """The box of a table's cells, laid out when it is asked for."""
+
+    def __init__(self, table: Table) -> None:
+        super().__init__()
+        self._table = table
+
+    def get_window_extent(self, renderer: Any = None) -> Bbox:
+        return self._table.cells[:, :].get_window_extent(renderer)
+
+
+class _FrameText(TextLayer):
+    """A text of the frame; the frame places it and draws it."""
+
+    _styles_table = False
+
+    def __init__(
+        self,
+        frame: Frame,
+        text: Text,
+        name: str,
+        role: str,
+        side: str,
+        loc: str,
+        pad: float,
+    ) -> None:
+        # not that of TextLayer, which would place a text on the cells
+        Layer.__init__(self, frame.table.cells[:, :], [text])
+        self._frame = frame
+        self.name, self.role, self.side = name, role, side
+        self._loc, self._pad = loc, pad
+
+    def get_row(self) -> mfk.Col:
+        """Return the text and its pad, which is towards the table."""
+        space = mfk.Space(self._pad)
+        above = self.side == "above"
+        children = [self.name, space] if above else [space, self.name]
+        row = mfk.Col(children, align=self._loc)  # ty: ignore[invalid-argument-type]
+        return row
+
+    def remove(self) -> None:
+        """Remove the text from the frame."""
+        # the frame holds the artist, so the axes has none to remove
+        self.artists = []
+        super().remove()
+        self._frame._drop(self)
 
 
 class Frame:
@@ -37,22 +97,66 @@ class Frame:
     """
 
     def __init__(self, table: Table) -> None:
-        self._table = weakref.ref(table)
+        self._table = table
+        self._texts: list[_FrameText] = []
+        self._names = (f"text {i}" for i in itertools.count())
+        # in the axes from the first text on; each text has a pad of its own
+        self._artist = mfk.Frame(
+            _TableBox(table), ["axes"], mfk.Theme(gap=0, panel_pad=0)
+        )
 
     @property
     def table(self) -> Table:
         """The framed table."""
-        table = self._table()
-        if table is None:
-            raise ValueError("the table of this frame no longer exists")
-        return table
+        return self._table
 
-    def _layers(self, *roles: str) -> list[TextLayer]:
-        return [e.layer for e in _live(self.table) if e.role in roles]
+    def _layers(self, role: str) -> list[TextLayer]:
+        return [text for text in self._texts if text.role == role]
 
     def _one(self, role: str) -> TextLayer | None:
         found = self._layers(role)
         return found[-1] if found else None
+
+    def _add(
+        self,
+        text: str,
+        role: str,
+        side: str,
+        loc: str,
+        pad: float,
+        wrap: bool,
+        props: dict[str, Any],
+    ) -> TextLayer:
+        """Add a text on a side of the table, in the place of its role."""
+        if loc not in ("left", "center", "right"):
+            raise ValueError(f"loc {loc!r}: use 'left', 'center' or 'right'")
+        if self._artist.axes is None:
+            self.table.cells[:, :].get_axes().add_artist(self._artist)
+        look = {"fontsize": "small", "color": rcParams["text.color"], "wrap": wrap}
+        look |= cbook.normalize_kwargs(props, Text)
+        name = next(self._names)
+        # an empty string would give no artist
+        artist = cast(Text, self._artist.set_text(name, text or " ", **look))
+        artist.set_text(text)
+        layer = _FrameText(self, artist, name, role, side, loc, pad)
+        self._texts.append(layer)
+        self._arrange()
+        return layer
+
+    def _drop(self, layer: _FrameText) -> None:
+        self._artist.set_text(layer.name, None)
+        self._texts.remove(layer)
+        self._arrange()
+
+    def _arrange(self) -> None:
+        """Give the rows from the top to the bottom to the artist."""
+        rows = {"above": [], "below": []}
+        for side, found in rows.items():
+            texts = [t for t in self._texts if t.side == side]
+            for text in sorted(texts, key=lambda t: _RANK[side][t.role]):
+                if cast(Text, text.artist).get_text():
+                    found.append(text.get_row())
+        self._artist.rows = [*reversed(rows["above"]), "axes", *rows["below"]]
 
     @property
     def title(self) -> TextLayer | None:
@@ -128,7 +232,10 @@ class Frame:
             raise ValueError(f"side {side!r}: use 'above' or 'below'")
         layer = self._replace("title", side, text, loc, pad, wrap, props)
         if layer is not None:
-            _move_frame_text(self.table, "subtitle", side)
+            for each in self._texts:
+                if each.role == "subtitle":
+                    each.side = side
+            self._arrange()
         return layer
 
     def set_subtitle(
@@ -170,7 +277,7 @@ class Frame:
         props.setdefault("fontsize", "medium")
         if "c" not in props:
             props.setdefault("color", "0.4")
-        titles = [e.side for e in _live(self.table) if e.role == "title"]
+        titles = [text.side for text in self._texts if text.role == "title"]
         side = titles[-1] if titles else "above"
         return self._replace("subtitle", side, text, loc, pad, wrap, props)
 
@@ -250,7 +357,7 @@ class Frame:
         """
         if side not in ("below", "above"):
             raise ValueError(f"side {side!r}: use 'below' or 'above'")
-        layer = _add_frame_text(self.table, text, "note", side, loc, pad, wrap, props)
+        layer = self._add(text, "note", side, loc, pad, wrap, props)
         layer.set_label("add_note")
         return layer
 
@@ -268,7 +375,7 @@ class Frame:
         layer = None
         if text is not None:
             # a wrong loc fails before the old text is removed
-            layer = _add_frame_text(self.table, text, role, side, loc, pad, wrap, props)
+            layer = self._add(text, role, side, loc, pad, wrap, props)
             layer.set_label(role)
         for each in old:
             each.remove()
@@ -286,14 +393,3 @@ class Frame:
             f"source={cast('Text', source.artist).get_text()!r}" if source else None,
         ]
         return f"Frame({', '.join(p for p in parts if p)})"
-
-
-_FRAMES: weakref.WeakKeyDictionary[Table, Frame] = weakref.WeakKeyDictionary()
-
-
-def frame_of(table: Table) -> Frame:
-    """Return the frame of a table, made at first use."""
-    frame = _FRAMES.get(table)
-    if frame is None:
-        frame = _FRAMES[table] = Frame(table)
-    return frame

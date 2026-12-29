@@ -221,7 +221,7 @@ def test_artists_drop_removed_layers(ax):
     assert len(t.artists) == 4 + 1
     group.remove()
     assert t.artists == [note.artist]
-    note.artist.remove()
+    note.remove()
     assert t.artists == []
 
 

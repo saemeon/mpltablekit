@@ -156,7 +156,8 @@ def test_remove_renumbers(drawn):
     assert _marks(second) == ["1"]
     assert second.notes.get_text() == "1 Second."
     second.remove()
-    assert second.notes.get_figure(root=False) is None
+    assert t.frame.footnotes is None
+    assert second.notes not in t.artists
 
 
 @pytest.mark.parametrize(

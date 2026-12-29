@@ -212,8 +212,9 @@ def test_plottable_heat_and_note(wrapped):
     note = t.add_note("Source: test.", pad=0).artist
     x0, _, _, _ = _plottable_px(tab, fig, 2, 0)
     _, y0, _, _ = _plottable_px(tab, fig, 2, 2)
-    anchor = note.get_transform().transform(note.get_position())
-    np.testing.assert_allclose(anchor, (x0, y0))
+    fig.canvas.draw()
+    box = note.get_window_extent()
+    np.testing.assert_allclose((box.x0, box.y1), (x0, y0), atol=1e-6)
 
 
 def test_plottable_span_fails_with_a_clear_error(wrapped):

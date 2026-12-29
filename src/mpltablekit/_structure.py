@@ -264,7 +264,6 @@ def _redraw(
     """Draw the grid of a table again, from a changed row layout."""
     # _table imports this module's caller; import here as _styles does
     from . import _sizes, _table
-    from .layers import _live
 
     parts, build = t._parts, t._build
     assert parts is not None and build is not None
@@ -285,8 +284,8 @@ def _redraw(
     # what lies outside the grid follows the new one: the frame texts and the
     # group of the table's layers
     whole = t.cells[:, :]
-    for entry in _live(t):
-        entry.layer.selection = whole
+    for text in t.frame._texts:
+        text.selection = whole
     if t._layers is not None:
         t._layers.selection = whole
     t.artist.stale = True

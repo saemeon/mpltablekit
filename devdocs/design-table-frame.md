@@ -1,6 +1,6 @@
 # Design: the table frame
 
-Status: built (2026-12-18). Roadmap item "Table frame" under "From DataFrame to polished table".
+Status: built (2026-12-18); drawn by mplfigurekit since 2026-12-29. Roadmap item "Table frame" under "From DataFrame to polished table".
 
 ## Goal
 
@@ -26,7 +26,7 @@ From the top down:
 
 ## Wrapping
 
-Notes, the footnote list and the source wrap at the table's drawn width, at each draw: a line break is added between words where the next word would reach past the table width. Explicit `\n` stay. A word longer than the width is not split. Widths are measured with `matplotlib.textpath.text_to_path` (public), in the text's font, so no renderer is needed and `tight_layout` sees the wrapped height. `wrap=False` turns this off. The title wraps only with `wrap=True`: `tight_layout` measures each text at the table width before the layout (the axes at its default size, often narrower), keeps space for the extra lines, and the table then grows. A title close to the table width would then leave an empty line in every example (seen in the design gallery: 465 px before, 570 px after). For long notes the same holds; calling `tight_layout` twice fits them.
+Notes, the footnote list and the source wrap at the table's drawn width, at each draw and each layout: `mplfigurekit.Frame` breaks a line between words where the next word would reach past the table width. Explicit `\n` stay. A word longer than the width is not split. The string of the text stays as given. `wrap=False` turns this off. The title wraps only with `wrap=True`: `tight_layout` measures each text at the table width before the layout (the axes at its default size, often narrower), keeps space for the extra lines, and the table then grows. A title close to the table width would then leave an empty line in every example (seen in the design gallery: 465 px before, 570 px after). For long notes the same holds; calling `tight_layout` twice fits them.
 
 `Table.add_note` (and `mtl.add_note`) keep their behaviour: no wrapping, and the stacking order above. Notes above the table now stack too instead of overlapping.
 
@@ -34,7 +34,7 @@ Notes, the footnote list and the source wrap at the table's drawn width, at each
 
 - `mtl.add_note` / `Table.add_note`: kept. A note added there is one of `t.frame.notes`. `t.frame.add_note` is the same with wrapping on.
 - `add_footnote`: unchanged; its list is reachable as `t.frame.footnotes` and wraps.
-- One stack per table (private registry in `layers.py`), with a role per text (`"title"`, `"note"`, `"footnotes"`, `"source"`). The order is a rule of the roles, so the frame needs no draw hook of its own; the first live text of a table places all of them after each table layout (`Layer.update_positions`).
+- One `mplfigurekit.Frame` per table, in the axes from the first text on. `Frame._arrange` gives it the rows, by the role of each text (`"title"`, `"subtitle"`, `"note"`, `"footnotes"`, `"source"`) and the order added. The kit measures, wraps, places and draws; it follows the box of the cells (`_TableBox`).
 
 ## Coverage against other tools
 
@@ -44,4 +44,4 @@ Notes, the footnote list and the source wrap at the table's drawn width, at each
 ## Left out (ideas)
 
 - Subtitle (great_tables `tab_header(subtitle=)`), a table number, a caption below the table.
-- A hanging indent for wrapped footnote lines.
+- A hanging indent for wrapped footnote lines. The kit can do it with a column for the marks, but the footnote list would then be several texts, and `layer.notes` is one.

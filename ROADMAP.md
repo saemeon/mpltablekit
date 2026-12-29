@@ -13,7 +13,7 @@ Tables for matplotlib, styled the way you select in pandas.
 - Creative worker: split a header selection into one part per header label (adjacent groups are one block today); a new `per=` value needs the owner's yes (architecture rule).
 - Creative worker: shape details (ribbon folds, teeth, wobble) scale with the box; a way to give vertex offsets in points (e.g. `PathLayer(..., offsets=)` or a documented `ScaledTranslation` recipe).
 - Design tables: `data_bars` from the values of another column; with a diverging scale under the number, the zero line crosses the text (`in_layout=True` avoids it).
-- Frame (frame worker): table number ("Table 1:"; write it in the title); hanging indent for wrapped footnotes; wrapped frame texts need two `tight_layout` passes (one pass measures the pre-layout width), so `set_title` wraps only with `wrap=True`.
+- Frame (frame worker): table number ("Table 1:"; write it in the title); hanging indent for wrapped footnotes and a rule above them (mplfigurekit has both; the list is then several texts, so `layer.notes` changes); wrapped frame texts need two `tight_layout` passes (one pass measures the pre-layout width), so `set_title` wraps only with `wrap=True`.
 - Layout: the table layout runs twice per draw (the layout trigger, then matplotlib's `Table.draw`); it is 0.08 s of a 0.36 s draw on 50x20. Run it once per draw. From the content-layer proposal (2026-12-18).
 - Layout: split a long table into side-by-side panels or several figures, repeating the header. From the same review.
 - Looks: more themes than "report", "minimal" and "striped" (gtExtras has 8), growing into style sheets (a named set of defaults, as matplotlib's). `Theme` and `register_theme` are public.
