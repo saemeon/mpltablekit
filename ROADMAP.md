@@ -3,7 +3,6 @@ Tables for matplotlib, styled the way you select in pandas.
 
 ## In progress
 ## Todo
-- Update `uv.lock` when mplfigurekit 0.2 is on PyPI; until then `uv run` and CI cannot resolve.
 ## Review
 ## Ideas
 - Layers: `CellContent` has no public option for a box that fills its cell; `icons(align="edge")` uses three private methods for it (exceptions in `tests/test_verb_imports.py`).
