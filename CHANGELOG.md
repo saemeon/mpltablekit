@@ -8,6 +8,12 @@ Before 1.0, a minor release can break the API.
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-29
+
+Words with a look of their own inside one text, and padding on each side of a cell.
+Code written for 0.5 runs without changes; the end of a rule, the place of footnote
+marks and the points under "Changed" can alter the look of a table.
+
 ### Added
 
 - Words with a look of their own in one cell: `set(text=[("Note:", {"color": "C3"}),
@@ -720,7 +726,8 @@ First release.
 - `Table.loc[:, col]` and `Table.plot(col, ...)` work on a table whose rows
   have a MultiIndex; before, pandas 3 raised `InvalidIndexError`.
 
-[Unreleased]: https://github.com/saemeon/mpltablekit/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/saemeon/mpltablekit/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/saemeon/mpltablekit/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/saemeon/mpltablekit/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/saemeon/mpltablekit/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/saemeon/mpltablekit/compare/v0.3.0...v0.3.1

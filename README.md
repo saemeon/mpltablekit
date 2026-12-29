@@ -129,6 +129,16 @@ t.labels[:].set(max_lines=1)  # cut it, with an ellipsis
 wrapped texts; `spare_width="labels"` gives it to the row labels, and
 `spare_width=["wrapped", "labels"]` to the row labels if no text wraps.
 
+## Padding and words of their own look
+
+`set` also gives a text more room on one side, and a look of their own to some of
+its words:
+
+```python
+t.cells[:, :].set(pad_top=0.4, pad_bottom=0.4)  # in em: the rows grow
+t.labels["Tea"].set(text=["Tea ", ("(new)", {"color": "C3"})])
+```
+
 ## Your own theme
 
 A `Theme` keeps a look for every table. Its `style` function gets the drawn table;
