@@ -555,3 +555,6 @@ Owner chose them from four drafts; not taken: "banner" (a dark header; its colou
 
 ## [2026-12-29] done | 0.4.0 prepared
 Changelog dated. No public name or parameter of 0.3.1 is gone or moved (signatures compared; `RowStyle.group_props` moved to the end, since it shifted two positional fields). The built wheel draws tables on Python 3.11 with matplotlib 3.10.0 and on 3.14 with 3.11.2. Checks: 1862 tests; 1621 each on the oldest and newest matplotlib; strict docs build. Left for the owner: push, then the GitHub release `v0.4.0`. After it: the table extra in mpl-brandpacker.
+
+## [2026-12-29] done | 0.4.0 released
+Owner pushed `0d21c95` and published the GitHub release `v0.4.0`. CI (Test with the new matplotlib job, Checks, Docs) and the publish run passed. The PyPI install draws tables on Python 3.11 and 3.14 (matplotlib 3.11.2).
