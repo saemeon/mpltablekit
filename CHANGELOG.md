@@ -15,8 +15,6 @@ Before 1.0, a minor release can break the API.
   interface and its look stay.
 - `get_text()` of a wrapped text of the frame gives the text as set, without the line
   breaks of the drawing.
-- To remove a text of the frame, call `remove()` of its layer; its artist, e.g.
-  `t.frame.title.artist`, cannot be removed by itself any more.
 - A text of the frame has its place after the first draw or layout, not at once.
 - `loc` alone decides the place of a frame text; `ha` and `va` among its text properties
   no longer move it.

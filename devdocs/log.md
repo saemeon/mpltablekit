@@ -588,3 +588,6 @@ Two cells gave their common edge as 351.49999999999994 and 351.5 pixels, and sna
 
 ## [2026-12-29] decision | An edge property on hidden edges warns, and does not show them
 A header style hides the edges of all cells, so `set(edgecolor=...)` drew nothing and said nothing. Showing them would change the pictures of code that sets, e.g., `linewidth` on a whole styled table, and overrule an explicit `visible_edges=""`. The warning names both ways out: `visible_edges="closed"` and `outline`.
+
+## [2026-12-29] revisit | The texts of the frame can be removed again
+mplfigurekit mended `remove` of a text of its `Frame` before 0.2, so `t.frame.title.artist.remove()` works as in 0.5.

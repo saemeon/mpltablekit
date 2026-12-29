@@ -314,3 +314,16 @@ def test_an_empty_text_takes_no_room(drawn):
     t.frame.add_note("")
     box = fig.axes[0].get_tightbbox()
     np.testing.assert_allclose(box.extents, fig.axes[0].bbox.extents)
+
+
+def test_a_removed_artist_takes_no_room():
+    fig, ax = plt.subplots()
+    t = mtk.table(pd.DataFrame({"a": [1]}), ax=ax)
+    fig.canvas.draw()
+    before = ax.get_tightbbox().y1
+    t.frame.set_title("Title", pad=200)  # out of the axes
+    fig.canvas.draw()
+    assert ax.get_tightbbox().y1 > before + 10
+    t.frame.title.artist.remove()
+    fig.canvas.draw()
+    assert ax.get_tightbbox().y1 == pytest.approx(before)
