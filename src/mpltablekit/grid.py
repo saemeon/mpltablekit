@@ -334,6 +334,17 @@ class Selection(Cells):
         Selection
             The selection itself, so calls chain.
 
+        Notes
+        -----
+        ``va="center"`` centres the line with the room for descenders, so digits and
+        capitals stand a little high in a large font. ``va="center_baseline"``
+        centres them better; texts with descenders then stand lower.
+
+        matplotlib measures a text without its ``fontfeatures``. With
+        ``fontfeatures=["tnum"]`` (digits of one width) the drawn width can differ
+        from the measured one, so right-aligned numbers do not line up. Use a font
+        whose digits have one width by default.
+
         Raises
         ------
         AttributeError
@@ -347,6 +358,9 @@ class Selection(Cells):
         UserWarning
             Once per table, for ``fontsize`` while the table sizes its font
             automatically, which overwrites the size at each draw.
+        UserWarning
+            For ``edgecolor``, ``linewidth`` or ``linestyle`` if the edges of all
+            selected cells are hidden, as a header style does, so nothing shows.
 
         Examples
         --------
