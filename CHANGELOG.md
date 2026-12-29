@@ -32,6 +32,8 @@ Before 1.0, a minor release can break the API.
 - `add_footnote` on a text of several lines puts the mark after the last word.
 - `rule` ends at the edges of its cells, not half its width past them. Pass
   `solid_capstyle="projecting"` for the old look.
+- No light line of one pixel between two filled cells whose common edge is at half a
+  pixel.
 - `span(ha="left")` and `span(ha="right")` keep a `pad` set on the cells.
 
 ## [0.5.0] - 2026-12-29

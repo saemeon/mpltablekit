@@ -282,3 +282,25 @@ def test_plottable_drawn_bracket_follows_a_resize(wrapped):
     _, _, x1, _ = _plottable_px(tab, fig, 0, 2)
     assert abs(cols.min() - (x1 + 3 * pt)) <= 3
     assert abs(cols.max() - (x1 + 9 * pt)) <= 3
+
+
+@pytest.mark.parametrize(
+    ("widths", "figure_width"),
+    [((5.5, 1.6, 3.7, 4.5, 3.5), 675), ((5.4, 5.4, 2.9, 4.3, 1.8), 643)],
+)
+def test_no_gap_between_fills_at_half_a_pixel(widths, figure_width):
+    # two cells give their common edge as 351.49999999999994 and 351.5 pixels
+    fig = plt.figure(figsize=(figure_width / 72, 2), dpi=72)
+    ax = fig.add_axes((0, 0, 1, 1))
+    ax.axis("off")
+    data = pd.DataFrame([[1] * 4] * 2, columns=list("abcd"))
+    header = mtk.HeaderStyle(header_rule=False)
+    t = mtk.table(data, ax=ax, header=header, fontsize=10)
+    for col, width in enumerate(widths):
+        t.cells[:, col].set(width=width)
+    t.cells[:, :].set(visible=False, facecolor="black")
+    fig.canvas.draw()
+    box = t.cells[1, :].get_window_extent()
+    pixels = np.asarray(fig.canvas.buffer_rgba())[..., 0]
+    line = pixels[144 - int((box.y0 + box.y1) / 2)]
+    assert (line[int(box.x0) + 2 : int(box.x1) - 2] == 0).all()

@@ -582,3 +582,6 @@ Checks: 1908 tests on Python 3.11 with matplotlib 3.10.0; on Python 3.14 with ma
 
 ## [2026-12-29] done | rule ends at the edges of its cells
 matplotlib's default cap, "projecting", added half the line width at each end; the rules of a header style were "butt" already. 25 of the 115 gallery figures change, only by the ends of their rules (a build without this change differs in none).
+
+## [2026-12-29] done | No light line between filled cells
+Two cells gave their common edge as 351.49999999999994 and 351.5 pixels, and snapping took them apart. The fills round their corners to a millionth of a pixel. It was not rare: 2 of 35 tables with random column widths showed it.

@@ -10,6 +10,7 @@ import functools
 from collections.abc import Callable, Sequence
 from typing import TYPE_CHECKING, Any, Protocol, cast
 
+import numpy as np
 from matplotlib import colors as mcolors
 from matplotlib.artist import Artist
 from matplotlib.axes import Axes
@@ -18,7 +19,7 @@ from matplotlib.patches import Patch
 from matplotlib.path import Path
 from matplotlib.table import Cell
 from matplotlib.table import Table as _MplTableBase
-from matplotlib.transforms import Bbox, Transform
+from matplotlib.transforms import Bbox, IdentityTransform, Transform
 
 from . import _hooks, _sizes
 from ._select.spec import Region, TableSpec
@@ -366,7 +367,12 @@ class _CellFills(Artist):
             gc.set_antialiased(cell.get_antialiased())
             gc.set_snap(cell.get_snap())
             # a patch's transform maps its unit rectangle to display coordinates
-            renderer.draw_path(gc, Path.unit_rectangle(), cell.get_transform(), face)
+            unit = Path.unit_rectangle()
+            corners = cell.get_transform().transform(unit.vertices)
+            # neighbours give their common edge with a floating-point error, and
+            # snapping would take 0.5 and 0.49999 to different pixels
+            box = Path(np.round(corners, 6), unit.codes)
+            renderer.draw_path(gc, box, IdentityTransform(), face)
             gc.restore()
         renderer.close_group("table_fills")
         self.stale = False
