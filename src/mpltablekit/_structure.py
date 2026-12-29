@@ -101,6 +101,8 @@ def insert_row(
             raise TypeError(f"height {height!r}: a multiple of a body row height")
         if height <= 0:
             raise ValueError(f"height {height!r}: a number above 0")
+    if t._in_theme:
+        raise RuntimeError(f"{verb}: the style function of a theme inserts no rows")
     if t._styled is not None:
         msg = (
             f"insert rows before you style the table: {t._styled} came before "

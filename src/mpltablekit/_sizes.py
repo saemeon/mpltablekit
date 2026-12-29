@@ -17,6 +17,9 @@ from matplotlib.text import Text
 
 #: Height of a row with one line of text, in em.
 ROW_EM = 1.2
+#: Space between a top- or bottom-aligned text and the cell edge, in em; also
+#: the space a rotated or wrapped text keeps above and below.
+VPAD_EM = 0.25
 
 
 @dataclasses.dataclass
@@ -46,8 +49,8 @@ class Sizes:
         Indent step of the row style, in em of the label font size; None without
         a row style.
     span_texts : dict
-        Drawn row -> texts over several cells of that row, whose lines count for
-        its height.
+        Drawn row -> texts over several cells of that row, each with its drawn
+        columns; their lines count for the height of the row.
     content : dict
         Drawn cell ``(row, col)`` -> the content layers on it (layers in the
         layout), in the order added. Their requests count for the sizes, and the
@@ -73,7 +76,9 @@ class Sizes:
     names: dict[int, str] = dataclasses.field(default_factory=dict)
     overflow: str | None = None
     indent: float | None = None
-    span_texts: dict[int, list[Text]] = dataclasses.field(default_factory=dict)
+    span_texts: dict[int, list[tuple[Any, tuple[int, ...]]]] = dataclasses.field(
+        default_factory=dict
+    )
     content: dict[tuple[int, int], list[Any]] = dataclasses.field(default_factory=dict)
     decimals: list[Any] = dataclasses.field(default_factory=list)
     rows_px: list[float] = dataclasses.field(default_factory=list)
@@ -99,9 +104,14 @@ def layout(table: Any, renderer) -> None:
     space). With a fixed font size the other columns get at least the width
     their texts need and share the rest of the box width (`share_width`); if
     they need more than the box, each keeps its need and a warning says so. With
-    the auto font size they share the rest equally and the font shrinks to fit.
+    the auto font size they share the rest equally and the font shrinks to fit;
+    in a table with a turned or wrapped text they share it by their needs.
     Heights: the base row height times a set factor; a row with a text of
-    several lines is at least as high as that text needs.
+    several lines, or a rotated one, is at least as high as that text needs.
+
+    A text that wraps (or is cut) at its cell asks for its longest word only; its
+    label column shares the rest as the data columns do. Its lines break at the
+    width laid out here.
 
     Content layers count next to the cell texts: a layer on one column asks for
     a width (`Layer.get_required_width`), then a layer on one row asks for a
@@ -139,15 +149,28 @@ def layout(table: Any, renderer) -> None:
     for col in range(n_cols):
         if col in sizes.cols:
             widths[col] = sizes.cols[col] * em
-        elif col in sizes.label_cols:
+        elif col in sizes.label_cols and not _wraps(cells, col, n_rows):
             space = sizes.label_space * em if col == sizes.label_cols[-1] else 0.0
             widths[col] = need(col) + space
+            if auto:
+                # the auto font size compares in other units: leave room to round
+                widths[col] += 1e-6 * em
     rest = [col for col in range(n_cols) if col not in widths]
     sizes.overflow = None
     if rest:
         box = _box_width(table) * ax.bbox.width
         free = box - sum(widths.values())
-        if auto:
+        if auto and _any_fitted(cells):
+            # a turned or wrapped text is there to save width: give each column
+            # what it needs, and shrink the font only if that is too much
+            needs = {col: need(col) for col in rest}
+            asked_width = sum(needs.values())
+            if asked_width <= free:
+                widths.update(share_width(needs, free))
+            else:
+                part = max(free, 0.0) / asked_width
+                widths.update({col: width * part for col, width in needs.items()})
+        elif auto:
             # the auto font size shrinks the texts to fit equal shares
             widths.update(dict.fromkeys(rest, max(free, 0.0) / len(rest)))
         else:
@@ -158,16 +181,10 @@ def layout(table: Any, renderer) -> None:
                 widths.update(needs)
                 sizes.overflow = _overflow(sizes, needs, free, em)
 
-    base = ROW_EM * em
-    heights = []
-    for row in range(n_rows):
-        texts = [cells[row, col].get_text() for col in range(n_cols)]
-        texts += sizes.span_texts.get(row, [])
-        extra = max((extra_height(text, renderer) for text in texts), default=0.0)
-        height = sizes.rows.get(row, 1.0) * base
-        if extra:
-            height = max(height, base + extra)
-        heights.append(height)
+    _set_wrap_widths(table, sizes, cells, widths)
+    heights = [
+        _row_height(sizes, cells, row, n_cols, em, renderer) for row in range(n_rows)
+    ]
     for layer in content:
         layer_rows = layer.selection.rows
         if len(layer_rows) == 1:
@@ -180,6 +197,82 @@ def layout(table: Any, renderer) -> None:
         cell.set_height(heights[row] / ax.bbox.height)
     sizes.rows_px = heights
     sizes.cols_px = [widths[col] for col in range(n_cols)]
+
+
+def refit_rows(table: Any, renderer) -> bool:
+    """Fit the rows of turned and wrapped texts again, after the font has shrunk.
+
+    Return whether a height changed, so the cells need new positions.
+    """
+    sizes: Sizes | None = getattr(table, "_mtk_sizes", None)
+    if sizes is None or not sizes.rows_px or table._bbox is not None:
+        return False
+    cells = table.get_celld()
+    n_cols = len(sizes.cols_px)
+    em = renderer.points_to_pixels(sizes.fontsize)
+    content = {row for row, _ in sizes.content}
+    changed = False
+    for row in range(len(sizes.rows_px)):
+        texts = [cells[row, col].get_text() for col in range(n_cols)]
+        texts += [text for text, _ in sizes.span_texts.get(row, [])]
+        if row in content or not any(_is_fitted(text) for text in texts):
+            continue
+        height = _row_height(sizes, cells, row, n_cols, em, renderer)
+        if height < sizes.rows_px[row]:
+            sizes.rows_px[row] = height
+            for col in range(n_cols):
+                cells[row, col].set_height(height / table.axes.bbox.height)
+            changed = True
+    return changed
+
+
+def _row_height(
+    sizes: Sizes, cells: dict, row: int, n_cols: int, em: float, renderer
+) -> float:
+    """Return the height of a drawn row, in pixels, without its content layers."""
+    base = ROW_EM * em
+    texts = [cells[row, col].get_text() for col in range(n_cols)]
+    texts += [text for text, _ in sizes.span_texts.get(row, [])]
+    extra = max((extra_height(text, renderer) for text in texts), default=0.0)
+    height = sizes.rows.get(row, 1.0) * base
+    if extra:
+        height = max(height, base + extra)
+    return height
+
+
+def _is_fitted(text: Any) -> bool:
+    """Return whether a text is turned, wraps or is cut at its cell."""
+    shown = bool(text.get_text()) and text.get_visible()
+    return shown and (bool(text.get_rotation()) or text.fits_cell())
+
+
+def _any_fitted(cells: dict) -> bool:
+    return any(_is_fitted(cell.get_text()) for cell in cells.values())
+
+
+def _wraps(cells: dict, col: int, n_rows: int) -> bool:
+    """Return whether a text of a drawn column breaks at the column width."""
+    return any(cells[row, col].get_text().fits_cell() for row in range(n_rows))
+
+
+def _set_wrap_widths(
+    table: Any, sizes: Sizes, cells: dict, widths: dict[int, float]
+) -> None:
+    """Tell each text that wraps the free width of its cells, in pixels."""
+    # a bbox scales the columns to its width after this layout
+    scale = 1.0
+    if table._bbox is not None and sum(widths.values()):
+        scale = _box_width(table) * table.axes.bbox.width / sum(widths.values())
+    for (_, col), cell in cells.items():
+        text = cell.get_text()
+        if text.fits_cell():
+            free = cell._mtk_unpadded(widths[col] * scale) - cell._mtk_shift()
+            text.wrap_width = max(free, 0.0)
+    for row, texts in sizes.span_texts.items():
+        for text, cols in texts:
+            if text.fits_cell():
+                width = sum(widths[col] for col in cols) * scale
+                text.wrap_width = max(cells[row, cols[0]]._mtk_unpadded(width), 0.0)
 
 
 def _content_layers(sizes: Sizes) -> list[Any]:
@@ -262,7 +355,7 @@ def _overflow(sizes: Sizes, needs: dict[int, float], free: float, em: float) -> 
         f"the table does not fit its box: its columns need "
         f"{sum(needs.values()) / em:.1f} em, {max(free, 0.0) / em:.1f} em is free "
         f"(widest: {names}); texts may overlap. Use a smaller fontsize, a wider "
-        "bbox or axes, or shorter texts"
+        "bbox or axes, shorter texts, or set(wrap=True) on the long ones"
     )
     return msg
 
@@ -291,22 +384,32 @@ def record(table: Any, renderer) -> None:
 
 
 def extra_height(text: Text, renderer) -> float:
-    """Return how much higher a text of several lines is than its first line.
+    """Return how much more height a text needs than a text of one line.
 
-    In pixels; 0 for a text of one line or a hidden text.
+    In pixels, for a text of several lines or a rotated one; 0 for a level text
+    of one line and for a hidden text.
     """
-    content = text.get_text()
-    if "\n" not in content or not text.get_visible():
+    rotated = bool(text.get_rotation())
+    # the lines as drawn: a text that wraps has more than its string
+    wraps = text.get_wrap()
+    lines = text._get_wrapped_text() if wraps else text.get_text()  # ty: ignore[unresolved-attribute]
+    if not lines or not (rotated or "\n" in lines) or not text.get_visible():
         return 0.0
     fig = text.get_figure(root=True)
     if fig is None:
         return 0.0
     first = Text()
     first.update_from(text)
+    first.set_rotation(0)
+    first.set_wrap(False)
     first.set_figure(fig)
-    first.set_text(content.split("\n", 1)[0])
+    first.set_text(lines.split("\n", 1)[0] or " ")
     full = text.get_window_extent(renderer).height
     extra = full - first.get_window_extent(renderer).height
+    if rotated or wraps:
+        # a row leaves a line some space; these texts get VPAD_EM at each end
+        fontsize = float(text.get_fontsize())
+        extra += renderer.points_to_pixels((2 * VPAD_EM + 1 - ROW_EM) * fontsize)
     return max(extra, 0.0)
 
 

@@ -28,6 +28,7 @@ from matplotlib.transforms import (
 
 from . import _backend, _cellprops, _sizes, _table
 from ._backend import HEADER_RULE_ZORDER
+from ._celltext import CellText
 from ._select.headers import BreakRule, HeaderLayout, HeaderStyle, expand
 from ._select.rows import RowLayout, RowStyle, _paths
 from ._select.spec import Region, TableSpec
@@ -409,7 +410,7 @@ def _span_text(t: _table.Table, label: str, sel, gid: str = "mtk-span-text") -> 
 # rows
 
 
-class _LabelText(Text):
+class _LabelText(CellText):
     """A label over several cells; not drawn where a `span` covers all of them."""
 
     covers: tuple[Patch, ...] = ()

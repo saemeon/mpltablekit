@@ -30,6 +30,7 @@ from ._select.rows import indent as indented_rows
 from ._select.rows import titles as title_rows
 from ._select.spec import Region, TableSpec, Track
 from ._table import Table, table
+from ._themes import Theme, register_theme, report_theme
 from ._version import __version__ as __version__
 from .align import align_below, align_beside, align_columns, align_rows
 from .brackets import add_badge, add_bracket
@@ -120,6 +121,7 @@ __all__ = [
     "Table",
     "TableSpec",
     "TextLayer",
+    "Theme",
     "Track",
     "add_axes",
     "add_badge",
@@ -180,6 +182,8 @@ __all__ = [
     "plot_column",
     "ratings",
     "refuse_per",
+    "register_theme",
+    "report_theme",
     "rule",
     "selection_transform",
     "shade",

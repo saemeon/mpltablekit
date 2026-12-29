@@ -224,5 +224,90 @@ def test_default_output_unchanged():
 
 
 def test_unknown_theme():
-    with pytest.raises(ValueError, match="theme 'paper': use one of 'report'"):
+    with pytest.raises(ValueError, match="'paper': use a Theme or one of 'report'"):
         draw(frame(), theme="paper")
+
+
+# ----------------------------------------------------------------------------
+# public themes
+
+
+def test_a_theme_object_draws_as_its_registered_name():
+    assert texts(draw(frame(), theme=mtk.report_theme)) == texts(
+        draw(frame(), theme="report")
+    )
+
+
+def test_theme_fields_apply_and_arguments_win():
+    theme = mtk.Theme(rows=mtk.indented_rows, na_rep="none", fontsize=7)
+    t = draw(frame(), theme=theme)
+    assert t.loc["b", "Rain"].text == "none"
+    assert t._sizes.fontsize == 7
+    assert t._sizes.indent == 1.0
+    t = draw(frame(), theme=theme, na_rep="x", fontsize=9)
+    assert t.loc["b", "Rain"].text == "x"
+    assert t._sizes.fontsize == 9
+
+
+def _styled_theme(calls):
+    def style(t):
+        calls.append(t)
+        t.header[:].set(facecolor="navy")
+        t.rows["b"].shade("gold")
+
+    return mtk.Theme(style=style)
+
+
+def _shaded_rows(t):
+    t.artist.get_figure().canvas.draw()
+    (layer,) = t.layers["shade"]
+    return layer.selection.rows
+
+
+def test_style_runs_again_after_an_insert_and_leaves_one_layer():
+    calls = []
+    t = draw(frame(), theme=_styled_theme(calls))
+    assert _shaded_rows(t) == [2]
+    t.rows["a"].insert_title_row("Towns")
+    assert calls == [t, t]
+    # header 0, title 1, a 2, b 3
+    assert _shaded_rows(t) == [3]
+    assert t.header[:, "Pop"].get_table().backend.cell(0, 2).get_facecolor()[:3] == (
+        matplotlib.colors.to_rgb("navy")
+    )
+    # a second insert still works: the style does not count as styling
+    t.rows["c"].insert_empty_row()
+    assert len(t.layers) == 1
+
+
+def test_styling_after_the_theme_still_stops_an_insert():
+    t = draw(frame(), theme=_styled_theme([]))
+    t.body.bold()
+    with pytest.raises(RuntimeError, match="insert rows before"):
+        t.rows["a"].insert_title_row("Towns")
+
+
+def test_a_layer_of_the_style_removed_by_the_caller_does_not_stop_an_insert():
+    t = draw(frame(), theme=_styled_theme([]))
+    t.layers["shade"][0].remove()
+    t.rows["a"].insert_title_row("Towns")
+    assert len(t.layers) == 1
+
+
+def test_style_cannot_insert_rows():
+    theme = mtk.Theme(style=lambda t: t.rows["a"].insert_title_row("x"))
+    with pytest.raises(RuntimeError, match="style function of a theme"):
+        draw(frame(), theme=theme)
+
+
+def test_register_theme(monkeypatch):
+    monkeypatch.setattr(_themes, "_THEMES", dict(_themes._THEMES))
+    theme = mtk.Theme(na_rep="n/a")
+    mtk.register_theme("house", theme)
+    assert draw(frame(), theme="house").loc["b", "Rain"].text == "n/a"
+    with pytest.raises(ValueError, match="already registered"):
+        mtk.register_theme("house", theme)
+    mtk.register_theme("house", mtk.Theme(na_rep="-"), force=True)
+    assert draw(frame(), theme="house").loc["b", "Rain"].text == "-"
+    with pytest.raises(TypeError, match="must be a Theme"):
+        mtk.register_theme("other", "report")  # ty: ignore[invalid-argument-type]

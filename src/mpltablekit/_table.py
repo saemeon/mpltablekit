@@ -28,7 +28,7 @@ if TYPE_CHECKING:
     from ._styles import Parts
     from ._themes import Theme
     from .frame import Frame
-    from .layers import LayerGroup, Pad, TextLayer
+    from .layers import Layer, LayerGroup, Pad, TextLayer
 
 __all__ = ["Table", "table"]
 
@@ -67,6 +67,9 @@ class Table:
         # what styled the table first since `table` returned (Selection.set or
         # a layer); the insert verbs need a table that is not styled
         self._styled: str | None = None
+        # whether the style function of the theme runs, and the layers it made
+        self._in_theme = False
+        self._theme_layers: list[Layer] = []
         # the insert verb that last drew the grid again, for stale selections
         self._last_insert: str | None = None
         # height of each empty row a verb inserted, in the order inserted
@@ -491,7 +494,7 @@ def table(
     na_rep: str | None = None,
     label_width: float | None = None,
     backend: str = "matplotlib",
-    theme: str | None = None,
+    theme: str | Theme | None = None,
     **kwargs,
 ) -> Table:
     """Draw a DataFrame as a table.
@@ -541,18 +544,16 @@ def table(
     backend : {"matplotlib", "blume"}
         Table class that draws: matplotlib's or blume's (a fork of it with its own
         auto font size and text padding; needs the blume package).
-    theme : {"report"}, optional
-        Named set of defaults. "report": `booktabs` rules; `fmt_number` on the
-        number columns (integers with 0 decimals, and without a thousands
-        separator if all are years from 1900 to 2100; floats with the fewest decimals,
-        at most 2, that show every value, else 3 significant digits of the median);
-        an en dash for missing values (give ``na_rep="[x]"`` for another
-        symbol); numbers right-aligned and other values
-        left-aligned, in the body, the label columns and the header cells over one
-        column; the index names in the corner cells. An argument given here wins
-        over the theme for what it sets: `header` (and its alignment), `rows`
-        (and the label alignment), each column of `formats`, `na_rep`, and
-        ``cellLoc`` (the body alignment). If None, no theme.
+    theme : str or Theme, optional
+        Set of defaults: a `Theme` or the name of a registered one
+        (`register_theme`). "report" is `report_theme`: `booktabs` rules;
+        numbers formatted with `fmt_number`, by column; an en dash for missing
+        values (give ``na_rep="[x]"`` for another symbol); numbers right-aligned
+        and other values left-aligned; the index names in the corner cells. An
+        argument given here wins over the theme for what it sets: `header` (and
+        its alignment), `rows` (and the label alignment), each column of
+        `formats`, `na_rep`, `label_width`, ``fontsize`` and ``cellLoc`` (the
+        body alignment). If None, no theme.
     **kwargs
         Forwarded to the back end: ``loc``, ``bbox``, ``edges``, ``cellLoc``,
         ``fontsize`` (which turns the auto font size off) and any keyword of
@@ -594,6 +595,10 @@ def table(
     user_align = "cellLoc" in kwargs
     if header is None:
         header = applied.header
+    if rows is None:
+        rows = applied.rows
+    if applied.fontsize is not None:
+        kwargs.setdefault("fontsize", applied.fontsize)
     if na_rep is None:
         na_rep = applied.na_rep if applied.na_rep is not None else ""
     if breaks is not None and header_layout is not None:
@@ -691,13 +696,14 @@ def _draw(
     )
     if na_rep:
         _fill_missing(parts.spec, parts.body, parts.texts, na_rep)
-    if applied.formats:
+    if applied.format_numbers:
         defaults = _themes.formats(parts.body)
         _format(parts.spec, parts.body, parts.texts, defaults, na_rep)
     if applied.index_names:
         _themes.write_index_names(parts)
     _format(parts.spec, parts.body, parts.texts, build.formats, na_rep)
     if into is not None:
+        _themes.remove_style(into)
         _remove_grid(into)
     drawer = _BACKENDS[build.backend]()
     drawer.build(parts.spec, parts.texts, build.ax, **build.kwargs)
@@ -708,8 +714,9 @@ def _draw(
         drawn._set_grid(parts.body, parts.spec, drawer)
     drawn._build, drawn._parts = build, parts
     drawn._style_artists += _styles.draw(drawn, parts)
-    if applied.align:
+    if applied.align_by_type:
         _themes.align(drawn, parts, **build.align)
+    _themes.draw_style(drawn, applied)
     if build.label_width is not None and parts.spec.n_label_cols:
         drawn.cells[:, 0 : parts.spec.n_label_cols].set(width=build.label_width)
     # the calls above are the table's own: only later ones style it

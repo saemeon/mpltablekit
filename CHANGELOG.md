@@ -8,6 +8,30 @@ Before 1.0, a minor release can break the API.
 
 ## [Unreleased]
 
+### Added
+
+- `Theme`: a theme of your own for `table(theme=...)`, with header and row
+  styles, font size, number formats, alignment and a `style` function for the
+  rest. The `style` function runs again when a row is inserted, so a styled
+  theme does not stop the `insert_*` verbs. `report_theme` is the theme
+  "report" as an object, and `register_theme` gives a theme a name.
+- `set(max_lines=n)` cuts a text at the width of its cells after `n` lines, with
+  an ellipsis.
+
+### Changed
+
+- `set(wrap=True)` breaks a text at the width of its cells, and the row grows.
+  Before, matplotlib wrapped it at the edge of the figure.
+- A row grows to fit a rotated text (`set(rotation=90)`), in the header and in
+  every other row, and the text is centred on the box around it.
+- With the automatic font size, a table with a rotated or wrapped text shares its
+  width by what each column needs, not equally, so the font stays larger.
+
+### Fixed
+
+- The automatic font size no longer shrinks from 10 to 9 points for some row
+  labels that fit their column: a rounding error made them look too wide.
+
 ## [0.3.1] - 2026-12-21
 
 ### Fixed

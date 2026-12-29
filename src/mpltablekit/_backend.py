@@ -57,8 +57,7 @@ HEADER_RULE_ZORDER = TABLE_ZORDER + 0.1
 OUTLINE_ZORDER = TABLE_ZORDER + 0.2
 # matplotlib's default for a text.
 TEXT_ZORDER = 3
-#: Space between a top- or bottom-aligned text and the cell edge, in em.
-VPAD_EM = 0.25
+VPAD_EM = _sizes.VPAD_EM
 #: Horizontal text padding of a label cell, in em; a fraction of the cell width
 #: (matplotlib's ``Cell.PAD``) would grow with the fitted label.
 LABEL_PAD_EM = 0.5
@@ -86,15 +85,25 @@ def _align_vertically(cell: Any, renderer) -> None:
     """Move a cell's text to the top or the bottom of the cell, by its ``va``.
 
     matplotlib's cell centres its text at each draw, whatever its ``va``; a top
-    or bottom text keeps `VPAD_EM` of its font size from the edge.
+    or bottom text keeps `VPAD_EM` of its font size from the edge. A rotated text
+    is placed by the box around it, since its baseline is not level.
     """
     text = cell.get_text()
     va = text.get_verticalalignment()
-    if va not in ("top", "bottom"):
+    rotated = bool(text.get_rotation()) and bool(text.get_text())
+    if va not in ("top", "bottom") and not rotated:
         return
     bbox = cell.get_window_extent(renderer)
     pad = renderer.points_to_pixels(VPAD_EM * text.get_fontsize())
-    x, _ = text.get_position()
+    x, y = text.get_position()
+    if rotated and text.get_visible():
+        drawn = text.get_window_extent(renderer)
+        now, target = {
+            "top": (drawn.y1, bbox.y1 - pad),
+            "bottom": (drawn.y0, bbox.y0 + pad),
+        }.get(va, ((drawn.y0 + drawn.y1) / 2, (bbox.y0 + bbox.y1) / 2))
+        text.set_position((x, y + target - now))
+        return
     y = bbox.y1 - pad if va == "top" else bbox.y0 + pad
     text.set_position((x, y))
 
@@ -237,8 +246,7 @@ class _BackFill(_PatchBase):
         text = cell.get_text()
         if not text.get_text():
             return 0.0
-        width = text.get_window_extent(renderer).width + self._mtk_shift()
-        return self._mtk_padded(width)
+        return self._mtk_padded(_text_width(text, renderer) + self._mtk_shift())
 
     def _mtk_shift(self) -> float:
         """Return how far an indent or a decimal alignment moves the text, in px."""
@@ -255,6 +263,19 @@ class _BackFill(_PatchBase):
         if self._mtk_pad_em is not None:
             return width + 2 * _em_px(cell, self._mtk_pad_em)
         return width / max(1 - 2 * cell.PAD, 0.1)
+
+    def _mtk_unpadded(self, width: float) -> float:
+        """Return the width a cell of `width` leaves for its text; may be negative."""
+        # the padding is a fixed length plus a share of the width
+        fixed = self._mtk_padded(0.0)
+        return (width - fixed) / (self._mtk_padded(1.0) - fixed)
+
+
+def _text_width(text: Any, renderer) -> float:
+    """Return the width a cell text asks for: its longest word if it wraps."""
+    if text.fits_cell():
+        return text.least_width(renderer)
+    return text.get_window_extent(renderer).width
 
 
 def _column_names(spec: Any) -> dict[int, str]:
@@ -301,6 +322,8 @@ class _HookedTable(_MplTableBase):
         # private in matplotlib, so its stub leaves it out
         super()._update_positions(renderer)  # ty: ignore[unresolved-attribute]
         if self._autoFontsize:  # ty: ignore[unresolved-attribute]
+            if _sizes.refit_rows(self, renderer):
+                super()._update_positions(renderer)  # ty: ignore[unresolved-attribute]
             # the font shrank after the layout, and hinted glyphs do not scale
             _sizes.align_decimals(self, renderer)
         _hooks.run_hooks(self)
@@ -384,6 +407,8 @@ class MatplotlibBackend:
         **kwargs,
     ) -> _HookedTable:
         """Draw the table in `ax`; other keyword arguments go to `Table`."""
+        from . import _celltext  # it imports this module
+
         n_rows, n_cols = spec.shape
         table = self._table_class()(ax, loc, bbox, **kwargs)
         table.edges = edges
@@ -400,6 +425,7 @@ class MatplotlibBackend:
                     facecolor="w",
                     loc=cellLoc,
                 )
+                _celltext.use(table[row, col].get_text())
                 if col < spec.n_label_cols:
                     table[row, col]._mtk_pad_em = self._label_pad_em
         # sizes in em, laid out at each draw
@@ -533,8 +559,7 @@ def _blume_classes() -> tuple[type, type]:
             text = self._text
             if not text.get_text():
                 return 0.0
-            width = text.get_window_extent(renderer).width + self._mtk_shift()
-            return self._mtk_padded(width)
+            return self._mtk_padded(_text_width(text, renderer) + self._mtk_shift())
 
         def _mtk_padded(self, width: float) -> float:
             if self._mtk_pad_em is not None:
@@ -564,6 +589,8 @@ def _blume_classes() -> tuple[type, type]:
         def _update_positions(self, renderer) -> None:
             _sizes.layout(self, renderer)
             super()._update_positions(renderer)
+            if self._autoFontsize and _sizes.refit_rows(self, renderer):
+                super()._update_positions(renderer)
             _hooks.run_hooks(self)
             _sizes.record(self, renderer)
 

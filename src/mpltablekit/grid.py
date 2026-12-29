@@ -224,9 +224,10 @@ class Selection(Cells):
         "vertical" or a substring of "BRTL") and ``pad`` (horizontal text padding,
         in em of the cell's font size). Text keys: any property of
         `matplotlib.text.Text`, e.g. ``color``, ``fontweight``, ``fontsize``,
-        ``ha``, ``va``, ``visible``, ``text`` or ``url`` (a link on the text in SVG
-        and PDF files). A key that a cell and a text both
-        have (``color``, ``alpha``, ``visible``, ``zorder``) goes to the text.
+        ``ha``, ``va``, ``visible``, ``rotation``, ``wrap``, ``text`` or ``url`` (a
+        link on the text in SVG and PDF files), and ``max_lines``. A key that a cell
+        and a text both have (``color``, ``alpha``, ``visible``, ``zorder``) goes to
+        the text.
         Row and column keys: ``height`` and ``width``. matplotlib's aliases work
         (``fc``, ``lw``, ``ha``, ``va``, ...).
         Natural mode: per cell; each selected cell gets the properties, so there
@@ -267,6 +268,14 @@ class Selection(Cells):
             column as a whole, also a label column; it stays when the figure
             changes size. ``va="top"`` or
             ``"bottom"`` places the text a quarter of its font size from the edge.
+            A row grows to fit a text with a ``rotation``, in any row of the
+            table. ``wrap=True`` breaks the text between words at the width of its
+            cells, and the row grows; the column then asks for its longest word
+            only, and a label column shares the free width as the data columns
+            do. ``max_lines`` cuts the text at the width of its cells after that
+            many lines, with an ellipsis: ``max_lines=1`` shortens a long text to
+            one line. Both leave a rotated text as it is, and `texts` gives the
+            whole text.
 
         Returns
         -------
@@ -278,8 +287,8 @@ class Selection(Cells):
         AttributeError
             If a key is neither a cell nor a text property; nothing is set.
         NotImplementedError
-            On a plottable table, for ``height``, ``width``, ``va``, ``pad`` and
-            ``visible_edges``.
+            On a plottable table, for ``height``, ``width``, ``va``, ``pad``,
+            ``max_lines`` and ``visible_edges``.
 
         Warns
         -----
@@ -292,6 +301,8 @@ class Selection(Cells):
         >>> t.header[0, :].set(fontweight="bold", height=1.4, va="bottom")
         >>> t.loc["Total", :].set(facecolor="0.9", linewidth=1.5, visible_edges="T")
         >>> t.labels[:].set(visible=False)
+        >>> t.header[:].set(rotation=90, va="bottom")
+        >>> t.loc[:, "Remark"].set(wrap=True, width=20)
         >>> t.labels["Oslo"].set(url="https://example.org/oslo")
         >>> t.loc[:, :].set(color=lambda v: "C3" if v < 0 else None)
         >>> t.header[0, :].set(fontweight=lambda s: "bold" if s == "A" else None)

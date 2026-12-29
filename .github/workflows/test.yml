@@ -27,3 +27,32 @@ jobs:
 
       - name: Tests
         run: uv run pytest
+
+  matplotlib:
+    name: matplotlib ${{ matrix.matplotlib }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # the oldest version the package allows, and the newest on PyPI; the
+        # lock file holds one in between
+        include:
+          - matplotlib: oldest
+            requirement: matplotlib==3.10.0
+            python-version: "3.11"
+          - matplotlib: newest
+            requirement: matplotlib>=3.11
+            python-version: "3.14"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Tests
+        run: >
+          uv run --isolated --frozen --no-default-groups --group test
+          --with "${{ matrix.requirement }}" pytest

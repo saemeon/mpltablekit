@@ -14,7 +14,18 @@ Every public name is importable from `mpltablekit`. The groups follow [the model
    :members: loc, iloc, cells, header, labels, frame, add_note, plot_column, plot, align_columns, align_rows, align_below, align_beside, wrap
 ```
 
-A theme is a named set of defaults that `table` applies while it builds the table: `mtk.table(df, theme="report")` gives booktabs rules, numbers formatted and right-aligned by data type, text left-aligned, an en dash for missing values and the index name in the corner cell. An argument passed to `table` wins over the theme for what it sets (`header`, `rows`, each column of `formats`, `na_rep`, `cellLoc`); see the `theme` parameter of `table`.
+### Themes
+
+A theme is a set of defaults that `table` applies while it draws the table: `mtk.table(df, theme="report")` gives booktabs rules, numbers formatted and right-aligned by data type, text left-aligned, an en dash for missing values and the index name in the corner cell. An argument passed to `table` wins over the theme for what it sets; see the `theme` parameter of `table`.
+
+Make your own theme with `Theme`, or as a variant of `report_theme` with `dataclasses.replace`. Its `style` function holds what the other fields do not cover, e.g. the colours of the header. Pass the theme to `table`, or give it a name with `register_theme`.
+
+```{eval-rst}
+.. autoclass:: Theme
+.. autofunction:: register_theme
+```
+
+`report_theme` is the theme `"report"`.
 
 ### Number formats
 
@@ -89,6 +100,8 @@ Selections of the same table combine as `pandas.Index` does: `a | b` (cells of e
 ```{eval-rst}
 .. automethod:: Selection.set
 ```
+
+Long texts have three ways to fit: `t.header[:].set(rotation=90)` turns them and the row grows, `set(wrap=True)` breaks them at the column width, and `set(max_lines=1)` cuts them with an ellipsis. All three work in any row and column.
 
 `bold`, `italic` and `color` are shortcuts for one property of `set` each: `fontweight`, `fontstyle` and `color`. Each takes a value, a mapping of cell values or a function of the cell value. A value that is no key of the mapping leaves the cell unchanged; a mapping works only in these shortcuts, not in `set`. They take `na_action` and `pass_cell` as `set` does. `bold(False)` and `italic(False)` set the text back to normal. `t.rows[["Total"]].bold()`, `t.loc[:, "Status"].color({"Late": "red", "Done": "grey"})`.
 

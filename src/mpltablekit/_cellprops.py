@@ -32,9 +32,11 @@ PATCH_KEYS = frozenset(
 )
 #: Keys set as attributes of the cell.
 CELL_ATTRS = frozenset({"visible_edges", "pad"})
+#: Keys of the text of a cell (`_celltext.CellText`) that a plain Text lacks.
+CELL_TEXT_KEYS = frozenset({"max_lines"})
 #: Keys that a plottable table cannot take: plottable places its own cells.
 PLOTTABLE_REFUSED = frozenset(
-    {"height", "width", "verticalalignment", "pad", "visible_edges"}
+    {"height", "width", "verticalalignment", "pad", "visible_edges", "max_lines"}
 )
 
 
@@ -60,7 +62,7 @@ def split(
             cell[key] = value
         elif key in ("height", "width"):
             row[key] = value
-        elif hasattr(Text, f"set_{key}"):
+        elif key in CELL_TEXT_KEYS or hasattr(Text, f"set_{key}"):
             text[key] = value
         else:
             msg = f"Selection.set() got an unexpected keyword argument {key!r}"
@@ -283,7 +285,7 @@ class SpanText:
         sizes = getattr(backend, "sizes", None)
         if sizes is not None and len(rows) == 1:
             # its lines count for the height of its row
-            sizes.span_texts.setdefault(rows[0], []).append(text)
+            sizes.span_texts.setdefault(rows[0], []).append((text, tuple(cols)))
         backend.on_layout(self.update)
         self.update()
 

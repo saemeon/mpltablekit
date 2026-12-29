@@ -526,3 +526,17 @@ def test_blume_label_keeps_blumes_own_pad(draw):
     assert _extent(t.backend.cell(1, 0), fig).width == pytest.approx(
         text + 2 * 0.7 * 10, abs=0.5
     )
+
+
+@pytest.mark.parametrize("n", range(1, 25))
+def test_a_fitted_label_column_does_not_shrink_the_automatic_font(n):
+    # the column is exactly as wide as its longest label; rounding in the unit
+    # change made some labels "too wide" by 1e-17, and the font shrank to 9 pt
+    data = pd.DataFrame({"a": [1]}, index=["three words here for it"[:n]])
+    fig = plt.figure(figsize=(6, 4), dpi=100)
+    ax = fig.add_axes((0, 0, 1, 1))
+    t = mtk.table(data, ax=ax)
+    fig.canvas.draw()
+    size = t.backend.cell(1, 0).get_fontsize()
+    plt.close(fig)
+    assert size == 10

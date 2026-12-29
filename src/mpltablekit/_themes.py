@@ -12,6 +12,7 @@ import pandas as pd
 
 from . import formatters
 from ._select.headers import HeaderStyle, booktabs
+from ._select.rows import RowStyle
 
 if TYPE_CHECKING:
     from ._styles import Parts
@@ -29,47 +30,124 @@ YEARS = (1900, 2100)
 
 @dataclass(frozen=True)
 class Theme:
-    """Defaults that `table` applies; arguments the caller passes win.
+    """Defaults that `table` applies while it draws a table.
+
+    An argument passed to `table` wins over the field of the same name. Make a
+    variant of a theme with ``dataclasses.replace(mtk.report_theme, ...)``.
 
     Parameters
     ----------
-    header : HeaderStyle or None
-        Header style if the caller gives none.
-    na_rep : str or None
-        Text of a missing value if the caller gives none.
-    formats : bool
-        If True, number columns get `fmt_number` with decimals by column.
-    align : bool
+    header : HeaderStyle, optional
+        Header style, e.g. `booktabs`.
+    rows : RowStyle, optional
+        Row label style, e.g. `title_rows`.
+    na_rep : str, optional
+        Text of a missing value.
+    fontsize : float, optional
+        Font size in points. If None, the back end sizes the font to fit.
+    format_numbers : bool
+        If True, number columns get `fmt_number`: integers with 0 decimals, and
+        without a thousands separator if all are years from 1900 to 2100; floats
+        with the fewest decimals, at most 2, that show every value, else 3
+        significant digits of the median.
+    align_by_type : bool
         If True, numbers align right and other values left, in the body, in the
         header cells over one column and in the label columns.
     index_names : bool
         If True, the index names are written in the corner cells.
+    style : callable, optional
+        Function ``style(t)`` called with the drawn `Table`, for all that the
+        other fields do not cover: `Selection.set`, verbs and layers. It runs
+        after the other fields and does not count as styling, so rows can still
+        be inserted; each insert draws the grid again, removes the layers of
+        `style` and calls it again. It must not insert rows or place the table
+        (`align_*`). Leave titles, notes and sources to the caller.
+
+    Examples
+    --------
+    >>> def style(t):
+    ...     t.header[:].set(facecolor="#1a5276", color="white")
+    >>> theme = dataclasses.replace(mtk.report_theme, style=style)
+    >>> t = mtk.table(df, theme=theme)
     """
 
     header: HeaderStyle | None = None
+    rows: RowStyle | None = None
     na_rep: str | None = None
-    formats: bool = False
-    align: bool = False
+    fontsize: float | None = None
+    format_numbers: bool = False
+    align_by_type: bool = False
     index_names: bool = False
+    style: Callable[[Table], object] | None = None
 
 
-THEMES: dict[str, Theme] = {
-    "report": Theme(
-        header=booktabs,
-        na_rep="\N{EN DASH}",
-        formats=True,
-        align=True,
-        index_names=True,
-    ),
-}
+#: The "report" theme: booktabs rules, formatted and aligned numbers.
+report_theme = Theme(
+    header=booktabs,
+    na_rep="\N{EN DASH}",
+    format_numbers=True,
+    align_by_type=True,
+    index_names=True,
+)
+
+_THEMES: dict[str, Theme] = {"report": report_theme}
 
 
-def get(name: str) -> Theme:
-    """Return the theme of a name; raise ValueError for an unknown name."""
-    if name not in THEMES:
-        known = ", ".join(repr(n) for n in THEMES)
-        raise ValueError(f"theme {name!r}: use one of {known}")
-    return THEMES[name]
+def register_theme(name: str, theme: Theme, *, force: bool = False) -> None:
+    """Give a theme a name, for ``mtk.table(df, theme=name)``.
+
+    Parameters
+    ----------
+    name : str
+        Name of the theme.
+    theme : Theme
+        Theme to register.
+    force : bool
+        If True, replace a registered theme of that name.
+
+    Raises
+    ------
+    ValueError
+        If the name is taken and `force` is False.
+    """
+    if not isinstance(theme, Theme):
+        raise TypeError(f"theme must be a Theme, not a {type(theme).__name__}")
+    if name in _THEMES and not force:
+        raise ValueError(f"theme {name!r} is already registered; use force=True")
+    _THEMES[name] = theme
+
+
+def get(theme: str | Theme) -> Theme:
+    """Return a theme, or the registered theme of a name."""
+    if isinstance(theme, Theme):
+        return theme
+    if theme not in _THEMES:
+        known = ", ".join(repr(n) for n in _THEMES)
+        raise ValueError(f"theme {theme!r}: use a Theme or one of {known}")
+    return _THEMES[theme]
+
+
+def draw_style(t: Table, theme: Theme) -> None:
+    """Call the style function of a theme on a drawn table."""
+    if theme.style is None:
+        return
+    before = {id(layer) for layer in t.layers}
+    t._in_theme = True
+    try:
+        theme.style(t)
+    finally:
+        t._in_theme = False
+        # also after an error: what was drawn belongs to the theme
+        t._theme_layers = [each for each in t.layers if id(each) not in before]
+
+
+def remove_style(t: Table) -> None:
+    """Remove the layers that the style function of the theme made."""
+    for layer in t._theme_layers:
+        # the caller may have removed it
+        if layer.parent is not None:
+            layer.remove()
+    t._theme_layers = []
 
 
 def is_number(values: pd.Series | pd.Index) -> bool:
