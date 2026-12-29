@@ -33,7 +33,6 @@ def test_expression_defeats_duck_typing():
     # so isinstance must come before any callable or attribute test
     expr = pd.col("Q4") > 10
     assert callable(expr)
-    assert bool(expr) is True
     assert hasattr(expr, "no_such_name")
     assert type(expr(DATA)).__name__ == "Expression"  # calling does not evaluate
 

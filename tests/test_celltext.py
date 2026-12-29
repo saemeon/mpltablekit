@@ -208,7 +208,9 @@ def test_max_lines_one_cuts_with_an_ellipsis(backend):
     (shown,) = lines(t.backend.cell(1, 2).get_text())
     assert shown.endswith("\N{HORIZONTAL ELLIPSIS}")
     assert LONG.startswith(shown[:-1])
-    assert inside(*boxes(t, 1, 2))
+    # blume centres a text 1.5 px low at this size, and matplotlib 3.11 draws it
+    # a fraction of a pixel higher
+    assert inside(*boxes(t, 1, 2), tol=1)
     # a text that fits stays whole, and no row grows
     assert lines(t.backend.cell(2, 2).get_text()) == ["closed"]
     assert t._sizes.rows_pt == pytest.approx([12, 12, 12])

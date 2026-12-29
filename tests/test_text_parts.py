@@ -235,3 +235,56 @@ def test_a_saved_figure_has_the_parts_at_another_dpi(tmp_path):
     assert ((image[..., 0] - image[..., 1:].max(axis=-1)) > 0.4).any()
     for name in ("a.pdf", "a.svg"):
         fig.savefig(tmp_path / name)
+
+
+@pytest.mark.parametrize("backend", ["matplotlib", "blume"])
+@pytest.mark.parametrize("rotation", [90, 270, 45])
+@pytest.mark.parametrize("props", [{}, {"va": "bottom"}, {"wrap": True, "width": 6}])
+@pytest.mark.parametrize("text", ["Ridership in total", "Ridership\nin total"])
+def test_turned_parts_take_the_room_of_a_turned_plain_text(
+    backend, rotation, props, text
+):
+    found = []
+    for content in (text, same_look(text)):
+        fig, t = draw(backend)
+        cell = t.header[0, "Name"].set(text=content, rotation=rotation, **props)
+        fig.canvas.draw()
+        artist = t._shown_text(*cell.positions[0])
+        shown = artist.get_window_extent(fig.canvas.get_renderer())
+        found.append([cell.get_window_extent().extents, shown.extents])
+    np.testing.assert_allclose(found[0], found[1], atol=2.5)
+    assert found[1][0][3] - found[1][0][1] > 40
+
+
+def test_a_turned_group_label_takes_parts():
+    fig, ax = plt.subplots(figsize=(5, 3), dpi=100)
+    index = pd.MultiIndex.from_product([["North", "South"], ["a", "b", "c"]])
+    data = pd.DataFrame({"n": range(6)}, index=index)
+    rows = mtk.RowStyle("columns", group_props={"rotation": 90})
+    t = mtk.table(data, ax=ax, rows=rows, fontsize=10)
+    assert not reds(fig).any()
+    t.cells[1, 0].set(text=[("No", RED), "rth"])
+    found = np.nonzero(reds(fig))
+    # the first letters stand below the others
+    height, width = np.ptp(found[0]), np.ptp(found[1])
+    assert height > width
+
+
+@pytest.mark.parametrize("parts", [False, True])
+@pytest.mark.parametrize(("rotation", "end"), [(90, "y1"), (270, "y0")])
+@pytest.mark.parametrize("text", ["Long header", "Long\nheader"])
+def test_a_footnote_mark_stands_at_the_end_of_a_turned_text(parts, rotation, end, text):
+    fig, t = draw()
+    content = same_look(text) if parts else text
+    cell = t.header[0, "Name"].set(text=content, rotation=rotation)
+    mark = cell.add_footnote("a note").marks[0]
+    fig.canvas.draw()
+    renderer = fig.canvas.get_renderer()
+    line = t._shown_text(*cell.positions[0]).get_lines(renderer)[-1].box
+    box = mark.get_window_extent(renderer)
+    # on the side without the first line
+    if rotation == 90:
+        assert line.x1 - 1 <= box.x0 <= line.x1 + 4
+    else:
+        assert line.x0 - 4 <= box.x1 <= line.x0 + 1
+    assert getattr(box, end) == pytest.approx(getattr(line, end), abs=4)

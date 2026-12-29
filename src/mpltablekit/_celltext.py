@@ -304,7 +304,8 @@ def last_line(cell: Any, text: Text, renderer: Any) -> Bbox:
     if place is not None:
         place(renderer)
     box = text.get_window_extent(renderer)
-    if has_parts(text) and text.get_text():
+    turned = bool(text.get_rotation()) and "\n" in text.get_text()
+    if text.get_text() and (has_parts(text) or turned and isinstance(text, CellText)):
         return cast(mfk.RichText, text).get_lines(renderer)[-1].box
     # matplotlib asks this private method for the lines of a text
     *above, last = text._get_wrapped_text().split("\n")  # ty: ignore[unresolved-attribute]

@@ -597,3 +597,9 @@ Owner: solve two looks in one cell text generically, with the kit. `CellText` is
 
 ## [2026-12-29] decision | Cell padding on each side
 Owner: `pad_left`, `pad_right`, `pad_top`, `pad_bottom` in em. Keys and not a tuple, so that one side changes and the others stay; `pad` keeps its meaning (left and right) and, set later, replaces both. A pad above or below is the space to the edge, not an addition: a line counts for one em, so pads of 0.1 em give the base row height of 1.2 em, and smaller ones change nothing. A centred text stands in the middle of the room that is left. All earlier gallery figures are pixel-identical.
+
+## [2026-12-29] done | Turned texts with parts, and the tests on the newest versions
+mplfigurekit 0.2 turns a `RichText`, so turned header cells and group labels take parts. Its `get_lines()` gives the upright box around a turned line, so `extra_height` measures the first line level. The footnote mark of a turned text stands at the end of the last line, on the side away from the lines before: right at 90 degrees, left at 270.
+
+## [2026-12-29] finding | Eight tests failed on the newest versions, all by the tests
+Six compared nested lists with `pytest.approx`, which pytest 9.2 (2026-10-27) refuses. One asserted that `bool()` of a `pd.col` expression is True; pandas 3.1 (2026-10-22) raises. One allowed half a pixel for a cut text in blume, and matplotlib 3.11 gives 0.504. No package code was wrong. CI did not show the first seven, since the lock file holds pytest 9.0.2 and pandas 3.0.1.

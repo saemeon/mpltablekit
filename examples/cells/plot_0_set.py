@@ -213,6 +213,46 @@ t.frame.set_source([("Source: ", bold), "made-up data"])
 _ = plt.tight_layout()
 
 # %%
+# Turned texts
+# ------------
+# ``rotation`` turns a text, and its row grows to fit. A turned text takes parts
+# too, in the header and in the group labels of a row style, and a footnote mark
+# stands at the end of its last word. The text of ``span``, which draws one box
+# over several cells, takes parts in the same way.
+
+index = pd.MultiIndex.from_product([["North", "South"], ["Bus", "Tram", "Ferry"]])
+lines = pd.DataFrame(
+    {
+        "Passengers": [310, 420, 35, 280, 390, ""],
+        "Late": [12, 7, 3, 9, 11, ""],
+        "Cancelled": [4, 1, 0, 2, 3, ""],
+    },
+    index=index,
+)
+
+fig, ax = plt.subplots(figsize=(6, 4.2))
+ax.axis("off")
+t = mtk.table(
+    lines,
+    ax=ax,
+    header=mtk.booktabs,
+    rows=mtk.RowStyle("columns", group_props={"rotation": 90}),
+    fontsize=11,
+)
+t.header[0, "Passengers"].set(text=[("Passengers", bold), "\nper day"])
+t.header[0, "Late"].set(text=[("Late", bold), "\nin per cent"])
+t.header[0, "Cancelled"].set(text=[("Cancelled", bold), "\nin per cent"])
+t.header[0, :].set(rotation=90, pad_top=0.5, pad_bottom=0.5)
+t.header[0, "Late"].add_footnote("More than five minutes.")
+t.cells[1, 0].set(text=[("N", {"color": "#c0504d", **bold}), "orth"])
+t.cells[4, 0].set(text=[("S", {"color": "#4a7ab5", **bold}), "outh"])
+t.loc[("South", "Ferry"), :].span(
+    text=[("Closed", bold), (" until May", grey)], facecolor="#e3eef8"
+)
+
+_ = plt.tight_layout()
+
+# %%
 # Space around the texts
 # ----------------------
 # ``pad`` is the space at the left and the right of a text, in em. ``pad_left``,

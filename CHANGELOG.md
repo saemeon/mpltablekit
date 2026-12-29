@@ -12,7 +12,7 @@ Before 1.0, a minor release can break the API.
 
 - Words with a look of their own in one cell: `set(text=[("Note:", {"color": "C3"}),
   " estimate"])`. The title, subtitle, notes and source of `t.frame`, `span` and
-  `TextLayer` take such a list too. A text with parts cannot be rotated.
+  `TextLayer` take such a list too. The text can be turned.
 - Padding on one side of a cell: `set(pad_left=, pad_right=, pad_top=, pad_bottom=)`,
   in em as `pad`. A row grows to fit the pads above and below.
 
@@ -38,6 +38,8 @@ Before 1.0, a minor release can break the API.
 - `add_footnote` on a label over several columns draws one mark, after the label, not
   one in each column.
 - `add_footnote` on a text of several lines puts the mark after the last word.
+- `add_footnote` on a turned text puts the mark at the end of its last line, also for
+  a text that runs down or has several lines.
 - `rule` ends at the edges of its cells, not half its width past them. Pass
   `solid_capstyle="projecting"` for the old look.
 - No light line of one pixel between two filled cells whose common edge is at half a

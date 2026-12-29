@@ -229,7 +229,7 @@ def test_out_of_the_layout_changes_no_size(make):
     expected = _sizes(t, fig)
     layer = mtk.CellContent(t.loc["two", "a"], _value_over_delta(), in_layout=False)
     assert not layer.get_in_layout()
-    assert _sizes(t, fig) == pytest.approx(expected)
+    assert np.concatenate(_sizes(t, fig)) == pytest.approx(np.concatenate(expected))
     assert t.backend.cell(2, 1).get_text().get_visible()
 
 
@@ -307,7 +307,7 @@ def test_icons_by_default_change_no_size(make, verb):
         sel.icons([0], ["▼", "▲"])
     else:
         sel.delta_arrows()
-    assert _sizes(t, fig) == pytest.approx(expected)
+    assert np.concatenate(_sizes(t, fig)) == pytest.approx(np.concatenate(expected))
     group = t.layers[verb][0]
     assert all(type(layer) is mtk.TextLayer for layer in group)
     assert t.backend.cell(1, 1).get_text().get_visible()

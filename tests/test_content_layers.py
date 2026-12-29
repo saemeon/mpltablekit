@@ -120,7 +120,7 @@ def test_auto_aspect_image_needs_no_room(make):
     t, fig = make()
     expected = _sizes(t, fig)
     mtk.ImageLayer(t.loc["one", "a"], FLAG, aspect="auto", in_layout=True)
-    assert _sizes(t, fig) == pytest.approx(expected)
+    assert np.concatenate(_sizes(t, fig)) == pytest.approx(np.concatenate(expected))
 
 
 def test_layer_outside_the_layout_changes_no_size(make):
@@ -128,7 +128,7 @@ def test_layer_outside_the_layout_changes_no_size(make):
     expected = _sizes(t, fig)
     layer = mtk.TextLayer(t.loc["one", "a"], "big\ntext", fontsize=30)
     assert not layer.get_in_layout()
-    assert _sizes(t, fig) == pytest.approx(expected)
+    assert np.concatenate(_sizes(t, fig)) == pytest.approx(np.concatenate(expected))
     assert t.backend.cell(1, 1).get_text().get_visible()
 
 
@@ -221,7 +221,7 @@ def test_base_layer_needs_no_room(make):
     expected = _sizes(t, fig)
     layer = mtk.Layer(t.loc["one", "a"], [], label="mine")
     layer.set_in_layout(True)
-    assert _sizes(t, fig) == pytest.approx(expected)
+    assert np.concatenate(_sizes(t, fig)) == pytest.approx(np.concatenate(expected))
     with pytest.raises(ValueError, match="'mine'"):
         t.loc["one", "a"].set(text="x")
 

@@ -601,6 +601,13 @@ def extra_height(text: Text, cell: Any, renderer) -> float:
         shown = cast(mfk.RichText, text).get_lines(renderer)
         lines = "\n".join("".join(part for part, _ in line.parts) for line in shown)
         one = shown[0].box.height
+        if rotated:
+            # the box stands around the turned line
+            level = mfk.RichText()
+            level.update_from(text)
+            level.set(rotation=0, wrap=False, text=list(shown[0].parts))
+            level.set_figure(cast(Any, text.get_figure(root=True)))
+            one = level.get_window_extent(renderer).height
     else:
         lines = text._get_wrapped_text() if wraps else text.get_text()  # ty: ignore[unresolved-attribute]
         one = None

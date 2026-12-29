@@ -346,7 +346,7 @@ class Selection(Cells):
             their own; a part is a string, or a pair of a string and text
             properties (colour and font), e.g.
             ``[("Note:", {"fontweight": "bold"}), " in per cent"]``. `texts` gives
-            the letters without the looks. A text with parts cannot be rotated.
+            the letters without the looks.
 
         Returns
         -------

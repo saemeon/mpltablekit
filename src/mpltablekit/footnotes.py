@@ -38,7 +38,11 @@ Cell = tuple[int, int]
 
 
 class _Mark(Annotation):
-    """A mark after the last word of a cell text, at the top of its line."""
+    """A mark after the last word of a cell text, at the top of its line.
+
+    Beside the end of the last word if the text is turned, on the side away from
+    the lines before.
+    """
 
     def __init__(
         self, label: str, target: Text, table: Table, position: Cell, **props: Any
@@ -61,6 +65,13 @@ class _Mark(Annotation):
         self.set_clip_on(False)
 
     def update_positions(self, renderer) -> None:
+        # matplotlib gives the rotation from 0 to 360
+        turn = self._target.get_rotation()
+        left, down = 90 < turn <= 270, turn > 180
+        self.xy = (0 if left else 1, 0 if down else 1)
+        self.set_position((-_GAP if left else _GAP, 0))
+        self.set_horizontalalignment("right" if left else "left")
+        self.set_verticalalignment("bottom" if down else "top")
         # read at each draw: a font size set later on the cell, or matplotlib's
         # auto font size, changes the cell text after the mark was made
         if self._follow_size:
