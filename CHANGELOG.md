@@ -23,6 +23,10 @@ Before 1.0, a minor release can break the API.
 - `color("auto")` also sets the row labels and header cells of a selection that has
   body cells.
 
+### Fixed
+
+- `span(ha="left")` and `span(ha="right")` keep a `pad` set on the cells.
+
 ## [0.5.0] - 2026-12-29
 
 You choose which columns get the width that is left over. Code written for 0.4

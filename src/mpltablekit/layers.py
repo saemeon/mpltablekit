@@ -1647,8 +1647,12 @@ def span(selection: Selection, text: str | None = None, **props: Any) -> Selecti
     props.setdefault("color", cell_text.get_color())
     props.setdefault("zorder", rect_props["zorder"] + 0.01)
     ha = props.setdefault("ha", "center")
-    # matplotlib's cell pads its text by a fraction of the cell width; points here
-    x, dx = {"left": (0, 2), "center": (0.5, 0), "right": (1, -2)}[ha]
+    edge = table.backend.cell(row, max(selection.cols)) if ha == "right" else corner
+    # a pad set on the cell counts; matplotlib's own is a fraction of the cell width,
+    # so points here
+    pad_em = getattr(edge, "_mtk_pad_em", None)
+    pad = 2 if pad_em is None else pad_em * edge.get_fontsize()
+    x, dx = {"left": (0, pad), "center": (0.5, 0), "right": (1, -pad)}[ha]
     rect = PatchLayer(selection, **rect_props)
     rect.set_label("box")
     table._cover(selection, rect.artist)

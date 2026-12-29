@@ -618,3 +618,17 @@ def test_shade_on_selection_with_gap_covers_the_union_box(titled):
     x0, y0, _, _ = _titled_px(6, 1)
     _, _, x1, y1 = _titled_px(2, 1)
     np.testing.assert_allclose(_extent(layer.artist, fig), (x0, y0, x1, y1))
+
+
+@pytest.mark.parametrize("ha", ["left", "right"])
+def test_span_keeps_the_pad_set_on_its_cells(drawn, ha):
+    t, fig, _ = drawn
+    # 1.5 em of 10 pt on each side; the span takes that of the cell at its edge
+    t.cells[1, 1:3].set(pad=1.5, fontsize=10)
+    t.cells[1, 1:3].span("spanned", ha=ha)
+    fig.canvas.draw()
+    text = t.layers["span"][-1].layers[1].artist.get_window_extent()
+    x0, _, _, _ = _cell_px(1, 1)
+    _, _, x1, _ = _cell_px(1, 2)
+    gap = text.x0 - x0 if ha == "left" else x1 - text.x1
+    assert gap == pytest.approx(15 * PT, abs=1)
