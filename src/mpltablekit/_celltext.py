@@ -60,6 +60,10 @@ class CellText(Text):
         words = [w for line in self.get_text().split("\n") for w in _words(line)]
         return self._measure(words, renderer)
 
+    def full_width(self, renderer: Any) -> float:
+        """Return the width the text needs if it does not break, in display units."""
+        return self._measure(self.get_text().split("\n"), renderer)
+
     def _measure(self, parts: Sequence[str], renderer: Any = None) -> float:
         """Return the largest drawn width of some strings, in display units."""
         part = Text()

@@ -6,7 +6,7 @@ import contextlib
 import dataclasses
 import weakref
 from collections.abc import Callable, Hashable, Iterator, Mapping, Sequence
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, Any, Literal, cast
 
 import matplotlib.pyplot as plt
 import pandas as pd
@@ -14,7 +14,7 @@ from matplotlib.artist import Artist
 from matplotlib.axes import Axes
 from matplotlib.transforms import Bbox, BboxTransformTo, Transform, TransformedBbox
 
-from . import _content, grid
+from . import _content, _sizes, grid
 from ._backend import Backend, BlumeBackend, MatplotlibBackend, PlottableBackend
 from ._select import keys
 from ._select.headers import BreakRule, HeaderLayout, HeaderSpan, HeaderStyle, boxed
@@ -493,6 +493,8 @@ def table(
     formats: Mapping[Hashable, str | Callable[[Any], str]] | None = None,
     na_rep: str | None = None,
     label_width: float | None = None,
+    min_col_width: float | None = None,
+    spare_width: Literal["columns", "labels", "wrapped"] = "columns",
     backend: str = "matplotlib",
     theme: str | Theme | None = None,
     **kwargs,
@@ -541,6 +543,19 @@ def table(
         Width of each row-label column, in em of the table's font size, as
         ``t.cells[:, 0].set(width=...)`` sets it. If None, the label columns fit
         their texts at each draw.
+    min_col_width : float, optional
+        Least width of each data column, in em, as far as the box has room. A
+        column with a set width keeps it. Only for `spare_width` "labels" and
+        "wrapped": "columns" gives short columns all it can. If None, no least width.
+    spare_width : {"columns", "labels", "wrapped"}
+        Which columns get the width of the box that is left over. "columns": the
+        data columns, so that they are equally wide where their texts allow it.
+        "labels": the last row-label column; each data column is as wide as its
+        texts. "wrapped": the columns with a wrapped text (``set(wrap=True)``), in
+        equal parts. With "labels" and "wrapped", a wrapped text first gets the
+        width it needs to stay on one line, as far as there is room, and an empty
+        column is as wide as the average data column. Without a label column or a
+        wrapped text to take the width, as "columns".
     backend : {"matplotlib", "blume"}
         Table class that draws: matplotlib's or blume's (a fork of it with its own
         auto font size and text padding; needs the blume package).
@@ -572,7 +587,8 @@ def table(
     TypeError
         If `data` is not a DataFrame.
     ValueError
-        If both `breaks` and `header_layout` are given, or `theme` is unknown.
+        If both `breaks` and `header_layout` are given, `theme` or `spare_width`
+        is unknown, or `min_col_width` is negative.
 
     Notes
     -----
@@ -580,7 +596,9 @@ def table(
     else 10 pt). A row is 1.2 em high, or the multiple of that set with
     ``set(height=...)``; a row with a text of several lines grows to fit it. The
     row-label columns fit their texts, a column with ``set(width=...)`` keeps its
-    width, and the other columns share the rest of the axes width. Without
+    width, and the other columns share the rest of the axes width; `spare_width`
+    gives it to the labels or to the wrapped texts instead. This matters most in a
+    figure or axes of a fixed size, which is often wider than the texts need. Without
     ``bbox``, the table keeps these sizes when the figure or the axes changes
     size, placed by ``loc``; with ``bbox``, the rows stretch to fill the box.
     """
@@ -618,6 +636,11 @@ def table(
         header = boxed
     if backend not in _BACKENDS:
         raise ValueError(f"backend {backend!r}: use 'matplotlib' or 'blume'")
+    if spare_width not in _sizes.SPARE_WIDTHS:
+        options = ", ".join(map(repr, _sizes.SPARE_WIDTHS))
+        raise ValueError(f"spare_width {spare_width!r}: use one of {options}")
+    if min_col_width is not None and min_col_width < 0:
+        raise ValueError(f"min_col_width {min_col_width!r}: a width in em, from 0")
     build = _Build(
         data=data,
         ax=ax,
@@ -629,6 +652,8 @@ def table(
         formats=dict(formats or {}),
         na_rep=na_rep,
         label_width=label_width,
+        min_col_width=min_col_width or 0.0,
+        spare_width=spare_width,
         backend=backend,
         theme=applied,
         align={
@@ -662,6 +687,8 @@ class _Build:
     formats: dict[Hashable, str | Callable[[Any], str]]
     na_rep: str
     label_width: float | None
+    min_col_width: float
+    spare_width: str
     backend: str
     theme: Theme
     # which alignments the theme sets: body, header, labels
@@ -710,6 +737,8 @@ def _draw(
         _remove_grid(into)
     drawer = _BACKENDS[build.backend]()
     drawer.build(parts.spec, parts.texts, build.ax, **build.kwargs)
+    drawer.sizes.min_col_width = build.min_col_width
+    drawer.sizes.spare_width = build.spare_width
     if into is None:
         drawn = Table(parts.body, parts.spec, drawer)
     else:

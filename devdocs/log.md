@@ -561,3 +561,9 @@ Owner pushed `0d21c95` and published the GitHub release `v0.4.0`. CI (Test with 
 
 ## [2026-12-29] done | No package depends on mpltablelayers any more
 The one package that did moved to mpltablekit on 2026-12-21, and no `pyproject.toml` in the owner's repos names the old package. Its table and export tests also pass with 0.4.0 (832 passed with 0.3.1 and with 0.4.0).
+
+## [2026-12-29] decision | `spare_width` and `min_col_width` on `table`
+Owner: the rule for who gets the width that is left over belongs here, not in a package built on this one; in versions: the row labels, all data columns equally, or the wrapped texts. `spare_width="columns"` is the old rule and the default. "labels" and "wrapped" size the columns by their texts (`_sizes._content_widths`): needs first, then `min_col_width` and the empty columns in the same proportion (else a tight table loses its gaps), then wrapped texts until they fit on one line, then the columns that take the rest. A wrapped text therefore breaks only if it has no room; with its longest word as the only need, its column would be as narrow as that word. A spanning header label counts over all its columns, for "spancell" and "blank". Not taken: a field of `Theme`; `min_col_width` for "columns", where sharing already makes the narrowest column as wide as it can be. `TableSpec.empty_cols` holds data positions; the drawn ones are in `Sizes.empty_cols`.
+
+## [2026-12-29] done | 0.5.0 prepared
+Changelog dated; only additions to the public interface. Checks: 1886 tests; 1644 each on matplotlib 3.10.0 (Python 3.11) and on the newest (Python 3.14); strict docs build; the 114 gallery figures of 0.4.0 are pixel-identical. Left for the owner: push `main`, then the GitHub release `v0.5.0`.

@@ -240,13 +240,17 @@ class _BackFill(_PatchBase):
                 height = max(height, extent[1])
         return width, height
 
-    def _mtk_required_width(self, renderer) -> float:
-        """Return the cell width its text needs, in display units; 0 if no text."""
+    def _mtk_required_width(self, renderer, *, full: bool = False) -> float:
+        """Return the cell width its text needs, in display units; 0 if no text.
+
+        A text that wraps needs its longest word, or with `full` its whole lines.
+        """
         cell = cast(Cell, self)
         text = cell.get_text()
         if not text.get_text():
             return 0.0
-        return self._mtk_padded(_text_width(text, renderer) + self._mtk_shift())
+        width = text_width(text, renderer, full=full)
+        return self._mtk_padded(width + self._mtk_shift())
 
     def _mtk_shift(self) -> float:
         """Return how far an indent or a decimal alignment moves the text, in px."""
@@ -271,10 +275,13 @@ class _BackFill(_PatchBase):
         return (width - fixed) / (self._mtk_padded(1.0) - fixed)
 
 
-def _text_width(text: Any, renderer) -> float:
-    """Return the width a cell text asks for: its longest word if it wraps."""
+def text_width(text: Any, renderer, *, full: bool = False) -> float:
+    """Return the width a cell text asks for: its longest word if it wraps.
+
+    With `full`, a text that wraps asks for the width of its unbroken lines.
+    """
     if text.fits_cell():
-        return text.least_width(renderer)
+        return text.full_width(renderer) if full else text.least_width(renderer)
     return text.get_window_extent(renderer).width
 
 
@@ -432,6 +439,11 @@ class MatplotlibBackend:
         base = table.FONTSIZE if fontsize is None else fontsize
         table._mtk_sizes = _sizes.Sizes(base, tuple(range(spec.n_label_cols)))
         table._mtk_sizes.names = _column_names(spec)
+        table._mtk_sizes.empty_cols = tuple(
+            col
+            for col, track in enumerate(spec.drawn_cols)
+            if track.region is Region.EMPTY
+        )
         if fontsize is not None:
             # as with ax.table, a given font size is kept, not shrunk to fit
             table.auto_set_font_size(False)
@@ -555,11 +567,12 @@ def _blume_classes() -> tuple[type, type]:
             )
             return max(width, float(x1 - x0)), max(height, float(y1 - y0))
 
-        def _mtk_required_width(self, renderer) -> float:
+        def _mtk_required_width(self, renderer, *, full: bool = False) -> float:
             text = self._text
             if not text.get_text():
                 return 0.0
-            return self._mtk_padded(_text_width(text, renderer) + self._mtk_shift())
+            width = text_width(text, renderer, full=full)
+            return self._mtk_padded(width + self._mtk_shift())
 
         def _mtk_padded(self, width: float) -> float:
             if self._mtk_pad_em is not None:

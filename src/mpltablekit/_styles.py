@@ -296,8 +296,12 @@ def _draw_header(
     for span in layout.spans:
         first, last = spec.drawn_col(span.start_col), spec.drawn_col(span.end_col)
         sel = t.cells[span.level, first : last + 1]
+        text = None
         if style.span == "spancell" and span.width > 1:
-            artists.append(_span_text(t, span.label, sel))
+            text = _span_text(t, span.label, sel)
+            artists.append(text)
+        if span.label and span.width > 1:
+            _sizes.of(t).spans.append((span.level, first, last, text))
         if style.box_spans:
             box = Rectangle(
                 (0, 0), 1, 1, transform=sel.transform, fill=False,

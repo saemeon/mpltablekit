@@ -46,6 +46,29 @@ t.loc[:, "Remark"].set(wrap=True)
 _ = plt.tight_layout()
 
 # %%
+# Which columns get the spare width
+# ---------------------------------
+# ``spare_width`` says where the width goes that the texts do not need: to the data
+# columns, in equal parts ("columns", the default), to the row labels ("labels") or to
+# the wrapped texts ("wrapped"). ``min_col_width`` keeps short data columns from
+# getting too narrow; it is in em.
+
+short = trails.iloc[:3].drop(columns="Highest point in metres")
+short.columns = ["km", "Open", "Remark"]
+
+fig, axs = plt.subplots(3, figsize=(6, 4.5), height_ratios=[2.4, 1, 1])
+for ax, spare_width in zip(axs, ["columns", "labels", "wrapped"], strict=True):
+    ax.axis("off")
+    ax.set_title(f'spare_width="{spare_width}"', family="monospace", fontsize=10)
+    t = mtk.table(
+        short, ax=ax, theme="report", fontsize=9, loc="upper center",
+        spare_width=spare_width, min_col_width=3,
+    )  # fmt: skip
+    t.loc[:, "Remark"].set(wrap=True, facecolor="#e3eef8")
+
+_ = plt.tight_layout()
+
+# %%
 # Turned row labels
 # -----------------
 # A label in one cell turns as a header does. In a table with one label column per

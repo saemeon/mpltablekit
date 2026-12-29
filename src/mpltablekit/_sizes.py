@@ -20,6 +20,8 @@ ROW_EM = 1.2
 #: Space between a top- or bottom-aligned text and the cell edge, in em; also
 #: the space a rotated or wrapped text keeps above and below.
 VPAD_EM = 0.25
+#: Which columns can take the width that is left over (`Sizes.spare_width`).
+SPARE_WIDTHS = ("columns", "labels", "wrapped")
 
 
 @dataclasses.dataclass
@@ -40,6 +42,18 @@ class Sizes:
         Drawn column -> its width, in em.
     label_space : float
         Extra width of the last fitted label column, in em.
+    empty_cols : tuple of int
+        Drawn empty columns.
+    min_col_width : float
+        Least width of a data column, in em, as far as there is room. Not read
+        for "columns", which makes the narrowest column as wide as it can be.
+    spare_width : {"columns", "labels", "wrapped"}
+        Which columns get the width that is left over, as in `table`.
+    spans : list
+        Header labels over several columns: drawn row, first and last drawn
+        column, and the text over them (None for the text of the first cell).
+        Only "labels" and "wrapped" read them: the columns together make room
+        for the label.
     names : dict
         Drawn column -> its name in warnings, e.g. the data column label.
     overflow : str or None
@@ -77,6 +91,10 @@ class Sizes:
     rows: dict[int, float] = dataclasses.field(default_factory=dict)
     cols: dict[int, float] = dataclasses.field(default_factory=dict)
     label_space: float = 0.0
+    empty_cols: tuple[int, ...] = ()
+    min_col_width: float = 0.0
+    spare_width: str = "columns"
+    spans: list[tuple[int, int, int, Any]] = dataclasses.field(default_factory=list)
     names: dict[int, str] = dataclasses.field(default_factory=dict)
     overflow: str | None = None
     indent: float | None = None
@@ -113,6 +131,7 @@ def layout(table: Any, renderer) -> None:
     they need more than the box, each keeps its need and a warning says so. With
     the auto font size they share the rest equally and the font shrinks to fit;
     in a table with a turned or wrapped text they share it by their needs.
+    With another `Sizes.spare_width`, `_content_widths` replaces these rules.
     Heights: the base row height times a set factor; a row with a text of
     several lines, or a rotated one, is at least as high as that text needs.
 
@@ -168,10 +187,13 @@ def layout(table: Any, renderer) -> None:
             if auto:
                 # the auto font size compares in other units: leave room to round
                 widths[col] += 1e-6 * em
-    rest = [col for col in range(n_cols) if col not in widths]
     sizes.overflow = None
+    box = _box_width(table) * ax.bbox.width
+    by_content = _content_widths(sizes, cells, asked, box, em, renderer, auto)
+    if by_content is not None:
+        widths = by_content
+    rest = [col for col in range(n_cols) if col not in widths]
     if rest:
-        box = _box_width(table) * ax.bbox.width
         free = box - sum(widths.values())
         if auto and _any_fitted(cells):
             # a turned or wrapped text is there to save width: give each column
@@ -215,6 +237,116 @@ def layout(table: Any, renderer) -> None:
         cell.set_height(heights[row] / ax.bbox.height)
     sizes.rows_px = heights
     sizes.cols_px = [widths[col] for col in range(n_cols)]
+
+
+def _content_widths(
+    sizes: Sizes,
+    cells: dict,
+    asked: dict[int, float],
+    box: float,
+    em: float,
+    renderer: Any,
+    auto: bool,
+) -> dict[int, float] | None:
+    """Return the widths of columns that fit their texts, in pixels.
+
+    For "labels" and "wrapped" of `Sizes.spare_width`: each column gets what its
+    texts need; a header label over several columns widens them only if it needs
+    more than all of them. The width left over goes, in this order, to data
+    columns below `Sizes.min_col_width` and to the empty columns, to wrapped
+    texts until they fit on one line, and to the columns that take the rest.
+
+    If the needs exceed the box, each column keeps its need and
+    ``sizes.overflow`` says so; with the auto font size (`auto`) the data columns
+    shrink instead, and the font with them. None if `layout` shares the width:
+    for "columns", or without a column to take the rest.
+    """
+    n_rows = 1 + max(row for row, _ in cells)
+    cols = range(1 + max(col for _, col in cells))
+    wrapped = [col for col in cols if _wraps(cells, col, n_rows)]
+    takers = {"labels": sizes.label_cols[-1:], "wrapped": wrapped}
+    if not takers.get(sizes.spare_width):
+        return None
+    takes = [col for col in takers[sizes.spare_width] if col not in sizes.cols]
+    spanning = {(row, first) for row, first, _, text in sizes.spans if text is None}
+
+    def need(col: int, *, full: bool = False) -> float:
+        texts = [
+            cells[row, col]._mtk_required_width(renderer, full=full)
+            for row in range(n_rows)
+            if (row, col) not in spanning
+        ]
+        width = max([*texts, asked.get(col, 0.0)])
+        if sizes.label_cols and col == sizes.label_cols[-1]:
+            width += sizes.label_space * em
+        # the auto font size compares in other units: leave room to round
+        return width + 1e-6 * em if auto and width else width
+
+    fixed = {col: width * em for col, width in sizes.cols.items()}
+    widths = {col: need(col) for col in cols} | fixed
+    for row, first, last, text in sizes.spans:
+        cell = cells[row, first]
+        if text is None:
+            asked_width = cell._mtk_required_width(renderer)
+        else:
+            # `_backend` imports this module
+            from ._backend import text_width
+
+            asked_width = cell._mtk_padded(text_width(text, renderer))
+        lack = asked_width - sum(widths[col] for col in range(first, last + 1))
+        under = [col for col in range(first, last + 1) if col not in fixed]
+        under = [col for col in under if col not in sizes.empty_cols] or under
+        for col in under:
+            widths[col] += max(lack, 0.0) / len(under)
+
+    data = [col for col in cols if col not in sizes.label_cols]
+    shrink = [col for col in data if col not in fixed]
+    data = [col for col in data if col not in sizes.empty_cols]
+    free = box - sum(widths.values())
+    if free < 0:
+        needs = {col: widths[col] for col in shrink}
+        left = free + sum(needs.values())
+        if auto and needs:
+            part = max(left, 0.0) / sum(needs.values())
+            widths.update({col: width * part for col, width in needs.items()})
+        elif needs:
+            sizes.overflow = _overflow(sizes, needs, left, em)
+        return widths
+
+    loose = [col for col in data if col not in fixed]
+    least = dict.fromkeys(loose, sizes.min_col_width * em)
+    gaps = [col for col in sizes.empty_cols if col not in fixed]
+    if gaps and data:
+        # together with the narrow columns, so that a tight table keeps its gaps
+        wanted = [max(widths[col], least.get(col, 0.0)) for col in data]
+        least |= dict.fromkeys(gaps, sum(wanted) / len(wanted))
+    widths = _widened(widths, least, box)
+    free = box - sum(widths.values())
+    lacks = {
+        col: max(need(col, full=True) - widths[col], 0.0)
+        for col in wrapped
+        if col not in fixed
+    }
+    if any(lacks.values()):
+        part = min(1.0, free / sum(lacks.values()))
+        for col, lack in lacks.items():
+            widths[col] += part * lack
+            free -= part * lack
+    for col in takes:
+        widths[col] += max(free, 0.0) / len(takes)
+    return widths
+
+
+def _widened(
+    widths: dict[int, float], least: dict[int, float], box: float
+) -> dict[int, float]:
+    """Widen columns to their least widths, or towards them as `box` has room."""
+    lacks = {col: least[col] - widths[col] for col in least if widths[col] < least[col]}
+    if not lacks:
+        return widths
+    free = max(box - sum(widths.values()), 0.0)
+    part = min(1.0, free / sum(lacks.values()))
+    return widths | {col: widths[col] + part * lack for col, lack in lacks.items()}
 
 
 def refit_rows(table: Any, renderer) -> bool:

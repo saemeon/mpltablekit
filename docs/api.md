@@ -109,6 +109,8 @@ Selections of the same table combine as `pandas.Index` does: `a | b` (cells of e
 
 Long texts have three ways to fit: `t.header[:].set(rotation=90)` turns them and the row grows, `set(wrap=True)` breaks them at the column width, and `set(max_lines=1)` cuts them with an ellipsis. All three work in any row and column.
 
+`mtk.table(df, spare_width=...)` says which columns get the width that is left over: the data columns in equal parts ("columns"), the row labels ("labels") or the wrapped texts ("wrapped"). With the last two, `min_col_width` sets a least width of the data columns, in em. This matters most in a figure or axes of a fixed size: one sized by the texts has little width left over.
+
 `bold`, `italic` and `color` are shortcuts for one property of `set` each: `fontweight`, `fontstyle` and `color`. Each takes a value, a mapping of cell values or a function of the cell value. A value that is no key of the mapping leaves the cell unchanged; a mapping works only in these shortcuts, not in `set`. They take `na_action` and `pass_cell` as `set` does. `bold(False)` and `italic(False)` set the text back to normal. `t.rows[["Total"]].bold()`, `t.loc[:, "Status"].color({"Late": "red", "Done": "grey"})`.
 
 ```{eval-rst}

@@ -8,6 +8,22 @@ Before 1.0, a minor release can break the API.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-29
+
+You choose which columns get the width that is left over. Code written for 0.4
+runs without changes, and its tables look the same.
+
+### Added
+
+- `table(spare_width=...)`: "columns" gives the width that is left over to the data
+  columns, as before; "labels" makes each data column as wide as its texts and gives
+  the rest to the row labels; "wrapped" gives the rest to the columns with a wrapped
+  text. With "labels" and "wrapped", a wrapped text breaks only if it has no room
+  on one line, and a header label over several columns widens them if it needs more
+  than all of them.
+- `table(min_col_width=...)`: with "labels" and "wrapped", a least width for the data
+  columns, in em, as far as there is room.
+
 ## [0.4.0] - 2026-12-29
 
 Themes of your own and two new built-in ones, texts that wrap or turn in their
@@ -665,7 +681,8 @@ First release.
 - `Table.loc[:, col]` and `Table.plot(col, ...)` work on a table whose rows
   have a MultiIndex; before, pandas 3 raised `InvalidIndexError`.
 
-[Unreleased]: https://github.com/saemeon/mpltablekit/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/saemeon/mpltablekit/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/saemeon/mpltablekit/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/saemeon/mpltablekit/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/saemeon/mpltablekit/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/saemeon/mpltablekit/compare/v0.2.0...v0.3.0

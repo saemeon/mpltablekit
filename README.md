@@ -125,6 +125,9 @@ t.labels[:].set(wrap=True)  # break it at the column width: the row grows
 t.labels[:].set(max_lines=1)  # cut it, with an ellipsis
 ```
 
+`mtk.table(sales, spare_width="wrapped")` gives the width that is left over to the
+wrapped texts; `spare_width="labels"` gives it to the row labels.
+
 ## Your own theme
 
 A `Theme` keeps a look for every table. Its `style` function gets the drawn table;
