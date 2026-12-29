@@ -320,3 +320,38 @@ def test_drawn_pixels_follow_resize(drawn):
     _, _, _, y1 = _ink(fig, (0, 0, 255))
     top = _extent(note.artist, fig).y0 - 4 * PT
     assert top - 8 <= y1 <= top + 1
+
+
+# Labels over several columns, and texts of several lines
+
+
+def test_a_label_over_several_columns_gets_one_mark():
+    columns = pd.MultiIndex.from_product([["Median", "Mean"], ["2025", "2026"]])
+    fig, ax = plt.subplots(figsize=(5, 3), dpi=100)
+    t = mtk.table(pd.DataFrame([[1, 2, 3, 4]], columns=columns), ax=ax)
+    layer = t.header[0, "Median"].add_footnote("n")
+    assert len(layer.artists) == 1
+    _assert_after_text(layer.artist, t._shown_text(0, 1), fig)
+    # one mark for each label, not for each column
+    assert len(t.header[0, :].add_footnote("m").artists) == 2
+    plt.close(fig)
+
+
+@pytest.mark.parametrize("ha", ["left", "center", "right"])
+def test_mark_follows_the_last_line_of_a_text(drawn, ha):
+    t, fig, _ = drawn
+    # the last line is the short one: "ab" at 10 pt, below a wide line
+    t.loc["x", "a"].set(text="a wide line\nab", ha=ha)
+    t.loc["x", "b"].set(text="ab")
+    layer = t.loc["x", "a"].add_footnote("n")
+    fig.canvas.draw()
+    whole = _extent(_cell_text(t, 1, 1), fig)
+    line = _extent(_cell_text(t, 1, 2), fig)
+    end = {
+        "left": whole.x0 + line.width,
+        "center": (whole.x0 + whole.x1 + line.width) / 2,
+        "right": whole.x1,
+    }[ha]
+    mark = _extent(layer.artist, fig)
+    np.testing.assert_allclose(mark.x0, end + GAP * PT, atol=1)
+    np.testing.assert_allclose(mark.y1, whole.y0 + line.height, atol=1)

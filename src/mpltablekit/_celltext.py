@@ -11,6 +11,7 @@ from collections.abc import Sequence
 from typing import Any
 
 from matplotlib.text import Text
+from matplotlib.transforms import Bbox
 
 from ._backend import get_figure
 
@@ -153,6 +154,28 @@ def _words(line: str) -> list[str]:
     # a lone dollar sign is no mathtext: the line then splits at every space
     result = line.split(" ") if words and _open_math(words[-1]) else words
     return result
+
+
+def last_line(cell: Any, text: Text, renderer: Any) -> Bbox:
+    """Return the drawn extent of the last line of a text in a cell."""
+    # a cell places its text only when it draws, but a layout measures before
+    place = getattr(cell, "_set_text_position", None)
+    if place is not None:
+        place(renderer)
+    box = text.get_window_extent(renderer)
+    # matplotlib asks this private method for the lines of a text
+    *above, last = text._get_wrapped_text().split("\n")  # ty: ignore[unresolved-attribute]
+    if not above or text.get_rotation():
+        return box
+    line = Text(text=last)
+    line.update_from(text)
+    line.set(wrap=False, visible=True)
+    line.set_figure(get_figure(text))
+    size = line.get_window_extent(renderer)
+    # the lines are aligned with each other as the text is
+    side = {"left": 0.0, "center": 0.5}.get(text.get_horizontalalignment(), 1.0)
+    x0 = box.x0 + side * (box.width - size.width)
+    return Bbox.from_bounds(x0, box.y0, size.width, size.height)
 
 
 def use(text: Text) -> CellText:

@@ -25,6 +25,11 @@ Before 1.0, a minor release can break the API.
 
 ### Fixed
 
+- A table with footnotes and `tight_layout` or the constrained layout: the first
+  layout measured the marks at the corner of the figure and left an empty strip.
+- `add_footnote` on a label over several columns draws one mark, after the label, not
+  one in each column.
+- `add_footnote` on a text of several lines puts the mark after the last word.
 - `span(ha="left")` and `span(ha="right")` keep a `pad` set on the cells.
 
 ## [0.5.0] - 2026-12-29

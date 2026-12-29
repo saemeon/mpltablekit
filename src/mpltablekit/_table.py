@@ -372,6 +372,15 @@ class Table:
         covering = self._span_texts.get((row, col), [])
         return covering[0].text if covering else self.backend.cell(row, col).get_text()
 
+    def _last_line(self, row: int, col: int, renderer) -> Bbox:
+        """Return the drawn extent of the last line of the text seen in a cell."""
+        from . import _celltext
+
+        cell = self.backend.cell(row, col)
+        # plottable's cells hold .text
+        text = self._shown_text(row, col) if hasattr(cell, "get_text") else cell.text
+        return _celltext.last_line(cell, text, renderer)
+
     def _content_text(self, row: int, col: int) -> Any:
         return _content.cell_text(self, row, col)
 

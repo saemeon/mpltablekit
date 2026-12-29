@@ -575,3 +575,7 @@ Checks: 1891 tests; 1649 each on matplotlib 3.10.0 and the newest; strict docs b
 ## [2026-12-29] decision | The frame is drawn by mplfigurekit
 Owner: move the frame onto the kit. `mplfigurekit.Frame` (0.2) stands behind `t.frame`; the interface stays. Out: the stack of texts, its weak registry and the wrapping text in `layers.py` (164 lines); `frame.py` grew by 96. `footnotes.py` keeps the marks, which the kit does not have. Not taken: `Theme.panel`, which follows the axes and not the table.
 Changed for users: `get_text()` has no line breaks of the wrapping, and a frame text is removed through its layer, since the kit gives its texts no `remove`.
+
+## [2026-12-29] done | Faults found by copying real tables
+Fixed, each with a test that failed before: the empty strip after the first layout of a table with footnotes (also the wrong first draw), one mark for a label over several columns, the mark after the last line, `color("auto")` on row labels, the pad of `span`. Open: `set(edgecolor=)` under a `HeaderStyle` draws nothing, `rule` reaches past its cells by half its width.
+Checks: 1908 tests on Python 3.11 with matplotlib 3.10.0; on Python 3.14 with matplotlib 3.11.2, 1900 pass and 8 fail, the same 8 as before; strict docs build; of 115 gallery figures, 113 are pixel-identical and 2 lost the empty strip (`cells/plot_5`). `uv.lock` waits for mplfigurekit 0.2 on PyPI.

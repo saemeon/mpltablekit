@@ -38,9 +38,11 @@ Cell = tuple[int, int]
 
 
 class _Mark(Annotation):
-    """A mark at the top right of a cell text's drawn extent."""
+    """A mark after the last word of a cell text, at the top of its line."""
 
-    def __init__(self, label: str, target: Text, position: Cell, **props: Any):
+    def __init__(
+        self, label: str, target: Text, table: Table, position: Cell, **props: Any
+    ):
         self._target = target
         self._follow_size = "fontsize" not in props and "size" not in props
         self.position = position
@@ -48,7 +50,7 @@ class _Mark(Annotation):
         super().__init__(
             label,
             xy=(1, 1),
-            xycoords=target,
+            xycoords=lambda renderer: table._last_line(*position, renderer),
             xytext=(_GAP, 0),
             textcoords="offset points",
             ha="left",
@@ -142,7 +144,10 @@ def _labels(style: str | Sequence[str], n: int) -> list[str]:
 def _cell_text(table: Table, row: int, col: int) -> Text:
     cell = table.backend.cell(row, col)
     # matplotlib's and blume's cells give get_text; plottable's hold .text
-    text = cell.get_text() if hasattr(cell, "get_text") else getattr(cell, "text", None)
+    if hasattr(cell, "get_text"):
+        text = table._shown_text(row, col)
+    else:
+        text = getattr(cell, "text", None)
     if not isinstance(text, Text):
         msg = f"cell ({row}, {col}) has no text artist to mark"
         raise TypeError(msg)
@@ -178,14 +183,15 @@ def add_footnote(
 ) -> Layer:
     """Mark each cell of a selection and list the note below the table.
 
-    Natural mode: per cell; one mark in each cell, no ``per=``.
+    Natural mode: per cell; one mark in each cell, no ``per=``. A label over
+    several cells gets one mark.
 
-    The mark sits right after the drawn cell text, as a superscript, so it
-    follows the text's alignment, font size and position. Notes are numbered in
-    reading order of their first marked cell (header first, then row by row),
-    not in the order they were added. The same text on the same table reuses its
-    mark. The note list sits below the table; it stacks with the notes of
-    `add_note` below the table in the order they were added.
+    The mark sits right after the last word of the drawn cell text, as a
+    superscript, so it follows the text's alignment, font size and position.
+    Notes are numbered in reading order of their first marked cell (header first,
+    then row by row), not in the order they were added. The same text on the same
+    table reuses its mark. The note list sits below the table; it stacks with the
+    notes of `add_note` below the table in the order they were added.
 
     Parameters
     ----------
@@ -205,7 +211,7 @@ def add_footnote(
     Returns
     -------
     Layer
-        One mark per cell. Its ``notes`` attribute is the note list, a ``Text``
+        One mark per text. Its ``notes`` attribute is the note list, a ``Text``
         shared by all footnotes of the table; ``remove`` drops the note when no
         mark uses it and numbers the others again.
 
@@ -226,8 +232,12 @@ def add_footnote(
     made = []
     if not selection.positions:
         raise ValueError("the selection holds no cell")
+    # a label over several cells is the text of each of them
+    targets: dict[Text, Cell] = {}
     for row, col in selection.positions:
-        mark = _Mark("", _cell_text(table, row, col), (row, col), **props)
+        targets.setdefault(_cell_text(table, row, col), (row, col))
+    for target, position in targets.items():
+        mark = _Mark("", target, table, position, **props)
         ax.add_artist(mark)
         made.append(mark)
     layer = _FootnoteLayer(selection, made, notes)

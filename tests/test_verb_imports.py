@@ -38,6 +38,10 @@ EXCEPTIONS = {
     # the frame's stack of texts.
     ("footnotes", "_add"),
     ("layers", "_add"),
+    # A mark stands after the text seen in its cell, which can be a label over
+    # several cells, at the end of its last line.
+    ("footnotes", "_shown_text"),
+    ("footnotes", "_last_line"),
     # A layer in the table layout registers with the table and measures by the
     # cell padding and row heights of its size record: core of `Layer`, not of
     # a verb's toolkit (devdocs/design-content-layers.md).
