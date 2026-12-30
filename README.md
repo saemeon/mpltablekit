@@ -154,7 +154,7 @@ mtk.register_theme("blue", blue)
 t = mtk.table(sales, theme="blue")
 ```
 
-[mpl-brandpacker](https://github.com/saemeon/mpl-brandpacker) packs such a theme
+[mplbrandkit](https://github.com/saemeon/mplbrandkit) packs such a theme
 into a company's own `pyplot`.
 
 ## Headers and row labels
